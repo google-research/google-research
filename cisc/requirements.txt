@@ -4,7 +4,9 @@ datasets>=3.6.0
 matplotlib
 numpy
 pandas
-peft>=0.14.0
+peft>=0.14.0,<0.18.0
+# peft 0.18.0+ imports transformers.modeling_layers, which does not exist
+# in transformers 4.48.0 (see #3067).
 scikit-learn
 scipy
 tensorflow>=2.5.0rc0
