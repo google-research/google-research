@@ -34,6 +34,7 @@ import unittest
 
 from absl.testing import absltest
 from absl.testing import parameterized
+from etils import epath
 import ml_collections
 import torch
 import transformers
@@ -422,6 +423,59 @@ class DetectionTrainerTest(parameterized.TestCase):
     self.assertEqual(
         mock_create_metrics.call_args.kwargs["max_detection_thresholds"],
         [10, 100, 600],
+    )
+
+  def _train_with_mocks(self, cfg, *, output_path=None):
+    """Runs DetectionTrainer.train; returns (args kwargs, trainer)."""
+    mock_args_class = self.enter_context(
+        unittest.mock.patch.object(
+            transformers, "Seq2SeqTrainingArguments", autospec=True
+        )
+    )
+    mock_trainer_instance = unittest.mock.create_autospec(
+        trainer.CustomTrainer, instance=True
+    )
+    mock_trainer_instance.state = transformers.TrainerState()
+    mock_trainer_instance.evaluate.return_value = {"eval_loss": 0.3}
+    self.enter_context(
+        unittest.mock.patch.object(
+            trainer,
+            "CustomTrainer",
+            autospec=True,
+            return_value=mock_trainer_instance,
+        )
+    )
+    detection.DetectionTrainer().train(
+        engine=FakeModelEngine(),
+        dataset=self.mock_dataset,
+        cfg=cfg,
+        device=torch.device("cpu"),
+        model=torch.nn.Module(),
+        processor=object(),
+        output_path=str(output_path or self.create_tempdir().full_path),
+    )
+    return mock_args_class.call_args.kwargs, mock_trainer_instance
+
+  def test_auto_resume_skips_incomplete_checkpoint(self):
+    output_path = epath.Path(self.create_tempdir().full_path)
+    run_dir = output_path / "run_fixed"
+    for step, complete in ((5, True), (9, False)):
+      ckpt = run_dir / f"checkpoint-{step}"
+      ckpt.mkdir(parents=True)
+      (ckpt / "config.json").write_text("{}")
+      (ckpt / "trainer_state.json").write_text("{}")
+      if complete:
+        (ckpt / "model.safetensors").write_text("weights")
+    self.cfg.run_timestamp = "fixed"
+    self.cfg.eval.run_eval_only = False
+    self.cfg.training.resume_from_checkpoint = "auto"
+
+    _, mock_trainer_instance = self._train_with_mocks(
+        self.cfg, output_path=output_path
+    )
+
+    mock_trainer_instance.train.assert_called_once_with(
+        resume_from_checkpoint=str(run_dir / "checkpoint-5")
     )
 
 

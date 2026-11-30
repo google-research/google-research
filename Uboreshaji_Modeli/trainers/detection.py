@@ -30,6 +30,7 @@ import torch  # pylint: disable=unused-import
 import torch.distributed as dist
 import transformers
 
+from Uboreshaji_Modeli.common import checkpoint_utils
 from Uboreshaji_Modeli.common import metrics
 from Uboreshaji_Modeli.common import trainer
 from Uboreshaji_Modeli.engines import base
@@ -286,8 +287,12 @@ class DetectionTrainer(trainers_base.TrainerStrategy):
         resume_setting = cfg.training.get("resume_from_checkpoint", "auto")
         resume_setting_str = str(resume_setting).lower()
         if resume_setting_str == "auto" or resume_setting_str == "true":
-          existing_checkpoints = list(resolved_output_path.glob("checkpoint-*"))
-          resume_from_checkpoint = True if existing_checkpoints else False
+          # Skips checkpoints left incomplete by a preempted save.
+          resume_from_checkpoint = (
+              checkpoint_utils.find_latest_valid_checkpoint(
+                  resolved_output_path
+              )
+          )
         elif isinstance(resume_setting, str) and resume_setting not in (
             "auto",
             "false",

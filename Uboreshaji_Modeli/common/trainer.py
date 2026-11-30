@@ -16,13 +16,24 @@
 """Trainer and loss logic adapted from DETR."""
 
 from collections.abc import Mapping
+import os
 from typing import Any
 
+from etils import epath
 import torch
+from torch import distributed as dist
 from torch import nn
 import transformers
+from transformers import trainer_utils
 
+from Uboreshaji_Modeli.common import checkpoint_utils
 from Uboreshaji_Modeli.common import losses
+
+
+def _maybe_distributed_barrier():
+  """Synchronizes all ranks when torch.distributed is initialized."""
+  if dist.is_available() and dist.is_initialized():
+    dist.barrier()
 
 
 class CustomTrainer(transformers.Trainer):
@@ -191,3 +202,62 @@ class CustomTrainer(transformers.Trainer):
       self._eval_loss_components_buffer.clear()
 
     super().log(logs, start_time)
+
+  def _save_checkpoint(self, model, trial):
+    """Writes a checkpoint to a sibling temp dir, verifies, and renames it."""
+    output_dir = self.args.output_dir
+    run_dir = epath.Path(output_dir)
+    folder = f"{trainer_utils.PREFIX_CHECKPOINT_DIR}-{self.state.global_step}"
+    tmp_root = run_dir / f".{folder}.tmp"
+    # Under DDP/FSDP, all ranks enter super()._save_checkpoint (e.g. for
+    # collective state gathers), while only `should_save` ranks manage files.
+    if self.args.should_save and tmp_root.exists():
+      tmp_root.rmtree()
+    _maybe_distributed_barrier()
+    self.args.output_dir = os.fspath(tmp_root)
+    try:
+      super()._save_checkpoint(model, trial)
+      self._point_best_checkpoint_at(run_dir, folder)
+      # Wait for worker ranks to finish writing per-rank files (e.g.
+      # rng_state_{process_index}.pth) before rank 0 commits or cleans up.
+      _maybe_distributed_barrier()
+      if self.args.should_save:
+        staged = tmp_root / folder
+        state_path = staged / transformers.trainer.TRAINER_STATE_NAME
+        # Rewrite trainer_state.json so best_model_checkpoint points at run_dir.
+        if state_path.exists():
+          self.state.save_to_json(os.fspath(state_path))
+        checkpoint_utils.commit_checkpoint(staged, run_dir / folder)
+    finally:
+      self.args.output_dir = output_dir
+      if self.args.should_save and tmp_root.exists():
+        tmp_root.rmtree()
+    # Ensure all ranks observe `run_dir / folder` (e.g. load_best_model_at_end).
+    _maybe_distributed_barrier()
+    if not self.args.should_save:
+      return
+
+    # Fall back to Trainer._rotate_checkpoints on OSS transformers 5.0-5.2.
+    try:
+      rotate_fn = trainer_utils.rotate_checkpoints
+    except AttributeError:
+      self._rotate_checkpoints(use_mtime=False, output_dir=str(run_dir))
+    else:
+      rotate_fn(
+          output_dir=output_dir,
+          save_total_limit=self.args.save_total_limit,
+          best_model_checkpoint=self.state.best_model_checkpoint,
+          use_mtime=True,
+      )
+
+  def _point_best_checkpoint_at(
+      self, run_dir, folder
+  ):
+    """Points `state.best_model_checkpoint` at its path under `run_dir`."""
+    best_step = self.state.best_global_step
+    if not best_step:
+      return
+    best_folder = f"{trainer_utils.PREFIX_CHECKPOINT_DIR}-{best_step}"
+    best_path = run_dir / best_folder
+    if best_folder == folder or best_path.exists():
+      self.state.best_model_checkpoint = os.fspath(best_path)
