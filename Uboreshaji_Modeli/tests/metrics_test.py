@@ -14,6 +14,7 @@
 # limitations under the License.
 
 import collections
+import json
 from typing import Any
 from unittest import mock
 
@@ -894,6 +895,212 @@ class CreateComputeMetricsFnTest(parameterized.TestCase):
 
     self.assertAlmostEqual(result["map"], 1.0, places=5)
     self.assertAlmostEqual(result["mar_3"], 1.0, places=5)
+
+
+def _stats_json(splits):
+  return json.dumps({"formats": {"coco": {"splits": splits}}})
+
+
+class MaxDetectionThresholdsTest(parameterized.TestCase):
+
+  @parameterized.named_parameters(
+      dict(testcase_name="zero", max_gt=0, expected=[1, 10, 100]),
+      dict(testcase_name="sparse_max", max_gt=100, expected=[1, 10, 100]),
+      dict(testcase_name="moderate_min", max_gt=101, expected=[10, 100, 200]),
+      dict(testcase_name="moderate_mid", max_gt=271, expected=[10, 100, 300]),
+      dict(testcase_name="dense_min", max_gt=301, expected=[10, 100, 500]),
+      dict(testcase_name="dense_max", max_gt=800, expected=[10, 100, 800]),
+      dict(testcase_name="ultra_min", max_gt=801, expected=[100, 500, 1500]),
+      dict(testcase_name="ultra_high", max_gt=2291, expected=[100, 500, 2500]),
+  )
+  def test_thresholds_for_density(self, max_gt, expected):
+    self.assertEqual(
+        metrics.get_detection_thresholds_for_density(max_gt), expected
+    )
+
+  @parameterized.named_parameters(
+      dict(
+          testcase_name="with_total",
+          splits={"TOTAL": {"max_annotations_per_image": 2291}},
+          expected=2291,
+      ),
+      dict(
+          testcase_name="without_total",
+          splits={
+              "train": {"max_annotations_per_image": 76},
+              "test": {"max_annotations_per_image": 125},
+          },
+          expected=125,
+      ),
+      dict(
+          testcase_name="null_total_falls_back_to_splits",
+          splits={
+              "TOTAL": {"max_annotations_per_image": None},
+              "train": {"max_annotations_per_image": 76},
+              "test": {"max_annotations_per_image": 125},
+          },
+          expected=125,
+      ),
+  )
+  def test_read_max_annotations_per_image(self, splits, expected):
+    root = self.create_tempdir()
+    stats_file = root.create_file(
+        "dataset_stats.json", content=_stats_json(splits)
+    )
+    self.assertEqual(
+        metrics._read_max_annotations_per_image(stats_file.full_path), expected
+    )
+
+  def test_read_max_annotations_per_image_missing_file_raises(self):
+    missing_path = f"{self.create_tempdir().full_path}/dataset_stats.json"
+    with self.assertRaisesRegex(OSError, r"dataset_stats\.json"):
+      metrics._read_max_annotations_per_image(missing_path)
+
+  def test_thresholds_from_dataset_stats_unreadable_file_raises(self):
+    root = self.create_tempdir()
+    root.mkdir("dataset_stats.json")
+    with self.assertRaisesRegex(OSError, r"dataset_stats\.json"):
+      metrics.thresholds_from_dataset_stats(root.full_path)
+
+  def test_thresholds_from_dataset_stats_malformed_json_raises(self):
+    root = self.create_tempdir()
+    root.create_file("dataset_stats.json", content="{not json")
+    with self.assertRaisesRegex(json.JSONDecodeError, r"Expecting"):
+      metrics.thresholds_from_dataset_stats(root.full_path)
+
+  @parameterized.named_parameters(
+      dict(testcase_name="top_level_list", content="[]"),
+      dict(testcase_name="formats_not_mapping", content='{"formats": "bad"}'),
+      dict(
+          testcase_name="coco_not_mapping",
+          content='{"formats": {"coco": "bad"}}',
+      ),
+      dict(
+          testcase_name="missing_splits",
+          content='{"formats": {"coco": {}}}',
+      ),
+      dict(
+          testcase_name="splits_not_mapping",
+          content='{"formats": {"coco": {"splits": "bad"}}}',
+      ),
+      dict(
+          testcase_name="total_not_mapping",
+          content='{"formats": {"coco": {"splits": {"TOTAL": "bad"}}}}',
+      ),
+      dict(
+          testcase_name="split_not_mapping",
+          content='{"formats": {"coco": {"splits": {"train": "bad"}}}}',
+      ),
+      dict(
+          testcase_name="bool_count_in_total",
+          content=(
+              '{"formats": {"coco": {"splits": {"TOTAL":'
+              ' {"max_annotations_per_image": true}}}}}'
+          ),
+      ),
+      dict(
+          testcase_name="float_count_in_total",
+          content=(
+              '{"formats": {"coco": {"splits": {"TOTAL":'
+              ' {"max_annotations_per_image": 12.5}}}}}'
+          ),
+      ),
+      dict(
+          testcase_name="string_count_in_split",
+          content=(
+              '{"formats": {"coco": {"splits": {"train":'
+              ' {"max_annotations_per_image": "10"}}}}}'
+          ),
+      ),
+      dict(
+          testcase_name="negative_count_in_split",
+          content=(
+              '{"formats": {"coco": {"splits": {"train":'
+              ' {"max_annotations_per_image": -1}}}}}'
+          ),
+      ),
+  )
+  def test_thresholds_from_dataset_stats_unexpected_shape_raises(self, content):
+    root = self.create_tempdir()
+    root.create_file("dataset_stats.json", content=content)
+    with self.assertRaisesRegex(ValueError, r"dataset_stats\.json"):
+      metrics.thresholds_from_dataset_stats(root.full_path)
+
+  @parameterized.named_parameters(
+      dict(
+          testcase_name="huggingface_only",
+          content=(
+              '{"formats": {"huggingface": {"splits": {"train":'
+              ' {"num_examples": 1}}}}}'
+          ),
+      ),
+      dict(testcase_name="empty_object", content="{}"),
+      dict(testcase_name="null_coco", content='{"formats": {"coco": null}}'),
+      dict(
+          testcase_name="null_total_count_only",
+          content=(
+              '{"formats": {"coco": {"splits": {"TOTAL":'
+              ' {"max_annotations_per_image": null}}}}}'
+          ),
+      ),
+      dict(
+          testcase_name="empty_total_split",
+          content='{"formats": {"coco": {"splits": {"TOTAL": {}}}}}',
+      ),
+      dict(
+          testcase_name="empty_splits",
+          content='{"formats": {"coco": {"splits": {}}}}',
+      ),
+  )
+  def test_thresholds_from_dataset_stats_without_coco_count_warns_and_returns_none(
+      self, content
+  ):
+    root = self.create_tempdir()
+    root.create_file("dataset_stats.json", content=content)
+    with self.assertLogs(level="WARNING") as logs:
+      self.assertIsNone(metrics.thresholds_from_dataset_stats(root.full_path))
+    self.assertRegex("\n".join(logs.output), r"dataset_stats\.json")
+
+  def test_thresholds_from_dataset_stats_two_levels_up(self):
+    root = self.create_tempdir().mkdir("test_example")
+    root.create_file(
+        "dataset_stats.json",
+        content=_stats_json({
+            "train": {"max_annotations_per_image": 554},
+            "valid": {"max_annotations_per_image": 566},
+            "test": {"max_annotations_per_image": 324},
+            "TOTAL": {"max_annotations_per_image": 566},
+        }),
+    )
+    dataset_path = root.mkdir("huggingface_dataset").mkdir("v1")
+    self.assertEqual(
+        metrics.thresholds_from_dataset_stats(dataset_path.full_path),
+        [10, 100, 600],
+    )
+
+  def test_thresholds_from_dataset_stats_three_levels_up_returns_none(self):
+    root = self.create_tempdir().mkdir("test_example")
+    root.create_file(
+        "dataset_stats.json",
+        content=_stats_json({
+            "TOTAL": {"max_annotations_per_image": 566},
+        }),
+    )
+    dataset_path = root.mkdir("huggingface_dataset").mkdir("v1").mkdir("split")
+    self.assertIsNone(
+        metrics.thresholds_from_dataset_stats(dataset_path.full_path)
+    )
+
+  def test_thresholds_from_dataset_stats_without_stats_file(self):
+    root = self.create_tempdir().mkdir("unknown_dataset")
+    self.assertIsNone(metrics.thresholds_from_dataset_stats(root.full_path))
+
+  @parameterized.named_parameters(
+      dict(testcase_name="none", dataset_path=None),
+      dict(testcase_name="empty", dataset_path=""),
+  )
+  def test_thresholds_from_dataset_stats_without_path(self, dataset_path):
+    self.assertIsNone(metrics.thresholds_from_dataset_stats(dataset_path))
 
 
 if __name__ == "__main__":

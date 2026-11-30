@@ -132,6 +132,11 @@ def get_base_config():
   # IoU threshold of the class-aware NMS applied to predictions before mAP is
   # computed. None disables NMS.
   config.eval.nms_threshold = None
+  # COCO maxDets (3 values). None derives them from
+  # formats.coco.splits.TOTAL.max_annotations_per_image (or max across splits)
+  # in dataset_stats.json next to or up to two levels above
+  # dataset.dataset_path, and otherwise uses [10, 100, 1000].
+  config.eval.max_detection_thresholds = None
   config.eval.eval_json = ""
 
   # Platform and Hardware settings

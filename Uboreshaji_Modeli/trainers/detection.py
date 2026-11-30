@@ -40,6 +40,30 @@ def _is_global_master() -> bool:
   return not dist.is_initialized() or dist.get_rank() == 0
 
 
+def _resolve_max_detection_thresholds(
+    cfg: ml_collections.ConfigDict,
+) -> Sequence[int] | None:
+  """Returns configured COCO maxDets, or thresholds from dataset_stats.json."""
+  configured = cfg.eval.get("max_detection_thresholds")
+  if configured is not None:
+    return configured
+  derived = metrics.thresholds_from_dataset_stats(
+      cfg.dataset.get("dataset_path")
+  )
+  if derived is not None:
+    logging.info(
+        "eval.max_detection_thresholds=%s derived from dataset_stats.json.",
+        derived,
+    )
+  else:
+    logging.info(
+        "No dataset_stats.json with COCO stats found; using default"
+        " eval.max_detection_thresholds=%s.",
+        metrics.DEFAULT_MAX_DETECTION_THRESHOLDS,
+    )
+  return derived
+
+
 # TODO: b/564444176 - Consider alternatives for this function.
 def _get_warmup_steps(cfg: ml_collections.ConfigDict) -> int:
   """Calculates warmup steps from config."""
@@ -183,6 +207,7 @@ class DetectionTrainer(trainers_base.TrainerStrategy):
     compute_metrics_fn = metrics.create_compute_metrics_fn(
         resize_to=cfg.dataset.image_size,
         score_threshold=0.0,
+        max_detection_thresholds=_resolve_max_detection_thresholds(cfg),
         nms_threshold=cfg.eval.get("nms_threshold"),
         coco_eval_impl=cfg.eval.get(
             "coco_eval_impl", metrics.DEFAULT_COCO_EVAL_IMPL

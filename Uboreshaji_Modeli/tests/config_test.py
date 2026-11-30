@@ -74,6 +74,11 @@ class GetBaseConfigTest(parameterized.TestCase):
           field_path="eval.nms_threshold",
           expected=None,
       ),
+      dict(
+          testcase_name="eval_max_detection_thresholds",
+          field_path="eval.max_detection_thresholds",
+          expected=None,
+      ),
   )
   def test_default_value(self, field_path, expected):
     value = self.cfg

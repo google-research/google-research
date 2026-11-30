@@ -29,6 +29,7 @@
 
 """Tests for DetectionTrainer strategy device propagation."""
 
+import json
 import unittest
 
 from absl.testing import absltest
@@ -42,6 +43,22 @@ from Uboreshaji_Modeli.common import trainer
 from Uboreshaji_Modeli.engines import base as engines_base
 from Uboreshaji_Modeli.google.research import lumascope_visualizer
 from Uboreshaji_Modeli.trainers import detection
+
+
+def _write_test_example_stats(temp_dir):
+  temp_dir.create_file(
+      "dataset_stats.json",
+      content=json.dumps({
+          "formats": {
+              "coco": {
+                  "splits": {
+                      "TOTAL": {"max_annotations_per_image": 566},
+                  }
+              }
+          }
+      }),
+  )
+  return temp_dir.full_path
 
 
 class FakeCriterion(torch.nn.Module):
@@ -363,6 +380,77 @@ class DetectionTrainerTest(parameterized.TestCase):
     self.assertEqual(
         mock_create_metrics.call_args.kwargs["nms_threshold"], expected_nms
     )
+
+  def test_train_forwards_derived_max_detection_thresholds(self):
+    self.cfg.dataset.dataset_path = _write_test_example_stats(
+        self.create_tempdir()
+    )
+    self.cfg.eval.max_detection_thresholds = None
+    self.enter_context(
+        unittest.mock.patch.object(
+            transformers, "Seq2SeqTrainingArguments", autospec=True
+        )
+    )
+    mock_trainer_instance = unittest.mock.Mock()
+    mock_trainer_instance.state = unittest.mock.Mock()
+    mock_trainer_instance.state.log_history = []
+    mock_trainer_instance.evaluate.return_value = {"eval_loss": 0.3}
+    self.enter_context(
+        unittest.mock.patch.object(
+            trainer,
+            "CustomTrainer",
+            autospec=True,
+            return_value=mock_trainer_instance,
+        )
+    )
+    mock_create_metrics = self.enter_context(
+        unittest.mock.patch.object(
+            detection.metrics, "create_compute_metrics_fn", autospec=True
+        )
+    )
+
+    detection.DetectionTrainer().train(
+        engine=FakeModelEngine(),
+        dataset=self.mock_dataset,
+        cfg=self.cfg,
+        device=torch.device("cpu"),
+        model=torch.nn.Module(),
+        processor=object(),
+        output_path=self.create_tempdir().full_path,
+    )
+
+    self.assertEqual(
+        mock_create_metrics.call_args.kwargs["max_detection_thresholds"],
+        [10, 100, 600],
+    )
+
+
+class MaxDetectionThresholdsTest(absltest.TestCase):
+
+  def _cfg(self, dataset_path, max_detection_thresholds=None):
+    return ml_collections.ConfigDict({
+        "dataset": {"dataset_path": dataset_path},
+        "eval": {"max_detection_thresholds": max_detection_thresholds},
+    })
+
+  def test_explicit_thresholds_win(self):
+    cfg = self._cfg(
+        _write_test_example_stats(self.create_tempdir()), [100, 500, 2500]
+    )
+    self.assertEqual(
+        detection._resolve_max_detection_thresholds(cfg), [100, 500, 2500]
+    )
+
+  def test_derives_from_dataset_stats(self):
+    cfg = self._cfg(_write_test_example_stats(self.create_tempdir()))
+    self.assertEqual(
+        detection._resolve_max_detection_thresholds(cfg), [10, 100, 600]
+    )
+
+  def test_returns_none_without_stats(self):
+    unknown_dir = self.create_tempdir().mkdir("unknown_dataset")
+    cfg = self._cfg(unknown_dir.full_path)
+    self.assertIsNone(detection._resolve_max_detection_thresholds(cfg))
 
 
 if __name__ == "__main__":

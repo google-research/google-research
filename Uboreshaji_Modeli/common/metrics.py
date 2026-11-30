@@ -17,8 +17,11 @@
 
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
 import itertools
+import json
 from typing import Any, Literal
 
+from absl import logging
+from etils import epath
 import evaluate
 import immutabledict
 import numpy as np
@@ -46,6 +49,11 @@ _TORCHMETRICS_TO_PUBLISHER = immutabledict.immutabledict({
 DEFAULT_MAX_DETECTION_THRESHOLDS = (10, 100, 1000)
 DEFAULT_COCO_EVAL_IMPL = "fast"
 _COCO_EVAL_IMPLS = ("fast", "reference")
+
+_DATASET_STATS_FILE = "dataset_stats.json"
+# dataset_path is usually <dataset_root>/huggingface_dataset/<version>/ and
+# dataset_stats.json lives in <dataset_root>, two levels up.
+_DATASET_STATS_MAX_PARENT_LEVELS = 2
 
 
 def _match_detections(
@@ -358,6 +366,166 @@ def _validate_max_detection_thresholds(
         f" got {raw!r}."
     )
   return thresholds
+
+
+def _round_up_to_multiple(value, step):
+  """Rounds `value` up to the next multiple of `step`."""
+  return ((value + step - 1) // step) * step
+
+
+# Keep in step with the phenotyping evaluation package, which keeps an
+# identical copy because the two packages ship separately.
+def get_detection_thresholds_for_density(max_gt):
+  """Returns COCO maxDets [low, mid, high] whose `high` is at least `max_gt`.
+
+  Args:
+    max_gt: Largest number of ground-truth boxes on any single image.
+
+  Returns:
+    A 3-element maxDets sequence scaled to `max_gt`.
+  """
+  if max_gt > 800:
+    return [100, 500, max(1500, _round_up_to_multiple(max_gt, 500))]
+  if max_gt > 300:
+    return [10, 100, max(500, _round_up_to_multiple(max_gt, 100))]
+  if max_gt > 100:
+    return [10, 100, max(200, _round_up_to_multiple(max_gt, 50))]
+  return [1, 10, 100]
+
+
+# Keep the dataset_stats.json reader helpers below in step with the phenotyping
+# evaluation package, which keeps an identical copy because the two packages
+# ship separately.
+def _validate_annotation_count(value, field, path):
+  if isinstance(value, bool) or not isinstance(value, int):
+    raise ValueError(
+        f"Expected integer {field} in {path}, got"
+        f" {type(value).__name__} ({value!r})."
+    )
+  if value < 0:
+    raise ValueError(f"Expected non-negative {field} in {path}, got {value}.")
+  return value
+
+
+def _read_max_annotations_per_image(stats_path):
+  """Reads the largest per-image annotation count from `dataset_stats.json`.
+
+  Args:
+    stats_path: Path to a `dataset_stats.json` file.
+
+  Returns:
+    The count from `TOTAL` or the maximum across splits, or None if
+    `dataset_stats.json` has no `formats.coco` section or no usable count.
+
+  Raises:
+    OSError: If reading `stats_path` fails.
+    ValueError: If `stats_path` is not valid JSON or has an unexpected shape.
+  """
+  path = epath.Path(stats_path)
+  stats = json.loads(path.read_text())
+  if not isinstance(stats, Mapping):
+    raise ValueError(
+        f"Expected top-level JSON object in {path}, got {type(stats).__name__}."
+    )
+  formats = stats.get("formats")
+  if formats is None:
+    logging.warning("No 'formats' section in %s; ignoring.", path)
+    return None
+  if not isinstance(formats, Mapping):
+    raise ValueError(
+        f"Expected mapping for formats in {path}, got {type(formats).__name__}."
+    )
+  coco_stats = formats.get("coco")
+  if coco_stats is None:
+    logging.warning("No formats.coco section in %s; ignoring.", path)
+    return None
+  if not isinstance(coco_stats, Mapping):
+    raise ValueError(
+        f"Expected mapping for formats.coco in {path}, got"
+        f" {type(coco_stats).__name__}."
+    )
+  splits = coco_stats.get("splits")
+  if not isinstance(splits, Mapping):
+    raise ValueError(f"Missing formats.coco.splits mapping in {path}.")
+
+  total = splits.get("TOTAL")
+  if total is not None:
+    if not isinstance(total, Mapping):
+      raise ValueError(
+          f"Expected mapping for split 'TOTAL' in {path}, got"
+          f" {type(total).__name__}."
+      )
+    total_max = total.get("max_annotations_per_image")
+    if total_max is not None:
+      return _validate_annotation_count(
+          total_max, "TOTAL.max_annotations_per_image", path
+      )
+
+  per_split = []
+  for split_name, split in splits.items():
+    if not isinstance(split, Mapping):
+      raise ValueError(
+          f"Expected mapping for split {split_name!r} in {path}, got"
+          f" {type(split).__name__}."
+      )
+    count = split.get("max_annotations_per_image")
+    if count is not None:
+      per_split.append(
+          _validate_annotation_count(
+              count, f"{split_name}.max_annotations_per_image", path
+          )
+      )
+  if not per_split:
+    logging.warning(
+        "No usable max_annotations_per_image count in %s; ignoring.", path
+    )
+    return None
+  return max(per_split)
+
+
+def _find_dataset_stats(dataset_path):
+  """Finds `dataset_stats.json` in `dataset_path` or its parent directories.
+
+  Searches `dataset_path` and up to two parent directory levels above it.
+
+  Args:
+    dataset_path: Dataset directory to search from.
+
+  Returns:
+    Path to the first matching `dataset_stats.json`, or None if none is found
+    within two parent levels.
+  """
+  path = epath.Path(dataset_path)
+  for _ in range(_DATASET_STATS_MAX_PARENT_LEVELS + 1):
+    candidate = path / _DATASET_STATS_FILE
+    if candidate.exists():
+      return candidate
+    path = path.parent
+  return None
+
+
+def thresholds_from_dataset_stats(
+    dataset_path,
+):
+  """Returns COCO maxDets derived from a dataset's `dataset_stats.json`.
+
+  Args:
+    dataset_path: Dataset directory to search, or None.
+
+  Returns:
+    Thresholds from `get_detection_thresholds_for_density`, or None if
+    `dataset_path` is unset/empty, no `dataset_stats.json` is found, or the
+    file has no `formats.coco` section or no usable count.
+  """
+  if not dataset_path:
+    return None
+  stats_path = _find_dataset_stats(dataset_path)
+  if stats_path is None:
+    return None
+  max_gt = _read_max_annotations_per_image(stats_path)
+  if max_gt is None:
+    return None
+  return get_detection_thresholds_for_density(max_gt)
 
 
 def create_compute_metrics_fn(
