@@ -22,6 +22,7 @@ from absl.testing import parameterized
 import numpy as np
 from pycocotools import coco as pycoco
 from pycocotools import cocoeval
+import torch
 
 from Uboreshaji_Modeli.common import metrics
 
@@ -645,6 +646,31 @@ class FastEvaluateImgTest(parameterized.TestCase):
     self.assertEqual(fast.evalImgs[0]["dtMatches"].tolist(), [[1.0], [1.0]])
 
 
+class TopKPerClassIndicesTest(absltest.TestCase):
+
+  def test_keeps_top_k_per_class_in_stable_order(self):
+    scores = torch.tensor([0.5, 0.9, 0.5, 0.1, 0.7, 0.5])
+    labels = torch.tensor([0, 0, 0, 1, 1, 0])
+
+    idx = metrics._top_k_per_class_indices(scores, labels, 2)
+
+    # Class 0 keeps 0.9 (idx 1) and the first 0.5 (idx 0); class 1 fits.
+    self.assertIsNotNone(idx)
+    self.assertEqual(idx.tolist(), [0, 1, 3, 4])
+
+  def test_returns_none_when_no_class_exceeds_k(self):
+    scores = torch.tensor([0.5, 0.9, 0.5, 0.1, 0.7, 0.5])
+    labels = torch.tensor([0, 0, 0, 1, 1, 0])
+
+    self.assertIsNone(metrics._top_k_per_class_indices(scores, labels, 6))
+
+  def test_returns_none_when_total_exceeds_k_but_no_class_exceeds_k(self):
+    scores = torch.tensor([0.9, 0.8, 0.7, 0.6])
+    labels = torch.tensor([0, 0, 1, 1])
+
+    self.assertIsNone(metrics._top_k_per_class_indices(scores, labels, 2))
+
+
 def _dense_eval_prediction(seed, n_img=4, n_q=300, n_cls=3, n_gt=12):
   """Builds a random EvalPrediction with score ties and real matches."""
   rng = np.random.default_rng(seed)
@@ -667,6 +693,42 @@ def _dense_eval_prediction(seed, n_img=4, n_q=300, n_cls=3, n_gt=12):
 
 class CreateComputeMetricsFnTest(parameterized.TestCase):
 
+  @parameterized.named_parameters(
+      dict(testcase_name="max_10", seed=0, max_dets=[1, 5, 10]),
+      dict(testcase_name="max_100", seed=1, max_dets=[10, 50, 100]),
+      dict(testcase_name="max_3", seed=2, max_dets=[1, 2, 3]),
+  )
+  def test_top_k_prefilter_is_exact(self, seed, max_dets):
+    pred = _dense_eval_prediction(seed)
+    trimmed_counts = []
+    orig_top_k = metrics._top_k_per_class_indices
+
+    def _spy_top_k(scores, labels, k):
+      res = orig_top_k(scores, labels, k)
+      if res is not None:
+        trimmed_counts.append(len(scores) - len(res))
+      return res
+
+    with mock.patch.object(
+        metrics,
+        "_top_k_per_class_indices",
+        autospec=True,
+        side_effect=_spy_top_k,
+    ):
+      filtered = metrics.create_compute_metrics_fn(
+          100, max_detection_thresholds=max_dets
+      )(pred)
+    self.assertNotEmpty(trimmed_counts)
+
+    with mock.patch.object(
+        metrics, "_top_k_per_class_indices", autospec=True, return_value=None
+    ):
+      unfiltered = metrics.create_compute_metrics_fn(
+          100, max_detection_thresholds=max_dets
+      )(pred)
+
+    self.assertEqual(filtered, unfiltered)
+
   def test_fast_and_reference_impls_agree(self):
     pred = _dense_eval_prediction(3)
 
@@ -687,12 +749,151 @@ class CreateComputeMetricsFnTest(parameterized.TestCase):
 
     self.assertEqual(fast, reference)
 
+  def test_default_thresholds_report_recall_at_each_budget(self):
+    pred = _dense_eval_prediction(4)
+
+    result = metrics.create_compute_metrics_fn(100)(pred)
+
+    self.assertContainsSubset(("mar_10", "mar_100", "mar_1000"), result.keys())
+
+  @parameterized.named_parameters(
+      dict(testcase_name="wrong_length", thresholds=[10, 100]),
+      dict(testcase_name="non_positive_threshold", thresholds=[0, 10, 100]),
+      dict(testcase_name="duplicate_threshold", thresholds=[10, 10, 100]),
+      dict(testcase_name="bool_threshold", thresholds=[True, 10, 100]),
+      dict(testcase_name="float_threshold", thresholds=[1.5, 10, 100]),
+  )
+  def test_invalid_thresholds_raise(self, thresholds):
+    with self.assertRaisesRegex(ValueError, "max_detection_thresholds"):
+      metrics.create_compute_metrics_fn(
+          100, max_detection_thresholds=thresholds
+      )
+
   def test_unknown_impl_raises(self):
     invalid_impl: Any = "x"
     with self.assertRaisesRegex(ValueError, "coco_eval_impl"):
       metrics.create_compute_metrics_fn(
           resize_to=100, coco_eval_impl=invalid_impl
       )
+
+  @parameterized.named_parameters(
+      dict(testcase_name="negative", nms_threshold=-0.1),
+      dict(testcase_name="greater_than_one", nms_threshold=1.1),
+      dict(testcase_name="nan", nms_threshold=float("nan")),
+      dict(testcase_name="bool", nms_threshold=True),
+  )
+  def test_invalid_nms_threshold_raises(self, nms_threshold):
+    with self.assertRaisesRegex(ValueError, "nms_threshold"):
+      metrics.create_compute_metrics_fn(
+          resize_to=100, nms_threshold=nms_threshold
+      )
+
+  @parameterized.named_parameters(
+      dict(testcase_name="nms_off", nms_threshold=None, expected=[0, 0, 1]),
+      dict(testcase_name="nms_on", nms_threshold=0.5, expected=[0, 1]),
+  )
+  def test_nms_is_class_aware(self, nms_threshold, expected):
+    # Two near-identical class-0 boxes and one class-1 box on the same spot.
+    logits = torch.tensor([[5.0, -10.0], [4.0, -10.0], [-10.0, 3.0]])
+    boxes = torch.tensor(
+        [[0.5, 0.5, 0.2, 0.2], [0.505, 0.5, 0.2, 0.2], [0.5, 0.5, 0.2, 0.2]]
+    )
+    preds = metrics._image_predictions(
+        logits,
+        boxes,
+        resize_to=100,
+        score_threshold=0.5,
+        max_det_cap=1000,
+        nms_threshold=nms_threshold,
+    )
+
+    self.assertEqual(preds["labels"].tolist(), expected)
+
+  def test_nms_handles_empty_detections(self):
+    logits = torch.tensor([[-10.0, -10.0]])
+    boxes = torch.tensor([[0.5, 0.5, 0.2, 0.2]])
+    preds = metrics._image_predictions(
+        logits,
+        boxes,
+        resize_to=100,
+        score_threshold=0.5,
+        max_det_cap=1000,
+        nms_threshold=0.5,
+    )
+
+    self.assertEqual(preds["boxes"].shape, (0, 4))
+    self.assertEqual(preds["scores"].shape, (0,))
+    self.assertEqual(preds["labels"].shape, (0,))
+
+  def test_create_compute_metrics_fn_applies_nms(self):
+    # Without NMS, Pred 1 (FP) precedes Pred 2 (TP on GT 1), lowering AP.
+    logits = np.array([[[5.0], [4.0], [3.0]]], dtype=np.float32)
+    boxes = np.array(
+        [[[0.2, 0.2, 0.2, 0.2], [0.205, 0.2, 0.2, 0.2], [0.8, 0.8, 0.2, 0.2]]],
+        dtype=np.float32,
+    )
+    labels = {
+        "num_boxes": np.array([2]),
+        "boxes": np.array(
+            [[[0.2, 0.2, 0.2, 0.2], [0.8, 0.8, 0.2, 0.2]]], dtype=np.float32
+        ),
+        "class_labels": np.array([[0, 0]], dtype=np.int64),
+    }
+    pred = EvalPrediction((logits, boxes), labels)
+
+    no_nms = metrics.create_compute_metrics_fn(100, score_threshold=0.5)(pred)
+    with_nms = metrics.create_compute_metrics_fn(
+        100, score_threshold=0.5, nms_threshold=0.5
+    )(pred)
+    with_np_nms = metrics.create_compute_metrics_fn(
+        100, score_threshold=0.5, nms_threshold=np.float32(0.5)
+    )(pred)
+
+    self.assertGreater(with_nms["map"], no_nms["map"])
+    self.assertEqual(with_np_nms, with_nms)
+
+  @parameterized.named_parameters(
+      dict(testcase_name="fast", coco_eval_impl="fast"),
+      dict(testcase_name="reference", coco_eval_impl="reference"),
+  )
+  def test_map_uses_max_dets_high_when_100_omitted(self, coco_eval_impl):
+    logits = np.array([[[5.0], [4.0], [3.0]]], dtype=np.float32)
+    boxes = np.array(
+        [[
+            [0.2, 0.2, 0.1, 0.1],
+            [0.5, 0.5, 0.1, 0.1],
+            [0.8, 0.8, 0.1, 0.1],
+        ]],
+        dtype=np.float32,
+    )
+    labels = {
+        "num_boxes": np.array([3]),
+        "boxes": boxes.copy(),
+        "class_labels": np.array([[0, 0, 0]], dtype=np.int64),
+    }
+    pred = EvalPrediction((logits, boxes), labels)
+    # Simulate upstream PyPI pycocotools overwriting stats[0] unconditionally
+    # (hardcoding maxDets=100 instead of params.maxDets[2]).
+    orig_summarize = cocoeval.COCOeval.summarize
+
+    def _pypi_buggy_summarize(self):
+      orig_summarize(self)
+      self.stats[0] = -1.0
+
+    with mock.patch.object(
+        cocoeval.COCOeval,
+        "summarize",
+        autospec=True,
+        side_effect=_pypi_buggy_summarize,
+    ):
+      result = metrics.create_compute_metrics_fn(
+          100,
+          max_detection_thresholds=[1, 2, 3],
+          coco_eval_impl=coco_eval_impl,
+      )(pred)
+
+    self.assertAlmostEqual(result["map"], 1.0, places=5)
+    self.assertAlmostEqual(result["mar_3"], 1.0, places=5)
 
 
 if __name__ == "__main__":

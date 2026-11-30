@@ -183,6 +183,7 @@ class DetectionTrainer(trainers_base.TrainerStrategy):
     compute_metrics_fn = metrics.create_compute_metrics_fn(
         resize_to=cfg.dataset.image_size,
         score_threshold=0.0,
+        nms_threshold=cfg.eval.get("nms_threshold"),
         coco_eval_impl=cfg.eval.get(
             "coco_eval_impl", metrics.DEFAULT_COCO_EVAL_IMPL
         ),

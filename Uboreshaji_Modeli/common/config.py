@@ -129,6 +129,9 @@ def get_base_config():
   # "reference" (pycocotools debugging escape hatch). Both produce identical
   # metrics.
   config.eval.coco_eval_impl = "fast"
+  # IoU threshold of the class-aware NMS applied to predictions before mAP is
+  # computed. None disables NMS.
+  config.eval.nms_threshold = None
   config.eval.eval_json = ""
 
   # Platform and Hardware settings

@@ -69,6 +69,11 @@ class GetBaseConfigTest(parameterized.TestCase):
           field_path="eval.coco_eval_impl",
           expected="fast",
       ),
+      dict(
+          testcase_name="eval_nms_threshold",
+          field_path="eval.nms_threshold",
+          expected=None,
+      ),
   )
   def test_default_value(self, field_path, expected):
     value = self.cfg

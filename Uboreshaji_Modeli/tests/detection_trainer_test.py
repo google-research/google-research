@@ -316,5 +316,54 @@ class DetectionTrainerTest(parameterized.TestCase):
         mock_create_metrics.call_args.kwargs["coco_eval_impl"], expected_impl
     )
 
+  @parameterized.named_parameters(
+      ("default_none", None, None),
+      ("explicit_nms", 0.5, 0.5),
+  )
+  def test_nms_threshold_forwarded_to_compute_metrics_fn(
+      self, configured_nms, expected_nms
+  ):
+    if configured_nms is not None:
+      self.cfg.eval.nms_threshold = configured_nms
+    self.enter_context(
+        unittest.mock.patch.object(
+            transformers, "Seq2SeqTrainingArguments", autospec=True
+        )
+    )
+    mock_trainer_instance = unittest.mock.create_autospec(
+        trainer.CustomTrainer, instance=True
+    )
+    mock_trainer_instance.state = transformers.TrainerState()
+    mock_trainer_instance.evaluate.return_value = {"eval_loss": 0.3}
+    self.enter_context(
+        unittest.mock.patch.object(
+            trainer,
+            "CustomTrainer",
+            autospec=True,
+            return_value=mock_trainer_instance,
+        )
+    )
+    mock_create_metrics = self.enter_context(
+        unittest.mock.patch.object(
+            metrics, "create_compute_metrics_fn", autospec=True
+        )
+    )
+
+    detection.DetectionTrainer().train(
+        engine=FakeModelEngine(),
+        dataset=self.mock_dataset,
+        cfg=self.cfg,
+        device=torch.device("cpu"),
+        model=torch.nn.Module(),
+        processor=object(),
+        output_path=self.create_tempdir().full_path,
+    )
+
+    mock_create_metrics.assert_called_once()
+    self.assertEqual(
+        mock_create_metrics.call_args.kwargs["nms_threshold"], expected_nms
+    )
+
+
 if __name__ == "__main__":
   absltest.main()

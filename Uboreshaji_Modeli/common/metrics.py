@@ -26,6 +26,7 @@ from pycocotools import cocoeval
 import torch
 from torchmetrics.detection import helpers as tm_helpers
 from torchmetrics.detection import mean_ap
+from torchvision import ops as tv_ops
 
 from Uboreshaji_Modeli.common import box_utils
 
@@ -42,6 +43,7 @@ _TORCHMETRICS_TO_PUBLISHER = immutabledict.immutabledict({
     "mar_large": "ar_l",
 })
 
+DEFAULT_MAX_DETECTION_THRESHOLDS = (10, 100, 1000)
 DEFAULT_COCO_EVAL_IMPL = "fast"
 _COCO_EVAL_IMPLS = ("fast", "reference")
 
@@ -112,7 +114,29 @@ def _match_detections(
   return gtm, dtm, dt_ig
 
 
-class _FastCOCOeval(cocoeval.COCOeval):
+class _SafeSummarizeCOCOeval(cocoeval.COCOeval):
+  """COCOeval that computes `stats[0]` at `params.maxDets[2]` on all builds.
+
+  Upstream PyPI `pycocotools` (2.0.7-2.0.11) hardcodes `maxDets=100` in
+  `COCOeval._summarizeDets()` for `stats[0]`, returning `-1.0` whenever `100`
+  is absent from `params.maxDets`.
+  """
+
+  def summarize(self):
+    """Summarizes metrics, ensuring `stats[0]` uses `params.maxDets[2]`."""
+    super().summarize()
+    if (
+        self.params.iouType in ("bbox", "segm")
+        and len(self.params.maxDets) >= 3
+    ):
+      area_idx = self.params.areaRngLbl.index("all")
+      # Dimension of precision: [T, R, K, A, M].
+      precision_slice = self.eval["precision"][:, :, :, area_idx, 2]
+      valid = precision_slice[precision_slice > -1]
+      self.stats[0] = float(np.mean(valid)) if valid.size else -1.0
+
+
+class _FastCOCOeval(_SafeSummarizeCOCOeval):
   """COCOeval whose evaluateImg is vectorized; results match pycocotools."""
 
   def evaluateImg(self, img_id, cat_id, area_range, max_det):
@@ -200,32 +224,147 @@ class _FastCOCOeval(cocoeval.COCOeval):
     }
 
 
-class _FastCocoBackend(tm_helpers.CocoBackend):
-  """torchmetrics CocoBackend that instantiates `_FastCOCOeval`."""
+class _CustomCocoBackend(tm_helpers.CocoBackend):
+  """torchmetrics CocoBackend that instantiates a chosen COCOeval subclass."""
+
+  def __init__(self, cocoeval_cls):
+    super().__init__("pycocotools")
+    self._cocoeval_cls = cocoeval_cls
 
   @property
   def cocoeval(self):
-    return _FastCOCOeval
+    return self._cocoeval_cls
 
 
-class _FastMeanAveragePrecision(mean_ap.MeanAveragePrecision):
-  """MeanAveragePrecision configured with `_FastCocoBackend`."""
+class _CustomMeanAveragePrecision(mean_ap.MeanAveragePrecision):
+  """MeanAveragePrecision configured with a custom COCOeval subclass."""
 
-  def __init__(self, *args, **kwargs):
-    """Initializes the metric with the vectorized pycocotools backend.
+  def __init__(self, *args, cocoeval_cls, **kwargs):
+    """Initializes the metric with the given pycocotools COCOeval subclass.
 
     Args:
       *args: Forwarded to `mean_ap.MeanAveragePrecision.__init__`.
+      cocoeval_cls: `COCOeval` subclass used by the pycocotools backend.
       **kwargs: Forwarded to `mean_ap.MeanAveragePrecision.__init__`. Any
-        `backend` value is overridden with `_FastCocoBackend("pycocotools")`.
+        `backend` value is overridden with `_CustomCocoBackend(cocoeval_cls)`.
     """
     super().__init__(*args, **kwargs)
-    self._coco_backend = _FastCocoBackend("pycocotools")
+    self._coco_backend = _CustomCocoBackend(cocoeval_cls)
+
+
+def _top_k_per_class_indices(
+    scores, labels, k
+):
+  """Returns sorted indices of the top-`k` detections of each class.
+
+  Args:
+    scores: `[N]` detection scores.
+    labels: `[N]` detection class labels.
+    k: Positive number of detections to keep per class.
+
+  Returns:
+    Kept indices in ascending order with ties preserving input order, or None if
+    no class has more than `k` detections.
+  """
+  if scores.numel() <= k:
+    return None
+  scores_np = scores.detach().cpu().numpy()
+  labels_np = labels.detach().cpu().numpy()
+  keep = []
+  trimmed = False
+  for label in np.unique(labels_np):
+    idx = np.nonzero(labels_np == label)[0]
+    if len(idx) > k:
+      order = np.argsort(-scores_np[idx], kind="mergesort")[:k]
+      idx = idx[order]
+      trimmed = True
+    keep.append(idx)
+  if not trimmed:
+    return None
+  return torch.from_numpy(np.sort(np.concatenate(keep)))
+
+
+def _image_predictions(
+    logits,
+    boxes,
+    *,
+    resize_to,
+    score_threshold,
+    max_det_cap,
+    nms_threshold,
+):
+  """Converts one image's logits and boxes into torchmetrics predictions.
+
+  Args:
+    logits: `[Q, C]` per-query class logits for one image.
+    boxes: `[Q, 4]` normalized `cxcywh` predicted boxes.
+    resize_to: Side length in pixels used to scale normalized boxes.
+    score_threshold: Predictions with score at or below this value are dropped.
+    max_det_cap: Per-class top-k detection cap
+      (`max(max_detection_thresholds)`).
+    nms_threshold: IoU threshold in `[0.0, 1.0]` for class-aware NMS, or `None`
+      to disable NMS.
+
+  Returns:
+    Dictionary with `"boxes"`, `"scores"`, and `"labels"` tensors for the image.
+  """
+  probs = logits.sigmoid()
+  # NOMUTANTS -- probs is 2-D [queries, classes], so dim=-1 equals dim=1.
+  scores, pred_labels = probs.max(-1)
+  keep = scores > score_threshold
+  pred_boxes = box_utils.box_cxcywh_to_xyxy(boxes[keep]) * resize_to
+  pred_scores = scores[keep]
+  pred_labels = pred_labels[keep]
+
+  if nms_threshold is not None:
+    nms_keep = (
+        tv_ops.batched_nms(
+            boxes=pred_boxes,
+            scores=pred_scores,
+            idxs=pred_labels,
+            iou_threshold=nms_threshold,
+        )
+        .sort()
+        .values
+    )
+    pred_boxes = pred_boxes[nms_keep]
+    pred_scores = pred_scores[nms_keep]
+    pred_labels = pred_labels[nms_keep]
+
+  top_k = _top_k_per_class_indices(pred_scores, pred_labels, max_det_cap)
+  if top_k is not None:
+    pred_boxes = pred_boxes[top_k]
+    pred_scores = pred_scores[top_k]
+    pred_labels = pred_labels[top_k]
+
+  return {"boxes": pred_boxes, "scores": pred_scores, "labels": pred_labels}
+
+
+def _validate_max_detection_thresholds(
+    max_detection_thresholds,
+):
+  """Returns validated COCO maxDets as a sorted list of 3 positive ints."""
+  raw = list(max_detection_thresholds)
+  if len(raw) != 3 or any(
+      isinstance(t, bool) or not isinstance(t, (int, np.integer)) for t in raw
+  ):
+    raise ValueError(
+        f"max_detection_thresholds must be 3 positive integers, got {raw!r}."
+    )
+  thresholds = sorted(int(t) for t in raw)
+  if thresholds[0] <= 0 or len(set(thresholds)) != 3:
+    raise ValueError(
+        "max_detection_thresholds must be 3 distinct positive integers,"
+        f" got {raw!r}."
+    )
+  return thresholds
 
 
 def create_compute_metrics_fn(
     resize_to,
     score_threshold = 0.0,
+    max_detection_thresholds = None,
+    nms_threshold = None,
     coco_eval_impl = DEFAULT_COCO_EVAL_IMPL,
 ):
   """Creates compute_metrics function for HF Trainer.
@@ -233,6 +372,10 @@ def create_compute_metrics_fn(
   Args:
     resize_to: Side length that normalized boxes are scaled to.
     score_threshold: Predictions with a score at or below this are dropped.
+    max_detection_thresholds: COCO maxDets (3 values). Defaults to
+      DEFAULT_MAX_DETECTION_THRESHOLDS.
+    nms_threshold: If set, class-aware NMS with this IoU threshold is applied to
+      each image's predictions before scoring. None disables NMS.
     coco_eval_impl: "fast" (vectorized) or "reference" (pycocotools)
       `COCOeval.evaluateImg`. Both produce identical metrics.
 
@@ -240,22 +383,40 @@ def create_compute_metrics_fn(
     The compute_metrics callable.
 
   Raises:
-    ValueError: If `coco_eval_impl` is invalid.
+    ValueError: If `max_detection_thresholds`, `nms_threshold`, or
+      `coco_eval_impl` is invalid.
   """
   if coco_eval_impl not in _COCO_EVAL_IMPLS:
     raise ValueError(
         f"coco_eval_impl must be one of {_COCO_EVAL_IMPLS}, got"
         f" {coco_eval_impl!r}."
     )
-  if coco_eval_impl == "fast":
-    metric_cls = _FastMeanAveragePrecision
-  else:
-    metric_cls = mean_ap.MeanAveragePrecision
-  map_metric = metric_cls(
+  if nms_threshold is not None and (
+      isinstance(nms_threshold, bool)
+      or not isinstance(nms_threshold, (int, float, np.floating))
+      or not 0.0 <= float(nms_threshold) <= 1.0
+  ):
+    raise ValueError(
+        f"nms_threshold must be a float in [0.0, 1.0], got {nms_threshold!r}."
+    )
+  resolved_nms_threshold = (
+      None if nms_threshold is None else float(nms_threshold)
+  )
+  thresholds = _validate_max_detection_thresholds(
+      DEFAULT_MAX_DETECTION_THRESHOLDS
+      if max_detection_thresholds is None
+      else max_detection_thresholds
+  )
+  max_det_cap = thresholds[-1]
+  cocoeval_cls = (
+      _FastCOCOeval if coco_eval_impl == "fast" else _SafeSummarizeCOCOeval
+  )
+  map_metric = _CustomMeanAveragePrecision(
       box_format="xyxy",
-      max_detection_thresholds=[10, 100, 1000],
+      max_detection_thresholds=thresholds,
       class_metrics=True,
       sync_on_compute=False,
+      cocoeval_cls=cocoeval_cls,
   )
 
   def compute_metrics(eval_pred):
@@ -270,19 +431,16 @@ def create_compute_metrics_fn(
 
     for i, logits in enumerate(all_logits):
       n_tgt = int(labels_dict["num_boxes"][i].item())
-
-      probs = logits.sigmoid()
-      scores, pred_labels = probs.max(-1)
-
-      keep = scores > score_threshold
-
-      pred_boxes = box_utils.box_cxcywh_to_xyxy(all_boxes[i][keep]) * resize_to
-
-      preds.append({
-          "boxes": pred_boxes,
-          "scores": scores[keep],
-          "labels": pred_labels[keep],
-      })
+      preds.append(
+          _image_predictions(
+              logits,
+              all_boxes[i],
+              resize_to=resize_to,
+              score_threshold=score_threshold,
+              max_det_cap=max_det_cap,
+              nms_threshold=resolved_nms_threshold,
+          )
+      )
 
       tgt_boxes_raw = torch.from_numpy(labels_dict["boxes"][i, :n_tgt]).float()
       tgt_boxes = box_utils.box_cxcywh_to_xyxy(tgt_boxes_raw) * resize_to
@@ -297,18 +455,17 @@ def create_compute_metrics_fn(
     map_metric.update(preds, targets)
     results = map_metric.compute()
 
-    computed_metrics = {
-        "map": results["map"].item(),
-        "map_50": results["map_50"].item(),
-        "map_75": results["map_75"].item(),
-        "map_small": results["map_small"].item(),
-        "mar_100": results["mar_100"].item(),
-        "mar_small": results["mar_small"].item(),
-        "mar_medium": results["mar_medium"].item(),
-        "mar_large": results["mar_large"].item(),
-    }
-
-    return computed_metrics
+    metric_names = [
+        "map",
+        "map_50",
+        "map_75",
+        "map_small",
+        "mar_small",
+        "mar_medium",
+        "mar_large",
+    ]
+    metric_names.extend(f"mar_{t}" for t in thresholds)
+    return {name: results[name].item() for name in metric_names}
 
   return compute_metrics
 
