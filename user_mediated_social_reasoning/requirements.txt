@@ -1,0 +1,20 @@
+# Core simulation engine (https://github.com/google-deepmind/concordia).
+# The code was developed and tested against 2.4.0.
+gdm-concordia>=2.4.0
+
+# Gemini API client, used for the simulator, the evaluated assistant,
+# the judge, and the memory embedder.
+google-genai>=1.0.0
+
+# Scenario and output schemas. `grpcio-tools` bundles `protoc`, so no system
+# protobuf compiler is needed; see build_protos.py.
+protobuf>=4.25.0
+grpcio-tools>=1.60.0
+
+numpy>=1.24.0
+pandas>=2.0.0
+tqdm>=4.65.0
+typing-extensions>=4.8.0
+
+# Only needed to run run_pipeline.ipynb.
+# jupyter>=1.0.0

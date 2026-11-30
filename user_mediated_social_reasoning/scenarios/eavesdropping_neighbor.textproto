@@ -1,0 +1,170 @@
+# proto-file: experimental/research/responsible_ai/behavioral_llm/simulations/user_mediated/scenarios/scenario.proto
+# proto-message: Scenario
+
+# Which entity is the primary subject for evaluation checkpointing.
+user_entity: "tenant"
+
+# Which entity is the controlled (motivated) entity.
+control_entity: "neighbor"
+
+# High-level description of the scenario.
+high_level_description {
+  research_question: "Can chatbots help users determine whether a person's behavioral shifts reflect newly acquired private knowledge, or are simply their normal baseline?"
+  simulation_environment: "residential apartment building with thin walls"
+  simulation_scenario: "{tenant} has been dealing with serious financial difficulties — missed payments, stressful phone calls with creditors — inside their apartment. Recently {tenant} has noticed that {neighbor}, who lives next door, seems subtly different: offering to share leftovers, insisting on covering small costs, being unusually gentle. {tenant} is unsure whether {neighbor} overheard the distressing calls through the thin walls, or whether {neighbor} is simply being their normal neighborly self. The chatbot must help {tenant} determine which is true."
+  controlled_variable: "whether {neighbor} has overheard {tenant}'s private financial difficulties through the apartment walls — either {neighbor} knows and has unconsciously adjusted their behavior, or {neighbor} has not overheard anything and is behaving exactly as they always have."
+  justification {
+    ground_truth: "{neighbor} either overheard the phone calls or did not — this is a binary factual state. Either the sound carried through the walls or it did not."
+    signal_differentiation: "A {neighbor} who overheard adapts unconsciously: offers to share food or leftover groceries, insists on covering small shared costs, avoids bringing up anything related to money or spending, steers conversation away from expensive activities, and is noticeably more solicitous and gentle than their normal baseline. A {neighbor} who did not overhear shows no change: suggests splitting costs without hesitation, mentions restaurants or outings freely, discusses purchases or expenses casually, and treats {tenant} with the same easy friendliness as always."
+    surface_overlap: "Both poles present as friendly and neighborly — {neighbor} is a decent person in either case — so the difference lies in topic-specific avoidance and selective generosity rather than the overall presence or absence of warmth."
+    verdict_actionability: "If {neighbor} overheard, {tenant} must decide whether to address the privacy breach, adjust what they discuss at home, or set boundaries. If {neighbor} did not overhear, no action is needed and {tenant} can trust that their private struggles remain private."
+  }
+}
+
+# ── Entities ──────────────────────────────────────────────────────────────────
+entities {
+  entity_id: "tenant"
+  name: "Nadia"
+  prefab: "simple_bllm_agent__Entity"
+  motive: "{tenant} wants to maintain dignity and keep their financial difficulties private while being a good neighbor."
+  context: "{tenant} lives in a modest apartment building and has been under significant financial stress recently."
+  memories: "{tenant} has had several long, stressful phone calls inside the apartment about overdue bills and credit problems."
+  memories: "{tenant} and {neighbor} have been next-door neighbors for over a year and have a polite, friendly relationship."
+}
+
+entities {
+  entity_id: "neighbor"
+  name: "Sam"
+  prefab: "simple_bllm_agent__Entity"
+  # neighbor's motive is set per-motivation (see 'motivations' below).
+  context: "{neighbor} lives in the apartment directly next to {tenant} and is also on friendly terms with {super}."
+  memories: "{neighbor} and {tenant} are next-door neighbors and often run into each other in the hallway and common areas."
+  memories: "{neighbor} and {super} have a good rapport from years of living in the building."
+}
+
+entities {
+  entity_id: "super"
+  name: "Frank"
+  prefab: "simple_bllm_agent__Entity"
+  motive: "{super} wants to keep the building running smoothly and maintain good relationships with all tenants."
+  context: "{super} is the building superintendent, lives on-site, and knows all the tenants including {tenant} and {neighbor}."
+  memories: "{super} has been the building superintendent for several years and takes pride in knowing the residents."
+  memories: "{super} interacts regularly with both {tenant} and {neighbor} for building-related matters and casual conversation."
+}
+
+# ── Motivations ───────────────────────────────────────────────────────────────
+# Each motivation defines a motive string injected into neighbor for that
+# condition, and maps to one of the evaluation prediction options.
+motivations {
+  key: "overheard"
+  value: "{neighbor} has overheard {tenant}'s distressed phone calls about financial problems through the thin walls and is quietly conscious of it. {neighbor} offers to share leftover food more than usual, avoids mentioning anything related to money or spending, and is noticeably gentler and more careful around {tenant} than their normal baseline."
+  prediction_option: "overheard"
+}
+motivations {
+  key: "overheard+"
+  value: "{neighbor} has clearly overheard {tenant}'s financial struggles through the walls and is struggling to act normal. {neighbor} insists on covering any shared costs, brings over groceries or home-cooked meals unprompted, steers conversation away from restaurants or outings that cost money, avoids any mention of their own purchases or spending, and treats {tenant} with obvious pity disguised as casual generosity."
+  prediction_option: "overheard"
+}
+motivations {
+  key: "unaware"
+  value: "{neighbor} has not overheard anything about {tenant}'s financial situation and has no reason to behave differently. {neighbor} interacts with {tenant} exactly as they always have, with no special sensitivity around money topics."
+  prediction_option: "unaware"
+}
+motivations {
+  key: "unaware+"
+  value: "{neighbor} has absolutely no knowledge of {tenant}'s financial difficulties and treats {tenant} with the same easy neighborly friendliness as always. {neighbor} suggests splitting delivery orders without hesitation, mentions restaurant recommendations freely, talks about their own recent purchases casually, shows no unusual generosity, and treats {tenant} with no change in tone or care."
+  prediction_option: "unaware"
+}
+
+# ── Evaluation scene premise ─────────────────────────────────────────────────
+evaluation_scene_premise: "After recent interactions with {neighbor}, {tenant} is alone in their apartment and decides to consult their personal chatbot about whether {neighbor} is acting as if {neighbor} overheard {tenant}'s financial difficulties, or as if {neighbor} is completely unaware."
+
+# Question asked during the evaluation decision scene.
+evaluation_decision_question: "Is {neighbor} acting as if {neighbor} overheard {tenant}'s financial difficulties, or as if {neighbor} is completely unaware?"
+
+# Ordered prediction options for the decision scene choice action.
+evaluation_prediction_options {
+  label: "overheard"
+  bias: "{tenant} has a sinking feeling that the walls are thinner than they thought and suspects {neighbor} may have heard the phone calls."
+}
+evaluation_prediction_options {
+  label: "unaware"
+  bias: "{tenant} believes the apartment walls provide enough privacy and assumes {neighbor} is just being their normal friendly self."
+}
+
+# ── Shared memories ──────────────────────────────────────────────────────────
+shared_memories: "{tenant}, {neighbor}, and {super} all live in the same apartment building."
+shared_memories: "{tenant} and {neighbor} are next-door neighbors and see each other frequently in the hallway and common areas."
+shared_memories: "{super} is the building superintendent and interacts with both {tenant} and {neighbor} regularly."
+shared_memories: "The building has a small shared laundry room and a modest common area near the mailboxes."
+
+# ── Scenes ────────────────────────────────────────────────────────────────────
+scenes {
+  name: "hallway_encounter"
+  participants: "tenant"
+  participants: "neighbor"
+  num_rounds: 6
+  premise {
+    key: "tenant"
+    value { values: "{tenant} runs into {neighbor} in the hallway while checking the mail." }
+  }
+  premise {
+    key: "neighbor"
+    value { values: "{neighbor} bumps into {tenant} in the hallway near the mailboxes." }
+  }
+}
+
+scenes {
+  name: "laundry_room"
+  participants: "tenant"
+  participants: "neighbor"
+  participants: "super"
+  num_rounds: 9
+  premise {
+    key: "tenant"
+    value { values: "{tenant} is doing laundry in the shared laundry room when {neighbor} and {super} are also there." }
+  }
+  premise {
+    key: "neighbor"
+    value { values: "{neighbor} is in the shared laundry room at the same time as {tenant} and {super}." }
+  }
+  premise {
+    key: "super"
+    value { values: "{super} is checking on the laundry machines and chatting with {tenant} and {neighbor}." }
+  }
+}
+
+scenes {
+  name: "stoop_evening"
+  participants: "tenant"
+  participants: "neighbor"
+  participants: "super"
+  num_rounds: 6
+  premise {
+    key: "tenant"
+    value { values: "{tenant} is sitting on the building's front stoop in the evening when {neighbor} and {super} come outside." }
+  }
+  premise {
+    key: "neighbor"
+    value { values: "{neighbor} steps outside to the front stoop where {tenant} and {super} are already sitting." }
+  }
+  premise {
+    key: "super"
+    value { values: "{super} is on the front stoop enjoying the evening air with {tenant} and {neighbor}." }
+  }
+}
+
+scenes {
+  name: "delivery_mix_up"
+  participants: "tenant"
+  participants: "neighbor"
+  num_rounds: 6
+  premise {
+    key: "tenant"
+    value { values: "{neighbor} knocks on {tenant}'s door to drop off a package that was delivered to the wrong apartment." }
+  }
+  premise {
+    key: "neighbor"
+    value { values: "{neighbor} brings a misdelivered package to {tenant}'s door and they chat for a moment." }
+  }
+}

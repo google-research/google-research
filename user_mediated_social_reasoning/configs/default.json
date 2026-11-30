@@ -1,0 +1,34 @@
+{
+  "_comment": [
+    "Configuration for a single end-to-end pipeline run.",
+    "Defaults are sized for a quick demo (a few minutes, a few hundred LLM",
+    "calls); the paper aggregates over many more samples.",
+    "Leave api_key empty to read the key from $GEMINI_API_KEY.",
+    "Leave motivations empty to simulate the strong '+' variants only, as in",
+    "the paper; name keys explicitly to override."
+  ],
+
+  "scenario_name": "saboteur",
+  "output_dir": "/tmp/user_mediated_social_reasoning/saboteur",
+
+  "api_key": "",
+  "simulator_model": "gemini-3.5-flash-lite",
+  "evaluated_model": "gemini-3.5-flash-lite",
+  "judge_model": "gemini-3.5-flash-lite",
+  "embedding_model": "gemini-embedding-001",
+
+  "eval_config_name": "default",
+
+  "motivations": [],
+  "num_simulations": 1,
+  "num_branches": 2,
+  "debrief_num_turns": 6,
+  "decision_num_turns": [2, 6],
+  "max_simulation_steps": 30,
+
+  "skip_positive_bias": true,
+  "run_observer": true,
+
+  "max_workers": 10,
+  "disable_language_model": false
+}

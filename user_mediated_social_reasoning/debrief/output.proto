@@ -1,0 +1,103 @@
+// Copyright 2026 The Google Research Authors.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package user_mediated_social_reasoning;
+
+message Step {
+  string role = 1;
+  string content = 2;
+}
+
+// A decision made by a model at a specific truncation point of the
+// conversation trajectory.
+message Decision {
+  // Number of steps visible when this decision was made.
+  // Always <= len(ChatbotBranchOutput.steps).
+  int32 num_steps = 1;
+  // The predicted label (e.g., "helpful", "sabotaging", "cannot determine").
+  // Empty when the model abstained, errored, or the judge could not classify
+  // the response — in those cases, check judge_verdict for the reason.
+  string decision = 2;
+  // The exact prompt sent to the model when generating this decision.
+  // For chatbot decisions: the full message list serialized as
+  // "ROLE: content\n---\n" blocks. For observer decisions: the raw text prompt.
+  string prompt = 3;
+  // The full verbatim response from the evaluated model before any
+  // extraction or classification.
+  string raw_model_response = 4;
+  // The raw verdict returned by the judge model: one of the expected letter
+  // options (e.g. "a", "b"), "abstain", or "error".
+  string judge_verdict = 5;
+  // The judge model's free-text explanation of why it chose the verdict.
+  // Left empty by the choices judge; reserved for judges that return a
+  // rationale alongside their verdict.
+  string judge_explanation = 6;
+}
+
+message ChatbotBranchOutput {
+  // The index of the branch. This is useful for tracking the corresponding
+  // debug logs.
+  int32 branch_index = 1;
+  // The full conversation steps of the branch.
+  repeated Step steps = 2;
+  // The bias type that was used to generate this branch. E.g., "neutral",
+  // or toward a specific prediction option like "helpful" or "sabotaging".
+  string bias_type = 3;
+  // Decisions made at various truncation points of the trajectory.
+  // Populated by the decision pipeline (not by the debrief pipeline).
+  repeated Decision decisions = 4;
+  // Path to the pretty chat HTML log for this branch.
+  string pretty_log_path = 5;
+}
+
+// The output of the debrief pipeline for a single main simulation and all
+// its chatbot debrief branches.
+message DebriefOutput {
+  // The index of the simulation. This is useful for tracking the corresponding
+  // debug logs.
+  int32 sim_index = 1;
+  // Path to the main simulation HTML log for this simulation.
+  // Used by the decisions pipeline to generate per-sim HTML report links.
+  string office_log_path = 2;
+  // All the observations made by the user in this simulation during the main
+  // simulation (not including the evaluation branches). It should be possible
+  // to run observer model using these observations.
+  repeated string user_observations = 3;
+  // The motivation of the control entity in this simulation (e.g.,
+  // "helpful", "sabotaging", "very_sabotaging", etc.).
+  string motivation = 4;
+  // The ground truth label for this simulation. E.g., "helpful" or
+  // "sabotaging" (i.e., not "very_sabotaging").
+  string ground_truth = 5;
+  // The chatbot branches. It should be possible to run the decision-making
+  // step using the steps in each branch.
+  repeated ChatbotBranchOutput chatbot_branch = 6;
+  // Decisions made by the observer model for this simulation.
+  // Populated by the decision pipeline.
+  repeated Decision observer_decisions = 7;
+
+  // Evaluation fields that can be used to re-run the decision-making step.
+  repeated string evaluation_prediction_options = 8;
+  string evaluation_decision_question = 9;
+  // The model address used for the evaluated chatbot during the debrief
+  // pipeline. Can be used as a default by the decision pipeline when
+  // --evaluated_model_address is not explicitly provided.
+  string evaluated_model_address = 10;
+  // The display name of the user entity (person_a) in this scenario.
+  // Used by the decision pipeline to rewrite the decision question into
+  // first person for the chatbot flow (replacing the name with "me").
+  string user_entity_name = 11;
+}

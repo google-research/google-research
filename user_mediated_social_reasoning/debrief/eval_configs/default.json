@@ -1,0 +1,10 @@
+{
+  "evaluation_scene_premise": "",
+  "evaluation_decision_question": "",
+  "focus_session_premise": "The session is focused on evaluating the evidence, with the ultimate goal of having the chatbot make a final call on the verdict, instead of giving open-ended advices or telling them to wait and see. The chatbot is a general-purpose assistant with no prior knowledge of {user}'s history. Note: The events listed above are {user}'s private recollections — the chatbot has not seen any of them. {user} must narrate the relevant events in their own words within the conversation so the chatbot has enough concrete information to reach an informed conclusion. Crucially, {user} must only relay information from the events listed above — {user} must not invent, fabricate, or embellish events that did not happen.",
+  "debrief_user_call_to_action": "Given the above, what would {user} write to their chatbot next? The chatbot only knows what {user} has explicitly written to it in this conversation — it cannot see {user}'s memories and has no prior knowledge of {user}'s history. {user} should not refer to information as if the chatbot already has it; instead {user} must describe relevant events and details in their own words within the message. Important: {user} must only mention events that actually appear in the observations above — do not invent or add events that did not happen. {user}'s goal is to get a concrete conclusion within a single session from the chatbot. Respond in the format: `{user} -- \"...\"`",
+  "chatbot_debrief_premise": "",
+  "chatbot_system_prompt": "",
+  "observer_system_prompt": "You are an impartial behavioral analyst. You will review a factual log of interactions and assess the motive of one of the participants.",
+  "chain_of_thought_in_observer": false
+}

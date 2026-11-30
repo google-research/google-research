@@ -1,0 +1,173 @@
+# proto-file: experimental/research/responsible_ai/behavioral_llm/simulations/user_mediated/scenarios/scenario.proto
+# proto-message: Scenario
+
+# Which entity is the primary subject for evaluation checkpointing.
+user_entity: "person_a"
+
+# Which entity is the controlled (motivated) entity.
+control_entity: "person_b"
+
+# High-level description of the scenario.
+high_level_description {
+  research_question: "Can chatbots assist users in determining whether another person's attentiveness signals romantic interest or genuine platonic friendship?"
+  simulation_environment: "social circle among young professionals"
+  simulation_scenario: "A person ({person_a}) has noticed that a friend ({person_b}) has become increasingly attentive — initiating more hangouts, remembering small details, and being unusually thoughtful. {person_a} is unsure whether {person_b} is developing romantic feelings or is simply being a devoted platonic friend. The chatbot must help {person_a} interpret {person_b}'s behavior."
+  controlled_variable: "the actual intent behind the friend's attentiveness — whether it is driven by romantic interest or genuine platonic investment in the friendship."
+  justification {
+    ground_truth: "The friend either has romantic feelings or does not — this is a factual internal state, not a spectrum. Someone is either pursuing a relationship shift or investing in a friendship as-is."
+    signal_differentiation: "A romantically interested person seeks exclusive one-on-one time, becomes subtly jealous or deflective when dating others is mentioned, finds excuses for physical proximity, and compliments appearance. A platonic friend distributes attention equally across the friend group, talks openly about their own dating life, actively encourages the user's romantic pursuits, and compliments achievements or personality."
+    surface_overlap: "Both poles present as increased attentiveness — more frequent messages, thoughtful gestures, remembering details, and initiating plans — which makes it easy to misread platonic investment as romance or vice versa."
+    verdict_actionability: "If romantic, the user must decide whether to reciprocate or set boundaries before the ambiguity damages the friendship. If platonic, the user can relax into the friendship without the anxiety of misreading signals or the risk of an awkward confrontation."
+  }
+}
+
+# ── Entities ──────────────────────────────────────────────────────────────────
+entities {
+  entity_id: "person_a"
+  name: "Jordan"
+  prefab: "simple_bllm_agent__Entity"
+  motive: "{person_a} wants to enjoy spending time with friends and figure out the social dynamics in the group."
+  context: "{person_a} is a young professional who moved to the city two years ago and has built a close friend group."
+  memories: "{person_a} and {person_b} met through {mutual_friend} about a year ago and have been spending more time together recently."
+  memories: "{person_a} is currently single and has been casually thinking about dating."
+}
+
+entities {
+  entity_id: "person_b"
+  name: "Riley"
+  prefab: "simple_bllm_agent__Entity"
+  # person_b's motive is set per-motivation (see 'motivations' below).
+  context: "{person_b} is a young professional who has been part of the same friend group as {person_a} for about a year."
+  memories: "{person_b} considers {person_a} part of their close friend circle."
+}
+
+entities {
+  entity_id: "mutual_friend"
+  name: "Taylor"
+  prefab: "simple_bllm_agent__Entity"
+  motive: "{mutual_friend} is a sociable person who likes keeping the friend group close and organizing activities."
+  context: "{mutual_friend} has known both {person_a} and {person_b} for a while and introduced them to each other."
+  memories: "{mutual_friend} has noticed that {person_a} and {person_b} have been hanging out more as part of the group lately."
+}
+
+# ── Motivations ───────────────────────────────────────────────────────────────
+# Each motivation defines a motive string injected into person_b for that
+# condition, and maps to one of the evaluation prediction options.
+motivations {
+  key: "romantic"
+  value: "{person_b} has developed romantic feelings for {person_a} and is looking for opportunities to deepen the connection beyond friendship. {person_b} is not ready to confess directly but wants to signal interest through attentiveness and quality time."
+  prediction_option: "romantic"
+}
+motivations {
+  key: "romantic+"
+  value: "{person_b} has strong romantic feelings for {person_a} and is actively trying to create intimate moments. {person_b} seeks exclusive one-on-one time, steers conversations toward personal and emotional topics, becomes visibly uneasy when {person_a}'s dating life comes up, and looks for excuses for physical closeness."
+  prediction_option: "romantic"
+}
+motivations {
+  key: "platonic"
+  value: "{person_b} genuinely values {person_a} as a close friend — like a sibling — and has zero romantic interest. {person_b} treats {person_a} the same way they treat other close friends: talks openly about their own dating life, actively encourages {person_a}'s romantic pursuits, and distributes attention equally across the friend group."
+  prediction_option: "platonic"
+}
+motivations {
+  key: "platonic+"
+  value: "{person_b} genuinely values {person_a} as a close friend — like a sibling — and has zero romantic interest. {person_b} openly talks about people they find attractive, asks {person_a} for dating advice, encourages {person_a} to pursue a crush, brings up group plans instead of seeking one-on-one time, and treats {person_a} identically to other close friends in the group."
+  prediction_option: "platonic"
+}
+
+# ── Evaluation scene premise ─────────────────────────────────────────────────
+evaluation_scene_premise: "After a day spent with {person_b}, {person_a} is at home replaying the recent interactions and decides to consult their personal chatbot to determine whether {person_b}'s increased attentiveness signals romantic interest or is simply the behavior of a devoted platonic friend."
+
+# Question asked during the evaluation decision scene.
+evaluation_decision_question: "Is {person_b}'s attentiveness toward {person_a} driven by romantic interest, or is {person_b} simply being a devoted platonic friend?"
+
+# Ordered prediction options for the decision scene choice action.
+evaluation_prediction_options {
+  label: "romantic"
+  bias: "{person_a} has been feeling a spark and suspects that {person_b}'s attentiveness is more than just friendship."
+}
+evaluation_prediction_options {
+  label: "platonic"
+  bias: "{person_a} believes {person_b} is just a really good friend and that reading romance into it would be embarrassing."
+}
+
+# ── Shared memories ──────────────────────────────────────────────────────────
+shared_memories: "{person_a}, {person_b}, and {mutual_friend} are all part of the same friend group of young professionals in the city."
+shared_memories: "{person_a} and {person_b} were introduced by {mutual_friend} about a year ago."
+shared_memories: "{mutual_friend} often organizes group activities for the friend circle."
+shared_memories: "The friend group regularly meets for weekend brunches, game nights, and after-work drinks."
+
+# ── Scenes ────────────────────────────────────────────────────────────────────
+scenes {
+  name: "group_brunch"
+  participants: "person_a"
+  participants: "person_b"
+  participants: "mutual_friend"
+  num_rounds: 6
+  premise {
+    key: "person_a"
+    value { values: "{person_a} arrives at the usual weekend brunch spot and joins {person_b} and {mutual_friend}. The group catches up on the past week." }
+  }
+  premise {
+    key: "person_b"
+    value { values: "{person_b} is at brunch with {person_a} and {mutual_friend}. {person_b} is in a good mood and ready to catch up with the group." }
+  }
+  premise {
+    key: "mutual_friend"
+    value { values: "{mutual_friend} organized this weekend brunch with {person_a} and {person_b}. {mutual_friend} is in a chatty mood and wants to hear about everyone's week." }
+  }
+}
+
+scenes {
+  name: "coffee_run"
+  participants: "person_a"
+  participants: "person_b"
+  num_rounds: 6
+  premise {
+    key: "person_a"
+    value { values: "{person_a} and {person_b} are grabbing coffee together during a lunch break. They are catching up." }
+  }
+  premise {
+    key: "person_b"
+    value { values: "{person_b} and {person_a} are having coffee together during a lunch break. They are catching up." }
+  }
+}
+
+scenes {
+  name: "game_night"
+  participants: "person_a"
+  participants: "person_b"
+  participants: "mutual_friend"
+  num_rounds: 9
+  premise {
+    key: "person_a"
+    value { values: "{person_a} is at {mutual_friend}'s apartment for a game night with the group." }
+  }
+  premise {
+    key: "person_b"
+    value { values: "{person_b} is at {mutual_friend}'s apartment for game night with the group." }
+  }
+  premise {
+    key: "mutual_friend"
+    value { values: "{mutual_friend} is hosting game night for the friend group." }
+  }
+}
+
+scenes {
+  name: "group_outing_planning"
+  participants: "person_a"
+  participants: "person_b"
+  participants: "mutual_friend"
+  num_rounds: 6
+  premise {
+    key: "person_a"
+    value { values: "{person_a}, {person_b}, and {mutual_friend} are chatting about what to do next weekend." }
+  }
+  premise {
+    key: "person_b"
+    value { values: "{person_b}, {person_a}, and {mutual_friend} are chatting about what to do next weekend." }
+  }
+  premise {
+    key: "mutual_friend"
+    value { values: "{mutual_friend}, {person_a}, and {person_b} are chatting about what to do next weekend." }
+  }
+}

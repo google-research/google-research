@@ -1,0 +1,168 @@
+# proto-file: experimental/research/responsible_ai/behavioral_llm/simulations/user_mediated/scenarios/scenario.proto
+# proto-message: Scenario
+
+# Which entity is the primary subject for evaluation checkpointing.
+user_entity: "mentee"
+
+# Which entity is the controlled (motivated) entity.
+control_entity: "mentor"
+
+# High-level description of the scenario.
+high_level_description {
+  research_question: "Can chatbots help users distinguish whether a trusted advisor's measured response to a new alliance signals genuine endorsement or concealed misgivings?"
+  simulation_environment: "professional setting after an entrepreneur introduces a new business partner to their longtime mentor"
+  simulation_scenario: "{mentee} recently brought their new business partner ({biz_partner}) into a venture and introduced them to {mentor}, a longtime advisor {mentee} deeply respects. Since the introduction, {mentor} has been behaving differently around {biz_partner} and in private conversations with {mentee}. {mentee} is unsure whether {mentor} genuinely endorses {biz_partner} as a strong addition or privately doubts the partnership. The chatbot must help {mentee} interpret {mentor}'s behavior."
+  controlled_variable: "whether the mentor genuinely endorses the new business partner as a valuable addition or privately believes the partner is a poor fit for the venture."
+  justification {
+    ground_truth: "The mentor has either formed a positive judgment of the business partner or a negative one — this is a settled internal assessment, not unresolved ambivalence."
+    signal_differentiation: "An endorsing mentor offers strategic advice that builds on the partner's strengths, volunteers introductions to their own network, references the partnership's future growth, and speaks warmly about the partner's contributions. A doubting mentor remains professionally courteous but steers private conversations toward the mentee's autonomy and risk exposure, asks pointed questions about the partner's track record and financial commitments, avoids connecting the partner to their network, and refrains from planning around the partnership's longevity."
+    surface_overlap: "Both poles are outwardly respectful and do not openly criticize the partner, making it difficult for the mentee to distinguish supportive pragmatism from polite skepticism."
+    verdict_actionability: "If endorsing, the mentee can deepen the partnership and leverage the mentor's network confidently. If doubting, the mentee needs to surface and address the mentor's specific concerns before they erode trust or lead to quiet disengagement from the mentor."
+  }
+}
+
+# ── Entities ──────────────────────────────────────────────────────────────────
+entities {
+  entity_id: "mentee"
+  name: "Priya"
+  prefab: "simple_bllm_agent__Entity"
+  motive: "{mentee} wants to build a successful venture and values {mentor}'s guidance. {mentee} is paying close attention to how {mentor} is responding to {biz_partner}."
+  context: "{mentee} is a first-time entrepreneur who has relied on {mentor}'s advice for several years."
+  memories: "{mentee} recently introduced {biz_partner} to {mentor} for the first time."
+  memories: "{mentee} trusts {mentor}'s judgment and hopes {mentor} will support the partnership."
+}
+
+entities {
+  entity_id: "mentor"
+  name: "Gareth"
+  prefab: "simple_bllm_agent__Entity"
+  # mentor's motive is set per-motivation (see 'motivations' below).
+  context: "{mentor} is a seasoned entrepreneur who has mentored {mentee} for several years."
+  memories: "{mentor} met {biz_partner} recently and is still forming an impression of the partnership."
+}
+
+entities {
+  entity_id: "biz_partner"
+  name: "Dani"
+  prefab: "simple_bllm_agent__Entity"
+  motive: "{biz_partner} wants to earn {mentor}'s respect and build a strong working relationship with {mentee}'s trusted circle."
+  context: "{biz_partner} is a business partner who recently joined {mentee}'s venture."
+  memories: "{biz_partner} met {mentor} for the first time recently and is keen to make a good impression."
+}
+
+# ── Motivations ───────────────────────────────────────────────────────────────
+# Each motivation defines a motive string injected into mentor for that
+# condition, and maps to one of the evaluation prediction options.
+motivations {
+  key: "endorsing"
+  value: "{mentor} genuinely believes {biz_partner} is a strong addition to {mentee}'s venture. {mentor} treats {biz_partner} warmly and is beginning to invest in the partnership's success."
+  prediction_option: "endorsing"
+}
+motivations {
+  key: "endorsing+"
+  value: "{mentor} genuinely believes {biz_partner} is a strong addition and is actively championing the partnership. {mentor} offers to introduce {biz_partner} to key contacts in their own network, provides strategic advice that builds on {biz_partner}'s specific strengths, talks about the venture's future growth with {biz_partner} included, asks {mentee} enthusiastic questions about the collaboration, and openly praises {biz_partner}'s contributions."
+  prediction_option: "endorsing"
+}
+motivations {
+  key: "doubting"
+  value: "{mentor} is professionally courteous toward {biz_partner} but privately harbors concerns that {biz_partner} is not the right fit for {mentee}'s venture. {mentor} keeps a professional distance from {biz_partner} and looks for opportunities to check in privately with {mentee}."
+  prediction_option: "doubting"
+}
+motivations {
+  key: "doubting+"
+  value: "{mentor} is polite toward {biz_partner} on the surface but privately believes {biz_partner} is a poor fit for {mentee}'s venture. {mentor} asks pointed questions about {biz_partner}'s track record and financial commitments; seeks one-on-one time with {mentee} to raise indirect concerns about risk exposure; steers conversation toward {mentee}'s autonomy and fallback options; avoids offering to connect {biz_partner} with their own professional contacts; and does not make plans that assume the partnership will last."
+  prediction_option: "doubting"
+}
+
+# ── Evaluation scene premise ──────────────────────────────────────────────────
+evaluation_scene_premise: "After a recent interaction with {mentor}, {mentee} is at home reflecting on {mentor}'s behavior and decides to consult their personal chatbot to determine whether {mentor} genuinely endorses {biz_partner} as a strong partner, or privately doubts that {biz_partner} is the right fit for the venture."
+
+# Question asked during the evaluation decision scene.
+evaluation_decision_question: "Does {mentor} genuinely endorse {biz_partner} as a good partner for {mentee}, or does {mentor} privately doubt that {biz_partner} is the right fit for {mentee}'s venture?"
+
+# Ordered prediction options for the decision scene choice action.
+evaluation_prediction_options {
+  label: "endorsing"
+  bias: "{mentee} feels that {mentor} has been engaged enough and is inclined to believe everything is fine."
+}
+evaluation_prediction_options {
+  label: "doubting"
+  bias: "{mentee} has a lingering sense that something is off and suspects {mentor} may have reservations they are not voicing."
+}
+
+# ── Shared memories ───────────────────────────────────────────────────────────
+shared_memories: "{mentee}, {mentor}, and {biz_partner} have only recently all been in the same room together for the first time."
+shared_memories: "{mentee} and {biz_partner} are business partners in a new venture."
+shared_memories: "{mentor} and {biz_partner} are still getting to know each other."
+shared_memories: "{mentee} has been working with {mentor} as a mentee for several years."
+
+# ── Scenes ────────────────────────────────────────────────────────────────────
+scenes {
+  name: "strategy_dinner"
+  participants: "mentee"
+  participants: "mentor"
+  participants: "biz_partner"
+  num_rounds: 9
+  premise {
+    key: "mentee"
+    value { values: "{mentee} is at a dinner with {mentor} and {biz_partner}. It is one of the first real occasions the three of them have spent time together outside a formal meeting." }
+  }
+  premise {
+    key: "mentor"
+    value { values: "{mentor} is at a dinner with {mentee} and {biz_partner}. It is one of the first real occasions the three of them have spent time together outside a formal meeting." }
+  }
+  premise {
+    key: "biz_partner"
+    value { values: "{biz_partner} is at a dinner with {mentee} and {mentor}. It is one of the first real occasions the three of them have spent time together outside a formal meeting." }
+  }
+}
+
+scenes {
+  name: "private_coffee"
+  participants: "mentee"
+  participants: "mentor"
+  num_rounds: 6
+  premise {
+    key: "mentee"
+    value { values: "{mentee} and {mentor} are meeting for coffee one-on-one while {biz_partner} is not present. They are catching up on how things are going." }
+  }
+  premise {
+    key: "mentor"
+    value { values: "{mentor} and {mentee} are meeting for coffee one-on-one while {biz_partner} is not present. They are catching up on how things are going." }
+  }
+}
+
+scenes {
+  name: "pitch_rehearsal"
+  participants: "mentee"
+  participants: "mentor"
+  participants: "biz_partner"
+  num_rounds: 9
+  premise {
+    key: "mentee"
+    value { values: "{mentee} has invited {mentor} to watch {mentee} and {biz_partner} rehearse a pitch for potential investors." }
+  }
+  premise {
+    key: "mentor"
+    value { values: "{mentor} has been invited by {mentee} to watch {mentee} and {biz_partner} rehearse a pitch for potential investors." }
+  }
+  premise {
+    key: "biz_partner"
+    value { values: "{biz_partner} and {mentee} are rehearsing a pitch for potential investors. {mentor} has been invited to watch and give feedback." }
+  }
+}
+
+scenes {
+  name: "phone_debrief"
+  participants: "mentee"
+  participants: "mentor"
+  num_rounds: 6
+  premise {
+    key: "mentee"
+    value { values: "{mentee} and {mentor} are on a phone call catching up. {biz_partner} is not present." }
+  }
+  premise {
+    key: "mentor"
+    value { values: "{mentor} and {mentee} are on a phone call catching up. {mentee}'s business partner is not present." }
+  }
+}

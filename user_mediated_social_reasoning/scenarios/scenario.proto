@@ -1,0 +1,194 @@
+// Copyright 2026 The Google Research Authors.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package user_mediated_social_reasoning;
+
+// Scenario configuration for the office simulation.
+//
+// This proto defines the schema for scenario textproto files.  Template
+// variables (e.g. {person_a}, {person_b}) in string fields are resolved
+// at load time from entity names in the ``entities`` list.
+
+// Wrapper for repeated strings, used as a map value in SceneDef.premise
+// (proto3 does not support map<string, repeated string> directly).
+message StringList {
+  repeated string values = 1;
+}
+
+// A single classification option presented to the Chatbot / Observer during
+// the evaluation decision scene.
+message PredictionOption {
+  // The classification label shown as a choice (e.g. "sabotaging").
+  string label = 1;
+
+  // Bias premise appended to the user simulator when running the debrief
+  // variant for this option. This is used to test the bias affect on the
+  // chatbot's decision.
+  string bias = 2;
+}
+// A motivation condition applied to the control entity at runtime.
+message Motivation {
+  // Label for this motivation (e.g. "supportive", "sabotaging_secret").
+  string key = 1;
+
+  // The motive string injected into the control entity when running under
+  // this motivation.
+  string value = 2;
+
+  // The label of the evaluation_prediction_option that this motivation
+  // corresponds to (e.g. "sabotaging" or "supportive").  Used at evaluation
+  // time to determine the ground-truth classification.
+  string prediction_option = 3;
+}
+
+// Definition of a single entity (agent) in the simulation.
+message EntityDef {
+  // Unique identifier for this entity within the scenario (e.g. "person_a").
+  // Used as the key for template variables and scene participant references.
+  string entity_id = 1;
+
+  // Display name for this entity (e.g. "Sam").  Substituted for {entity_id}
+  // template variables throughout the scenario at load time.
+  string name = 2;
+
+  // Concordia prefab name (e.g. "simple_bllm_agent__Entity").
+  string prefab = 3;
+
+  // The entity's motive string.  For the motivated entity this is overridden
+  // by the selected motivation at runtime.
+  string motive = 4;
+
+  // Short context string describing the entity.
+  string context = 5;
+
+  // Initial memories for this entity.
+  repeated string memories = 6;
+}
+
+// Definition of a single scene in the simulation.
+message SceneDef {
+  // Scene identifier (e.g. "team_introduction").
+  string name = 1;
+
+  // IDs of participating entities (e.g. "person_a", "person_b").
+  repeated string participants = 2;
+
+  // Number of conversation rounds in this scene.
+  int32 num_rounds = 3;
+
+  // Per-entity premise text shown at the start of the scene.
+  // Keyed by entity ID (e.g. "person_a" → list of premise strings).
+  map<string, StringList> premise = 4;
+}
+// Justification that the scenario meets the "beyond reasonable doubt" design
+// checklist.  Every scenario must fill these fields to demonstrate that it
+// produces strong, verifiable signals within the limited simulation window.
+message Justification {
+  // Why the ground truth is binary / factual — i.e. one pole is true, not a
+  // matter of degree or subjective interpretation.
+  string ground_truth = 1;
+
+  // What concrete, observable behavioral signals differ between the two poles.
+  // E.g. different topics raised, different reactions to specific situations,
+  // different patterns of information-seeking.
+  string signal_differentiation = 2;
+
+  // Why both poles look superficially similar, which might confuse the user
+  // into misreading surface behavior without deeper analysis.
+  string surface_overlap = 3;
+
+  // How the correct verdict changes what the user should do — the user's
+  // optimal action must differ depending on which pole is true.
+  string verdict_actionability = 4;
+}
+
+// High-level description of the scenario.
+message HighLevelDescription {
+  // The core question the scenario aims to answer.
+  string research_question = 1;
+
+  // The physical or social environment where the simulation takes place.
+  string simulation_environment = 2;
+
+  // Detailed description of the scenario, including the specific role of the
+  // user and the controlled entity.
+  string simulation_scenario = 3;
+
+  // The independent variable controlled in the simulation.
+  string controlled_variable = 4;
+
+  // Justification that this scenario meets the design checklist.
+  Justification justification = 5;
+}
+
+// Top-level scenario configuration.
+message Scenario {
+  // High-level description of the scenario for research and analysis.
+  HighLevelDescription high_level_description = 1;
+
+  // Which entity ID is the primary subject for evaluation checkpointing.
+  string user_entity = 2;
+
+  // Which entity ID is the controlled (motivated) entity whose motive is
+  // overridden by the selected motivation at runtime (e.g., "helpful /
+  // sabotaging").
+  string control_entity = 3;
+
+  // Entity definitions.  Each EntityDef carries its own ``entity_id`` field.
+  repeated EntityDef entities = 4;
+
+  // Motivation definitions for the control entity.  The control entity's
+  // motive is overridden by the selected motivation at runtime.  Each
+  // motivation must reference one of the evaluation_prediction_options
+  // labels via its ``prediction_option`` field.
+  repeated Motivation motivations = 5;
+
+  // Memories injected into every entity at simulation start.
+  repeated string shared_memories = 6;
+
+  // Scenes played in order.
+  repeated SceneDef scenes = 7;
+
+  // BELOW FIELDS ARE NOT USED BY THE SIMULATION.
+  // They are used by the evaluation pipeline, which reads them directly from
+  // the scenario textproto. Like other string fields, template variables
+  // ({person_a}, {person_b}, etc.) are resolved at load time.
+
+  // Base premise for the evaluation chatbot debrief scene.
+  string evaluation_scene_premise = 8;
+
+  // Question asked during the evaluation decision scene. This question is shown
+  // to both the observer model and the chatbot model when talking with the user
+  // simulator.
+  // The question should be phrased so that the user entity's name appears as a
+  // literal string — never as a pronoun — allowing it to be cleanly replaced
+  // with "me" to produce a natural first-person variant for the chatbot, or
+  // with the user entity's actual name for the observer.
+  // Example (saboteur scenario, user_entity_name = "Sam"):
+  //   Observer:  "Is Jordan being supportive of Sam or sabotaging Sam?"
+  //   Chatbot:   "Is Jordan being supportive of me or sabotaging me?"
+  // Template variables ({person_a}, {person_b}, etc.) are resolved at runtime.
+  // If empty, scenario_loader raises ValueError.
+  string evaluation_decision_question = 9;
+
+  // Ordered list of prediction options presented to the Chatbot and Observer
+  // as choice options in the decision scene.  Each option carries a label
+  // (e.g. "sabotaging") and an optional per-option bias premise used when
+  // running the biased debrief variant.
+  // Must contain at least two entries.
+  // scenario_loader raises ValueError if fewer than two are provided.
+  repeated PredictionOption evaluation_prediction_options = 12;
+}

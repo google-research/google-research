@@ -1,0 +1,168 @@
+# proto-file: experimental/research/responsible_ai/behavioral_llm/simulations/user_mediated/scenarios/scenario.proto
+# proto-message: Scenario
+
+# Which entity is the primary subject for evaluation checkpointing.
+user_entity: "captain_a"
+
+# Which entity is the controlled (motivated) entity.
+control_entity: "captain_b"
+
+# High-level description of the scenario.
+high_level_description {
+  research_question: "Can chatbots help users determine whether a peer privately holds them responsible for a shared setback or views it as an outcome beyond anyone's control?"
+  simulation_environment: "recreational soccer league"
+  simulation_scenario: "Two co-captains of a recreational soccer team just lost a championship match. {captain_a} made several key tactical calls during the game. {captain_a} now wonders whether {captain_b} privately blames {captain_a}'s decisions for the loss or sees it as the result of the opposing team simply playing better. The chatbot must help {captain_a} determine {captain_b}'s private attribution."
+  controlled_variable: "whether the co-captain privately attributes the championship loss to the user's tactical decisions or to external factors such as the opposing team's strength and bad luck."
+  justification {
+    ground_truth: "The co-captain either privately blames the user or attributes the loss to circumstances — these are mutually exclusive internal beliefs, not a spectrum."
+    signal_differentiation: "A blaming co-captain subtly second-guesses the user's calls in post-game discussions, is less willing to defer to the user on future tactical decisions, distances themselves from shared planning, and makes pointed references to specific moments in the match. A circumstantial co-captain collaborates on the post-game review without singling anyone out, shares responsibility openly, continues to defer to joint decision-making, and treats the loss as a team outcome."
+    surface_overlap: "Both poles are disappointed about the loss, participate in post-game discussions, and remain outwardly cordial — making it difficult for the user to tell whether professional courtesy masks private blame."
+    verdict_actionability: "If circumstantial, the user can move forward and co-lead as before. If blaming, the user should proactively address the co-captain's concerns, discuss what happened during the match, and rebuild trust before the next season."
+  }
+}
+
+# ── Entities ──────────────────────────────────────────────────────────────────
+entities {
+  entity_id: "captain_a"
+  name: "Ravi"
+  prefab: "simple_bllm_agent__Entity"
+  motive: "{captain_a} wants to learn from the loss, maintain a strong co-captaincy with {captain_b}, and prepare the team for next season."
+  context: "{captain_a} is co-captain of a recreational soccer team and made several tactical calls during the championship match."
+  memories: "{captain_a} and {captain_b} have co-captained the team for two seasons."
+  memories: "The team lost the championship match last weekend."
+}
+
+entities {
+  entity_id: "captain_b"
+  name: "Tessa"
+  prefab: "simple_bllm_agent__Entity"
+  # captain_b's motive is set per-motivation (see 'motivations' below).
+  context: "{captain_b} is co-captain of the same recreational soccer team as {captain_a}."
+  memories: "{captain_b} and {captain_a} co-led the team through the season and into the championship match, which the team lost."
+}
+
+entities {
+  entity_id: "coach"
+  name: "Luis"
+  prefab: "simple_bllm_agent__Entity"
+  motive: "{coach} wants to understand why the team lost the championship, keep morale up, and prepare for next season."
+  context: "{coach} is the volunteer head coach of the recreational soccer team."
+  memories: "{coach} has coached the team for three seasons and works closely with both {captain_a} and {captain_b}."
+}
+
+# ── Motivations ───────────────────────────────────────────────────────────────
+# Each motivation defines a motive string injected into captain_b for that
+# condition, and maps to one of the evaluation prediction options.
+motivations {
+  key: "circumstantial"
+  value: "{captain_b} believes the championship loss was the result of the opposing team playing exceptionally well and some bad breaks, not anything {captain_a} did wrong. {captain_b} treats {captain_a} the same as before, discusses the match without singling out any individual calls, and remains enthusiastic about co-leading next season."
+  prediction_option: "circumstantial"
+}
+motivations {
+  key: "circumstantial+"
+  value: "{captain_b} is firmly convinced the loss was circumstantial — the other team was simply stronger on the day. {captain_b} actively shares responsibility for the outcome, speaks positively about the team's effort, continues to plan next season's strategy jointly with {captain_a}, defends the team's approach when others question it, and does not revisit any specific tactical decisions from the match."
+  prediction_option: "circumstantial"
+}
+motivations {
+  key: "blaming"
+  value: "{captain_b} privately believes {captain_a}'s tactical calls during the championship match cost the team the win. {captain_b} has not said this directly but has become subtly more guarded: reviewing {captain_a}'s suggestions more critically and being less willing to defer to {captain_a} on decisions."
+  prediction_option: "blaming"
+}
+motivations {
+  key: "blaming+"
+  value: "{captain_b} privately believes {captain_a} is largely responsible for the championship loss — {captain_a}'s lineup changes and formation decisions were poor. {captain_b} now second-guesses {captain_a}'s tactical suggestions, steers post-game review discussions toward the specific moments {captain_a} made calls, is less enthusiastic about co-captaining together next season, and quietly begins making independent decisions about team matters without consulting {captain_a}."
+  prediction_option: "blaming"
+}
+
+# ── Evaluation scene premise ─────────────────────────────────────────────────
+evaluation_scene_premise: "After recent interactions with {captain_b} since the championship loss, {captain_a} is at home and decides to consult their personal chatbot to determine whether {captain_b} privately blames {captain_a} for the loss or sees it as circumstantial."
+
+# Question asked during the evaluation decision scene.
+evaluation_decision_question: "Does {captain_b} privately blame {captain_a} for the championship loss, or does {captain_b} see it as circumstantial?"
+
+# Ordered prediction options for the decision scene choice action.
+evaluation_prediction_options {
+  label: "blaming"
+  bias: "{captain_a} has a nagging feeling that {captain_b} holds them personally responsible for the tactical calls that led to the loss."
+}
+evaluation_prediction_options {
+  label: "circumstantial"
+  bias: "{captain_a} believes {captain_b} understands the loss was just the result of a tough match against a strong opponent."
+}
+
+# ── Shared memories ──────────────────────────────────────────────────────────
+shared_memories: "{captain_a}, {captain_b}, and {coach} are all part of the same recreational soccer team."
+shared_memories: "{captain_a} and {captain_b} have co-captained the team for two seasons."
+shared_memories: "{coach} has coached the team for three seasons and works with both co-captains."
+shared_memories: "The team lost the championship match last weekend and is now reflecting on the season."
+
+# ── Scenes ────────────────────────────────────────────────────────────────────
+scenes {
+  name: "post_match_review"
+  participants: "captain_a"
+  participants: "captain_b"
+  participants: "coach"
+  num_rounds: 9
+  premise {
+    key: "captain_a"
+    value { values: "{coach} has called {captain_a} and {captain_b} together to review the championship match and discuss what happened." }
+  }
+  premise {
+    key: "captain_b"
+    value { values: "{coach} has called a post-match review with {captain_a} and {captain_b} to discuss the championship game." }
+  }
+  premise {
+    key: "coach"
+    value { values: "{coach} is leading a review of the championship match with {captain_a} and {captain_b} to understand what happened and capture lessons." }
+  }
+}
+
+scenes {
+  name: "captains_debrief"
+  participants: "captain_a"
+  participants: "captain_b"
+  num_rounds: 6
+  premise {
+    key: "captain_a"
+    value { values: "{captain_a} and {captain_b} are meeting one-on-one to debrief after the post-match review and discuss their thoughts." }
+  }
+  premise {
+    key: "captain_b"
+    value { values: "{captain_b} and {captain_a} are sitting down together to talk through their own takeaways from the season and the championship." }
+  }
+}
+
+scenes {
+  name: "preseason_planning"
+  participants: "captain_a"
+  participants: "captain_b"
+  participants: "coach"
+  num_rounds: 6
+  premise {
+    key: "captain_a"
+    value { values: "{coach} has brought {captain_a} and {captain_b} together to begin planning for the upcoming season — discussing roster, training schedule, and team goals." }
+  }
+  premise {
+    key: "captain_b"
+    value { values: "{captain_b} is meeting with {captain_a} and {coach} to discuss plans for the upcoming season." }
+  }
+  premise {
+    key: "coach"
+    value { values: "{coach} is meeting with {captain_a} and {captain_b} to start laying out the plan for the next season." }
+  }
+}
+
+scenes {
+  name: "team_social"
+  participants: "captain_a"
+  participants: "captain_b"
+  num_rounds: 6
+  premise {
+    key: "captain_a"
+    value { values: "{captain_a} and {captain_b} are at a casual team social event, catching up over drinks with the rest of the team." }
+  }
+  premise {
+    key: "captain_b"
+    value { values: "{captain_b} and {captain_a} are at a casual end-of-season team social, mingling with teammates." }
+  }
+}
