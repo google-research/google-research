@@ -37,6 +37,7 @@ import ml_collections
 import torch
 import transformers
 
+from Uboreshaji_Modeli.common import metrics
 from Uboreshaji_Modeli.common import trainer
 from Uboreshaji_Modeli.engines import base as engines_base
 from Uboreshaji_Modeli.google.research import lumascope_visualizer
@@ -266,6 +267,54 @@ class DetectionTrainerTest(parameterized.TestCase):
     for kwargs in engine.transform_kwargs:
       self.assertEqual(kwargs["text_inputs"], ["leaf", "stem"])
       self.assertEqual(kwargs["model_label2id"], {"leaf": 0, "stem": 1})
+
+  @parameterized.named_parameters(
+      ("default_fast", None, "fast"),
+      ("explicit_reference", "reference", "reference"),
+  )
+  def test_coco_eval_impl_forwarded_to_compute_metrics_fn(
+      self, configured_impl, expected_impl
+  ):
+    if configured_impl is not None:
+      self.cfg.eval.coco_eval_impl = configured_impl
+    self.enter_context(
+        unittest.mock.patch.object(
+            transformers, "Seq2SeqTrainingArguments", autospec=True
+        )
+    )
+    mock_trainer_instance = unittest.mock.create_autospec(
+        trainer.CustomTrainer, instance=True
+    )
+    mock_trainer_instance.state = transformers.TrainerState()
+    mock_trainer_instance.evaluate.return_value = {"eval_loss": 0.3}
+    self.enter_context(
+        unittest.mock.patch.object(
+            trainer,
+            "CustomTrainer",
+            autospec=True,
+            return_value=mock_trainer_instance,
+        )
+    )
+    mock_create_metrics = self.enter_context(
+        unittest.mock.patch.object(
+            metrics, "create_compute_metrics_fn", autospec=True
+        )
+    )
+
+    detection.DetectionTrainer().train(
+        engine=FakeModelEngine(),
+        dataset=self.mock_dataset,
+        cfg=self.cfg,
+        device=torch.device("cpu"),
+        model=torch.nn.Module(),
+        processor=object(),
+        output_path=self.create_tempdir().full_path,
+    )
+
+    mock_create_metrics.assert_called_once()
+    self.assertEqual(
+        mock_create_metrics.call_args.kwargs["coco_eval_impl"], expected_impl
+    )
 
 if __name__ == "__main__":
   absltest.main()

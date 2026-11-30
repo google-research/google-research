@@ -125,6 +125,10 @@ def get_base_config():
   config.eval.split = "test"
   config.eval.eval_batch_size = 4
   config.eval.confidence_threshold = 0.3
+  # COCOeval.evaluateImg implementation used for mAP: "fast" (vectorized) or
+  # "reference" (pycocotools debugging escape hatch). Both produce identical
+  # metrics.
+  config.eval.coco_eval_impl = "fast"
   config.eval.eval_json = ""
 
   # Platform and Hardware settings

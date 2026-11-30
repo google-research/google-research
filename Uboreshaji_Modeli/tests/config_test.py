@@ -64,6 +64,11 @@ class GetBaseConfigTest(parameterized.TestCase):
           field_path="training.max_steps",
           expected=-1,
       ),
+      dict(
+          testcase_name="eval_coco_eval_impl",
+          field_path="eval.coco_eval_impl",
+          expected="fast",
+      ),
   )
   def test_default_value(self, field_path, expected):
     value = self.cfg

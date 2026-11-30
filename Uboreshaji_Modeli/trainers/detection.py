@@ -181,7 +181,11 @@ class DetectionTrainer(trainers_base.TrainerStrategy):
     )
 
     compute_metrics_fn = metrics.create_compute_metrics_fn(
-        resize_to=cfg.dataset.image_size, score_threshold=0.0
+        resize_to=cfg.dataset.image_size,
+        score_threshold=0.0,
+        coco_eval_impl=cfg.eval.get(
+            "coco_eval_impl", metrics.DEFAULT_COCO_EVAL_IMPL
+        ),
     )
 
     label_by_dataset_id = train_dataset.features["objects"][
