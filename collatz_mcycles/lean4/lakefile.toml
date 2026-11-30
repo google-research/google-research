@@ -1,0 +1,31 @@
+name = "collatz_mcycles"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["CollatzMCycles"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false  # no Mathlib copyright headers required here
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "CascadeCore"
+srcDir = "CollatzMCycles/Cascade"
+roots = ["Core"]
+precompileModules = true
+
+[[lean_lib]]
+name = "CascadeCoreBig"
+srcDir = "CollatzMCycles/Cascade"
+roots = ["CoreBig"]
+precompileModules = true
+
+[[lean_lib]]
+name = "CollatzMCycles"
