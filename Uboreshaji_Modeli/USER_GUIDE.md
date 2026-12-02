@@ -161,6 +161,25 @@ Configured via `cfg.training.use_lora = True`:
     checkpoints.
 
 
+### 💎 OWLv2 Evaluation and Training Switches
+
+Every switch below defaults to the previous behavior, except that an unset
+`eval.max_detection_thresholds` is now derived from the dataset.
+
+*   `eval.coco_eval_impl` (default `"fast"`): `"fast"` uses a vectorized
+    COCOeval `evaluateImg`; `"reference"` uses pycocotools. Results are
+    identical.
+*   `eval.nms_threshold` (default `None`): IoU threshold of class-aware NMS
+    applied to predictions before mAP. `None` disables NMS.
+*   `eval.max_detection_thresholds` (default `None`): COCO maxDets. `None`
+    derives them from `max_annotations_per_image` in the `dataset_stats.json`
+    in or up to two levels above `dataset.dataset_path`, and otherwise uses
+    `[10, 100, 1000]`.
+*   `dataset.keep_in_memory` (default `False`): loads saved datasets into RAM.
+*   `training.tf32` (default `None`): enables or disables TF32 matmuls; `None`
+    keeps the backend default.
+
+
 --------------------------------------------------------------------------------
 
 ## 5. TPU Execution (PyTorch/XLA Integration)
