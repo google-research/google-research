@@ -36,7 +36,7 @@ from PIL import Image
 
 import ee
 
-GEM15_ASSET_ID = 'projects/climate-and-sustainability/assets/gem-15_v1'
+GEM15_ASSET_ID = 'projects/climate-and-sustainability/assets/gem-15_v1_1'
 BAND_NAMES = (
     'dsm',
     'dtm',

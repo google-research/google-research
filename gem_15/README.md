@@ -12,7 +12,7 @@ code for **GEM-15** (15m resolution):
    ALOS AW3D30, NASADEM, and FABDEM), including multi-year temporal evaluation
    across US NEON (2013–2025).
 2. **Global GNSS / CORS Geodetic Station Benchmarks**
-   (`validate_gem15_against_cors.py`): Evaluates GEM-15 against 1,192
+   (`validate_gem15_against_cors.py`): Evaluates GEM-15 against 4,071
    international CORS geodetic stations (2025) worldwide.
 3. **Percentile Benchmarks** (`validate_lidar_percentiles.py`):
    Evaluates GEM-15 $P_{95}$, DSM, $P_{5}$, and DTM layers against 15m
@@ -24,17 +24,53 @@ code for **GEM-15** (15m resolution):
    analyses, error distribution plots, qualitative multi-dataset comparisons, 3D
    digital twin visualizations, and environmental application figures.
 
-## Dataset Access
+## Dataset Access (v1.1)
 
 * **Earth Engine App**: Explore the elevation layers interactively through the
   [GEM-15 Earth Engine App](https://climate-and-sustainability.projects.earthengine.app/view/gem-15).
 * **Earth Engine Catalog**: View metadata and Earth Engine access snippets in
-  the [Earth Engine Catalog (`projects/climate-and-sustainability/assets/gem-15_v1`)](https://developers.google.com/earth-engine/datasets/catalog/projects_climate-and-sustainability_assets_gem-15_v1).
+  the [Earth Engine Catalog (`projects/climate-and-sustainability/assets/gem-15_v1_1`)](https://developers.google.com/earth-engine/datasets/catalog/projects_climate-and-sustainability_assets_gem-15_v1_1)
+  (legacy v1.0 remains available at
+  `projects/climate-and-sustainability/assets/gem-15_v1`).
 * **Cloud Storage (GCS) COGs**: Access Cloud-Optimized GeoTIFFs (COGs) via
-  [Google Cloud Storage](https://storage.googleapis.com/climate-and-sustainability/gem-15)
-  (`gs://climate-and-sustainability/gem-15`).
+  [Google Cloud Storage](https://storage.googleapis.com/climate-and-sustainability/gem-15_v1.1.0)
+  (`gs://climate-and-sustainability/gem-15_v1.1.0`).
 * **STAC Catalog**: Ingest the static STAC catalog from the
-  [STAC Catalog root (`catalog.json`)](https://storage.googleapis.com/climate-and-sustainability/gem-15/stac/catalog.json).
+  [STAC Catalog root (`catalog.json`)](https://storage.googleapis.com/climate-and-sustainability/gem-15_v1.1.0/stac/catalog.json)
+  (legacy v1.0 STAC remains available at
+  `https://storage.googleapis.com/climate-and-sustainability/gem-15/stac/catalog.json`).
+
+## What's New in v1.1
+
+### Key Changes
+
+* **Multi-sensor 15m DTM model**: Uses Sentinel-1 C-band and NISAR L-band SAR
+  data (backscatter and incidence angles) along with GEDI spaceborne LiDAR, RGB
+  imagery, and GEM-15 v1 elevations as inputs to an ML model predicting the
+  bare-earth `dtm` layer. This reduces striping artifacts across dense forests
+  and residual building footprints.
+* **Updated DSM layers**: Recomputes the `dsm` and DSM percentile bands using
+  the updated bare-earth DTM to keep surface and terrain elevations consistent.
+* **Orbit-geometry destriping**: Destripes both the DSM and DTM along ALOS
+  orbital tracks (`destriping.py`) following
+  [Elkhrachy (2026)](https://eartharxiv.org/repository/view/16205/)
+  ([doi:10.31223/X5DV5N](https://doi.org/10.31223/X5DV5N)).
+* **EGM2008 vertical datum**: All elevation layers are referenced to the
+  EGM2008 geoid vertical datum ([EPSG:3855](https://epsg.io/3855)).
+
+### Top-Level Benchmark Summary (v1.0 vs. v1.1)
+
+All cells report **Baseline / v1.0 / v1.1** in meters (Baseline = Copernicus
+GLO-30 for DSM, FABDEM for DTM; **v1.1** in bold):
+
+| Surface | Benchmark | DRMSE (m) | NMAD (m) | RMSE (m) |
+|---|---|---|---|---|
+| DSM | Aerial LiDAR (9 datasets, ~100M px, pixel-weighted) | 3.97 / 3.38 / **3.36** | 1.56 / 1.52 / **1.46** | 4.63 / 5.03 / **4.45** |
+| DSM | Spaceborne GEDI (Global, all slopes) | 5.10 / 5.05 / **4.93** | 1.60 / 1.78 / **1.56** | 10.12 / 10.06 / **10.02** |
+| DSM | International GNSS CORS 2025 (Global, 4,071 stations) | 5.80 / 4.92 / **3.89** | 3.54 / 4.20 / **2.77** | 8.73 / 7.10 / **6.26** |
+| DTM | Aerial LiDAR (5 paper DTM datasets, 80.4M px) | 3.56 / 4.82 / **1.59** | 1.54 / 1.68 / **0.67** | 4.17 / 6.22 / **1.91** |
+| DTM | Aerial LiDAR (all 9 datasets, 100.1M px) | 3.40 / 4.69 / **1.55** | 1.49 / 1.74 / **0.69** | 4.22 / 6.40 / **2.20** |
+| DTM | Spaceborne GEDI (Global, all slopes) | 3.18 / 4.19 / **2.80** | 0.60 / 0.86 / **0.46** | 3.59 / 5.50 / **3.31** |
 
 ## Setup
 
@@ -55,13 +91,15 @@ earthengine authenticate
 All Earth Engine asset paths used across the validation and plotting scripts are
 centralized in `ee_assets_config.py`:
 
-* **Public Earth Engine Datasets**: Global satellite DEMs (`GEM-15`,
+* **Public Earth Engine Datasets**: Global satellite DEMs (`GEM-15` v1.1,
   `Copernicus GLO-30`, `ALOS AW3D30`, `NASADEM`, `FABDEM`, `SRTM`), spaceborne
   `GEDI L2A`, land-cover maps (`ESA WorldCover`, `MODIS MCD12Q1`), and the
   UK Environment Agency (`UK/EA/ENGLAND_1M_TERRAIN/2022`) and US NEON
   (`projects/neon-prod-earthengine/assets/DEM/001`) aerial LiDAR collections
   are already available directly in the public Earth Engine catalog and work out
-  of the box.
+  of the box. All elevation comparisons in the validation and plotting scripts
+  are aligned to the EGM2008 vertical datum (`EPSG:3855`), matching GEM-15
+  v1.1, Copernicus GLO-30, and FABDEM natively.
 * **Validation Aerial & Drone LiDAR Collections**: To run the full aerial/drone
   LiDAR benchmarking across the remaining regions, you must first ingest the
   validation LiDAR datasets into your own Earth Engine project and update the
@@ -97,7 +135,7 @@ box:
 
 * **Earth Engine Python Example** (`examples/ee_example.py`): Loads the public
   Earth Engine collection
-  (`projects/climate-and-sustainability/assets/gem-15_v1`), computes regional
+  (`projects/climate-and-sustainability/assets/gem-15_v1_1`), computes regional
   statistics over `--bbox`, downloads a GeoTIFF, and plots DSM, DTM, and height:
 
   ```bash

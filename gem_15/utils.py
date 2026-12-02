@@ -115,7 +115,7 @@ def get_gem15_col():
 
 
 def get_gem15_layers(resample_bilinear = True):
-  """Loads GEM-15 elevation & percentile layers as bilinearly resampled mosaics.
+  """Loads GEM-15 v1.1 elevation & percentile layers (native EGM2008).
 
   Resamples individual tiles prior to mosaic to ensure continuous spatial
   interpolation at arbitrary evaluation scales (e.g. 15m or 25m).
@@ -126,11 +126,11 @@ def get_gem15_layers(resample_bilinear = True):
 
   Returns:
     Dict containing:
-      - 'dsm': Resampled 15m DSM mosaic.
-      - 'dtm': Resampled 15m DTM mosaic.
-      - 'p5': Resampled 15m P5 percentile mosaic.
-      - 'p50': Resampled 15m P50 percentile mosaic.
-      - 'p95': Resampled 15m P95 percentile mosaic.
+      - 'dsm': Resampled 15m DSM mosaic (EGM2008).
+      - 'dtm': Resampled 15m DTM mosaic (EGM2008).
+      - 'p5': Resampled 15m P5 percentile mosaic (EGM2008).
+      - 'p50': Resampled 15m P50 percentile mosaic (EGM2008).
+      - 'p95': Resampled 15m P95 percentile mosaic (EGM2008).
       - 'std': Resampled 15m standard deviation dispersion mosaic.
       - 'collection': The underlying ImageCollection.
   """
@@ -161,7 +161,7 @@ def get_gem15_layers(resample_bilinear = True):
 def get_global_reference_dems(
     resample_bilinear = True,
 ):
-  """Loads and aligns Copernicus GLO-30, ALOS AW3D30, NASADEM, and FABDEM to EGM96.
+  """Loads and aligns Copernicus GLO-30, ALOS AW3D30, NASADEM, and FABDEM to EGM2008.
 
   Args:
     resample_bilinear: Whether to apply bilinear resampling on tiles before
@@ -169,11 +169,11 @@ def get_global_reference_dems(
 
   Returns:
     Dict containing:
-      - 'copernicus': Copernicus DEM GLO-30 aligned to EGM96 geoid.
+      - 'copernicus': Copernicus DEM GLO-30 (native EGM2008).
       - 'copernicus_raw': Raw Copernicus DEM (WGS84 EGM2008).
-      - 'alos': ALOS AW3D30 DSM.
-      - 'nasa': NASADEM elevation.
-      - 'fabdem': FABDEM (forest/buildings removed) aligned to EGM96 geoid.
+      - 'alos': ALOS AW3D30 DSM aligned to EGM2008 geoid.
+      - 'nasa': NASADEM elevation aligned to EGM2008 geoid.
+      - 'fabdem': FABDEM (forest/buildings removed, native EGM2008).
       - 'egm96': EGM96 geoid undulation model.
       - 'egm2008': EGM2008 geoid undulation model.
   """
@@ -206,14 +206,16 @@ def get_global_reference_dems(
     egm96 = egm96.resample('bilinear')
     egm2008 = egm2008.resample('bilinear')
 
-  copernicus = copernicus_raw.add(egm2008).subtract(egm96).rename('copernicus')
-  fabdem = fabdem_raw.add(egm2008).subtract(egm96).rename('fabdem')
+  copernicus = copernicus_raw.rename('copernicus')
+  fabdem = fabdem_raw.rename('fabdem')
+  alos = alos_raw.add(egm96).subtract(egm2008).rename('alos')
+  nasa = nasa_raw.add(egm96).subtract(egm2008).rename('nasa')
 
   return {
       'copernicus': copernicus,
       'copernicus_raw': copernicus_raw,
-      'alos': alos_raw.rename('alos'),
-      'nasa': nasa_raw.rename('nasa'),
+      'alos': alos,
+      'nasa': nasa,
       'fabdem': fabdem,
       'egm96': egm96,
       'egm2008': egm2008,
@@ -531,7 +533,7 @@ def get_clean_gedi_collection(
 
 def get_gedi_reference_layers(
     gedi_mosaic,
-    egm96,
+    egm2008,
 ):
   """Returns geoid-aligned GEDI reference DSM (elev_highestreturn canopy top) and DTM (lowest mode).
 
@@ -542,16 +544,16 @@ def get_gedi_reference_layers(
 
   Args:
     gedi_mosaic: GEDI quality-filtered mosaic.
-    egm96: EGM96 geoid undulation image.
+    egm2008: EGM2008 geoid undulation image.
 
   Returns:
-    A tuple of (ref_dsm_geoid, ref_dtm_geoid) aligned to the EGM96 geoid.
+    A tuple of (ref_dsm_geoid, ref_dtm_geoid) aligned to the EGM2008 geoid.
   """
   ref_dsm_geoid = (
-      gedi_mosaic.select('elev_highestreturn').subtract(egm96)
+      gedi_mosaic.select('elev_highestreturn').subtract(egm2008)
   ).rename('ref_dsm')
   ref_dtm_geoid = (
-      gedi_mosaic.select('elev_lowestmode').subtract(egm96)
+      gedi_mosaic.select('elev_lowestmode').subtract(egm2008)
   ).rename('ref_dtm')
   return ref_dsm_geoid, ref_dtm_geoid
 
@@ -1537,10 +1539,10 @@ def generate_plots_and_report(
     )
     datum_text = (
         f'To address vertical datum mismatches, the reference {ref_name} Lidar'
-        ' values and Copernicus DEM are aligned to the EGM96 geoid using local'
-        ' geoid offsets (e.g., OSGM15, CGVD2013, REDNAP) and EGM2008 offsets'
-        ' respectively. GEM-15, ALOS, and NASADEM are kept in their'
-        ' native EGM96 geoid frames.'
+        ' values, ALOS AW3D30, and NASADEM are aligned to the EGM2008 geoid'
+        ' using local geoid offsets (e.g., OSGM15, CGVD2013, REDNAP) and EGM96'
+        ' offsets respectively. GEM-15 v1.1, Copernicus GLO-30, and FABDEM are'
+        ' kept in their native EGM2008 geoid frames.'
     )
     canopy_text = (
         'Since the reference Lidar DSM represents the top response of the'
@@ -1558,9 +1560,10 @@ def generate_plots_and_report(
     datum_text = (
         'To address vertical datum mismatches, the GEDI canopy top'
         ' elevation (elev_highestreturn, native to the WGS84 ellipsoid) is'
-        ' aligned to the geoid by subtracting the local EGM96 geoid'
-        ' undulations. GEM-15, Copernicus, ALOS, and NASADEM are kept in'
-        ' their native geoid frames.'
+        ' aligned to the geoid by subtracting the local EGM2008 geoid'
+        ' undulations, and ALOS AW3D30 and NASADEM are aligned from EGM96 to'
+        ' EGM2008. GEM-15 v1.1, Copernicus GLO-30, and FABDEM are kept in'
+        ' their native EGM2008 geoid frames.'
     )
     canopy_text = (
         'Since GEDI highest returns represent the top of the canopy'

@@ -209,8 +209,8 @@ LIDAR_DATASET_CONFIGS: Dict[str, Dict[str, Any]] = {
         'per_image_downsample': False,
         'description': (
             'Using WGS84 Ellipsoid (local_geoid=0) for Tech Mahindra'
-            ' (converting raw ellipsoidal heights h -> H_EGM96 via h -'
-            ' N_EGM96).'
+            ' (converting raw ellipsoidal heights h -> H_EGM2008 via h -'
+            ' N_EGM2008).'
         ),
     },
     'global_tech_mahindra': {
@@ -230,8 +230,8 @@ LIDAR_DATASET_CONFIGS: Dict[str, Dict[str, Any]] = {
         'per_image_downsample': False,
         'description': (
             'Using WGS84 Ellipsoid (local_geoid=0) for Tech Mahindra'
-            ' (converting raw ellipsoidal heights h -> H_EGM96 via h -'
-            ' N_EGM96).'
+            ' (converting raw ellipsoidal heights h -> H_EGM2008 via h -'
+            ' N_EGM2008).'
         ),
     },
     '3dtrees': {

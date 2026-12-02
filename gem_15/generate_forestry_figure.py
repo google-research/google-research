@@ -78,26 +78,33 @@ def main(argv):
       "paper_turbo", turbo_hex, N=256
   )
 
-  # 3. Datasets
+  # 3. Datasets (all aligned to EGM2008)
+  egm96 = ee.Image(ee_assets_config.GEOID_EGM96_ASSET_ID).select("b1")
+  egm2008 = ee.Image(ee_assets_config.GEOID_EGM2008_ASSET_ID).select("b1")
+
   gem15 = ee.ImageCollection(ee_assets_config.GEM15_ASSET_ID)
   gem_dsm = gem15.select("dsm").mosaic()
   gem_p95 = gem15.select("dsm_percentile_95").mosaic()
 
-  cop_raw = (
+  cop_dem = (
       ee.ImageCollection(ee_assets_config.COPERNICUS_GLO30_ASSET_ID)
       .mosaic()
       .select("DEM")
   )
-  egm96 = ee.Image(ee_assets_config.GEOID_EGM96_ASSET_ID).select("b1")
-  egm2008 = ee.Image(ee_assets_config.GEOID_EGM2008_ASSET_ID).select("b1")
-  cop_dem = cop_raw.add(egm2008).subtract(egm96)
 
   alos_raw = (
       ee.ImageCollection(ee_assets_config.ALOS_AW3D30_ASSET_ID)
       .mosaic()
       .select("DSM")
+      .add(egm96)
+      .subtract(egm2008)
   )
-  nasadem = ee.Image(ee_assets_config.NASADEM_ASSET_ID).select("elevation")
+  nasadem = (
+      ee.Image(ee_assets_config.NASADEM_ASSET_ID)
+      .select("elevation")
+      .add(egm96)
+      .subtract(egm2008)
+  )
 
   pneo_col = ee.ImageCollection(ee_assets_config.HIGH_RES_OPTICAL_RGB_ASSET_ID)
 
@@ -379,7 +386,7 @@ def main(argv):
       labelpad=8,
   )
   ax_p.set_ylabel(
-      "Elevation above EGM96 Geoid (m)",
+      "Elevation above EGM2008 Geoid (m)",
       fontsize=11,
       fontweight="bold",
       labelpad=8,
@@ -404,7 +411,7 @@ def main(argv):
   sm.set_array([])
   cbar = fig.colorbar(sm, cax=cbar_ax, orientation="horizontal")
   cbar.set_label(
-      "Elevation (m, EGM96 Geoid)", fontsize=10, fontweight="bold", labelpad=4
+      "Elevation (m, EGM2008 Geoid)", fontsize=10, fontweight="bold", labelpad=4
   )
   cbar.ax.tick_params(labelsize=9)
 

@@ -262,7 +262,7 @@ def main(argv):
   ge_std = gem15_layers['std']
 
   ref_dems = get_global_reference_dems(resample_bilinear=True)
-  egm96 = ref_dems['egm96']
+  egm2008 = ref_dems['egm2008']
 
   # 2. GT LiDAR Setup
   lidar_asset = lidar_cfg['asset_id']
@@ -309,8 +309,8 @@ def main(argv):
       dsm = img.select(lidar_cfg['dsm_band'])
       dtm = img.select(lidar_cfg['dtm_band'])
       vmask = dtm.neq(0)
-      dsm = dsm.updateMask(vmask).add(local_geoid).subtract(egm96)
-      dtm = dtm.updateMask(vmask).add(local_geoid).subtract(egm96)
+      dsm = dsm.updateMask(vmask).add(local_geoid).subtract(egm2008)
+      dtm = dtm.updateMask(vmask).add(local_geoid).subtract(egm2008)
       native_p = img.select(0).projection()
       p5 = (
           dsm.setDefaultProjection(native_p)
@@ -386,8 +386,8 @@ def main(argv):
     raw_dsm = raw_dsm.updateMask(valid_mask)
     raw_dtm = raw_dtm.updateMask(valid_mask)
 
-    ref_dsm_geoid = raw_dsm.add(local_geoid).subtract(egm96)
-    ref_dtm_geoid = raw_dtm.add(local_geoid).subtract(egm96)
+    ref_dsm_geoid = raw_dsm.add(local_geoid).subtract(egm2008)
+    ref_dtm_geoid = raw_dtm.add(local_geoid).subtract(egm2008)
 
     # 3. Resample Ground Truth to 15m with identical percentile operations
     gt_p5 = (

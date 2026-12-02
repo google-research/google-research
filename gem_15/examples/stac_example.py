@@ -35,7 +35,7 @@ import rasterio
 
 DEFAULT_CATALOG = (
     'https://storage.googleapis.com/climate-and-sustainability/'
-    'gem-15/stac/catalog.json'
+    'gem-15_v1.1.0/stac/catalog.json'
 )
 DEFAULT_BBOX = (-122.440, 37.748, -122.400, 37.778)
 

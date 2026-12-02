@@ -81,29 +81,26 @@ def main(argv):
       "paper_turbo", turbo_hex, N=256
   )
 
-  # 2. Datasets
+  # 2. Datasets (all aligned to EGM2008)
+  egm2008 = ee.Image(ee_assets_config.GEOID_EGM2008_ASSET_ID).select("b1")
+
   gem15 = ee.ImageCollection(ee_assets_config.GEM15_ASSET_ID)
   gem_dsm = gem15.select("dsm").mosaic()
   gem_dtm = gem15.select("dtm").mosaic()
 
-  egm96 = ee.Image(ee_assets_config.GEOID_EGM96_ASSET_ID).select("b1")
-  egm2008 = ee.Image(ee_assets_config.GEOID_EGM2008_ASSET_ID).select("b1")
-
-  cop_raw = (
+  cop_dem = (
       ee.ImageCollection(ee_assets_config.COPERNICUS_GLO30_ASSET_ID)
       .mosaic()
       .select("DEM")
   )
-  cop_dem = cop_raw.add(egm2008).subtract(egm96)
 
-  fab_raw = (
+  fab_dem = (
       ee.ImageCollection(ee_assets_config.FABDEM_ASSET_ID).mosaic().select("b1")
   )
-  fab_dem = fab_raw.add(egm2008).subtract(egm96)
 
   osgm15 = ee.Image(ee_assets_config.GEOID_UK_OSGM15_ASSET_ID).select("b1")
   ea_img = ee.Image(ee_assets_config.LIDAR_UK_EA_ASSET_ID)
-  ea_dtm = ea_img.select("dtm").add(osgm15).subtract(egm96)
+  ea_dtm = ea_img.select("dtm").add(osgm15).subtract(egm2008)
 
   pneo_col = ee.ImageCollection(ee_assets_config.HIGH_RES_OPTICAL_RGB_ASSET_ID)
 
@@ -462,7 +459,7 @@ def main(argv):
       labelpad=8,
   )
   ax_prof.set_ylabel(
-      "Elevation (m, EGM96)", fontsize=11.5, fontweight="bold", labelpad=8
+      "Elevation (m, EGM2008)", fontsize=11.5, fontweight="bold", labelpad=8
   )
   ax_prof.set_title(
       "Cross-Section A–B: Hydrodynamic Stream Thalweg Elevation",
@@ -489,7 +486,7 @@ def main(argv):
   sm.set_array([])
   cbar = fig.colorbar(sm, cax=cbar_ax, orientation="horizontal")
   cbar.set_label(
-      "Elevation (m, EGM96 Geoid)", fontsize=10, fontweight="bold", labelpad=4
+      "Elevation (m, EGM2008 Geoid)", fontsize=10, fontweight="bold", labelpad=4
   )
   cbar.set_ticks([60, 70, 80, 90, 95])
   cbar.ax.tick_params(labelsize=9)

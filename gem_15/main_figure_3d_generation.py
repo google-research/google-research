@@ -471,9 +471,7 @@ def main(argv):
       .filter(ee.Filter.eq('NEON_SITE', 'NOGP'))
       .filterBounds(grid_box)
   )
-  neon_dsm = (
-      neon_col.mosaic().select('DSM').add(egm2008).subtract(egm96).rename('val')
-  )
+  neon_dsm = neon_col.mosaic().select('DSM').rename('val')
 
   gem15_col = ee.ImageCollection(ee_assets_config.GEM15_ASSET_ID).filterBounds(
       grid_box
@@ -485,16 +483,18 @@ def main(argv):
   cop_col = ee.ImageCollection(
       ee_assets_config.COPERNICUS_GLO30_ASSET_ID
   ).filterBounds(grid_box)
-  cop_dsm_nn = (
-      cop_col.select('DEM').mosaic().add(egm2008).subtract(egm96).rename('val')
-  )
+  cop_dsm_nn = cop_col.select('DEM').mosaic().rename('val')
   alos_col = ee.ImageCollection(
       ee_assets_config.ALOS_AW3D30_ASSET_ID
   ).filterBounds(grid_box)
-  alos_dsm_nn = alos_col.select('DSM').mosaic().rename('val')
+  alos_dsm_nn = (
+      alos_col.select('DSM').mosaic().add(egm96).subtract(egm2008).rename('val')
+  )
   nasa_dsm_nn = (
       ee.Image(ee_assets_config.NASADEM_ASSET_ID)
       .select('elevation')
+      .add(egm96)
+      .subtract(egm2008)
       .rename('val')
   )
 

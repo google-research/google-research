@@ -421,7 +421,7 @@ def render_showcase_figure(
         sm_elev, cax=cbar_elev_ax, orientation='horizontal'
     )
     cbar_elev.set_label(
-        'Orthometric Elevation (m, EGM96)',
+        'Orthometric Elevation (m, EGM2008)',
         fontsize=10.5,
         fontweight='normal',
         labelpad=3,
@@ -503,7 +503,7 @@ VANCOUVER_SAMPLE: dict[str, Any] = {
     'lat': -43.5226,
     'buffer_m': 450.0,
     'rect': [172.6871, -43.5268, 172.6992, -43.5184],
-    'vmin': 10.0,
+    'vmin': 0.0,
     'vmax': 50.0,
     'hmin': 0.0,
     'hmax': 35.0,
@@ -570,7 +570,7 @@ def fetch_vancouver_no_lidar_bundle(
     palette_hex = None,
     cmap_obj = CMAP_NZ_EVEN,
 ):
-  """Fetches all layers directly from Earth Engine via getThumbURL on [10, 50]."""
+  """Fetches all layers directly from Earth Engine via getThumbURL on [0, 50]."""
   if palette_hex is None:
     palette_hex = NZ_EVEN_HEX
   print(
@@ -591,35 +591,27 @@ def fetch_vancouver_no_lidar_bundle(
   nz_img = nz_col.mosaic()
   nz_geoid = ee.Image(ee_assets_config.GEOID_NZ_NZVD2016_ASSET_ID).select('b1')
 
-  # Native rasters referenced to WGS84 ellipsoidal height (+egm96/+egm2008/nz)
-  # and reprojected to local UTM 15m/30m grids so pixel blocks match ground
-  # meters.
-  lidar_dsm = nz_img.select('dsm').add(nz_geoid)
-  lidar_dtm = nz_img.select('dem').add(nz_geoid)
-  gem_dsm = (
-      gem15.select('dsm').mosaic().add(egm96).reproject(crs=utm_crs, scale=15)
-  )
+  # Native rasters aligned to EGM2008 orthometric height and reprojected to
+  # local UTM 15m/30m grids so pixel blocks match ground meters.
+  lidar_dsm = nz_img.select('dsm').add(nz_geoid).subtract(egm2008)
+  lidar_dtm = nz_img.select('dem').add(nz_geoid).subtract(egm2008)
+  gem_dsm = gem15.select('dsm').mosaic().reproject(crs=utm_crs, scale=15)
   gem_p95 = (
       gem15.select('dsm_percentile_95')
       .mosaic()
-      .add(egm96)
       .reproject(crs=utm_crs, scale=15)
   )
   gem_p5 = (
       gem15.select('dsm_percentile_5')
       .mosaic()
-      .add(egm96)
       .reproject(crs=utm_crs, scale=15)
   )
-  gem_dtm = (
-      gem15.select('dtm').mosaic().add(egm96).reproject(crs=utm_crs, scale=15)
-  )
+  gem_dtm = gem15.select('dtm').mosaic().reproject(crs=utm_crs, scale=15)
 
   cop_dem = (
       ee.ImageCollection(ee_assets_config.COPERNICUS_GLO30_ASSET_ID)
       .mosaic()
       .select('DEM')
-      .add(egm2008)
       .reproject(crs=utm_crs, scale=30)
   )
   alos_dem = (
@@ -627,19 +619,20 @@ def fetch_vancouver_no_lidar_bundle(
       .select('DSM')
       .mosaic()
       .add(egm96)
+      .subtract(egm2008)
       .reproject(crs=utm_crs, scale=30)
   )
   nasa_dem = (
       ee.Image(ee_assets_config.NASADEM_ASSET_ID)
       .select('elevation')
       .add(egm96)
+      .subtract(egm2008)
       .reproject(crs=utm_crs, scale=30)
   )
   fab_dem = (
       ee.ImageCollection(ee_assets_config.FABDEM_ASSET_ID)
       .mosaic()
       .select('b1')
-      .add(egm2008)
       .reproject(crs=utm_crs, scale=30)
   )
 
@@ -780,9 +773,9 @@ def render_single_vancouver_no_lidar(
   )
   sm5._A = []  # pylint: disable=protected-access
   cbar5 = fig5.colorbar(sm5, cax=cbar_ax5, orientation='horizontal')
-  cbar5.set_ticks([10, 20, 30, 40, 50])
+  cbar5.set_ticks([0, 10, 20, 30, 40, 50])
   cbar5.set_label(
-      'Orthometric Elevation (m, EGM96)',
+      'Orthometric Elevation (m, EGM2008)',
       fontsize=11,
       fontweight='normal',
       labelpad=3,
@@ -899,9 +892,9 @@ def render_single_vancouver_no_lidar(
   cbar_elev6 = fig6.colorbar(
       sm_elev6, cax=cbar_elev_ax6, orientation='horizontal'
   )
-  cbar_elev6.set_ticks([10, 20, 30, 40, 50])
+  cbar_elev6.set_ticks([0, 10, 20, 30, 40, 50])
   cbar_elev6.set_label(
-      'Orthometric Elevation (m, EGM96)',
+      'Orthometric Elevation (m, EGM2008)',
       fontsize=11,
       fontweight='normal',
       labelpad=3,

@@ -25,7 +25,7 @@ placeholders with the Earth Engine asset paths in your Cloud project.
 # ==============================================================================
 # 1. GEM-15 & Public Global DEM / Reference Catalog Assets
 # ==============================================================================
-GEM15_ASSET_ID = 'projects/climate-and-sustainability/assets/gem-15_v1'
+GEM15_ASSET_ID = 'projects/climate-and-sustainability/assets/gem-15_v1_1'
 COPERNICUS_GLO30_ASSET_ID = 'COPERNICUS/DEM/GLO30_2024_1'
 ALOS_AW3D30_ASSET_ID = 'JAXA/ALOS/AW3D30/V4_1'
 NASADEM_ASSET_ID = 'NASA/NASADEM_HGT/001'

@@ -28,14 +28,16 @@ Validation sources:
    Mozambique, Indonesia, Brazil, US Tropical, Tech Mahindra, 3D Trees).
 
 
-To resolve vertical datum mismatches, the script performs geoid alignment:
+To resolve vertical datum mismatches, the script performs geoid alignment to
+EGM2008:
 - GEDI elevation values (natively relative to WGS84 ellipsoid) are converted
-  to EGM96 geoid heights by subtracting the local EGM96 geoid undulation.
+  to EGM2008 geoid heights by subtracting the local EGM2008 geoid undulation.
 - Airborne Lidar elevations (natively relative to local vertical datums) are
-  aligned to EGM96 by applying local geoid offset grids (OSGM15, CGVD2013,
+  aligned to EGM2008 by applying local geoid offset grids (OSGM15, CGVD2013,
   REDNAP, NZVD2016, or EGM2008).
-- GEM-15 DSM/DTM, Copernicus, ALOS, NASADEM, and FABDEM are kept in their
-  native geoid frames (aligned to EGM96).
+- GEM-15 v1.1 DSM/DTM, Copernicus GLO-30, and FABDEM are kept in their native
+  EGM2008 geoid frame; ALOS AW3D30 and NASADEM are shifted from EGM96 to
+  EGM2008.
 
 Evaluation metrics (Bias, Direct RMSE, and Debiased RMSE) are computed at a
 resampled 15m resolution within Earth Engine, exported in batch mode, and
@@ -217,13 +219,13 @@ def main(argv):
   ge_eval_dsm = gem15_layers['dsm']
   ge_eval_dtm = gem15_layers['dtm']
 
-  # Public Reference DEMs & Geoids (aligned to EGM96)
+  # Public Reference DEMs & Geoids (aligned to EGM2008)
   ref_dems = get_global_reference_dems(resample_bilinear=True)
   copernicus_dem = ref_dems['copernicus']
   alos_dem = ref_dems['alos']
   nasa_dem = ref_dems['nasa']
   fabdem = ref_dems['fabdem']
-  egm96 = ref_dems['egm96']
+  egm2008 = ref_dems['egm2008']
 
   # ---------------------------------------------------------
   # 3. Setup Reference Elevation Assets (GEDI vs Lidar)
@@ -257,7 +259,9 @@ def main(argv):
         min_sensitivity=FLAGS.gedi_min_sensitivity,
         no_elevation_bias=FLAGS.gedi_no_elevation_bias,
     )
-    ref_dsm_geoid, ref_dtm_geoid = get_gedi_reference_layers(gedi_mosaic, egm96)
+    ref_dsm_geoid, ref_dtm_geoid = get_gedi_reference_layers(
+        gedi_mosaic, egm2008
+    )
   else:
     lidar_cfg = get_lidar_config(FLAGS.lidar_dataset)
     lidar_asset = lidar_cfg['asset_id']
@@ -316,8 +320,8 @@ def main(argv):
         dsm = img.select(lidar_cfg['dsm_band'])
         dtm = img.select(lidar_cfg['dtm_band'])
         vmask = dtm.neq(0)
-        dsm = dsm.updateMask(vmask).add(local_geoid).subtract(egm96)
-        dtm = dtm.updateMask(vmask).add(local_geoid).subtract(egm96)
+        dsm = dsm.updateMask(vmask).add(local_geoid).subtract(egm2008)
+        dtm = dtm.updateMask(vmask).add(local_geoid).subtract(egm2008)
         dsm_15m = dsm.reduceResolution(
             reducer=ee.Reducer.mean(), maxPixels=2048, bestEffort=True
         ).reproject(crs='EPSG:3857', scale=15)
@@ -340,9 +344,9 @@ def main(argv):
       raw_dsm = raw_dsm.updateMask(valid_lidar_mask)
       raw_dtm = raw_dtm.updateMask(valid_lidar_mask)
 
-      # 4. Convert Lidar DSM & DTM to EGM96
-      ref_dsm_geoid = raw_dsm.add(local_geoid).subtract(egm96)
-      ref_dtm_geoid = raw_dtm.add(local_geoid).subtract(egm96)
+      # 4. Convert Lidar DSM & DTM to EGM2008
+      ref_dsm_geoid = raw_dsm.add(local_geoid).subtract(egm2008)
+      ref_dtm_geoid = raw_dtm.add(local_geoid).subtract(egm2008)
     clean_name = re.sub(r'[^a-zA-Z0-9_-]', '_', lidar_asset.split('/')[-1])
     asset_name = (
         f'{clean_name}_validation_temp_{int(time.time())}_{uuid.uuid4().hex[:8]}_{FLAGS.lidar_dataset}'

@@ -269,10 +269,10 @@ def _fetch_pneo_rgb(box, dims = 360):
 def _prepare_lidar_images(
     dataset_key,
     box,
-    egm96,
+    egm2008,
     utm_crs,
 ):
-  """Returns (native_dsm, native_dtm, dsm_15m, dtm_15m) aligned to EGM96."""
+  """Returns (native_dsm, native_dtm, dsm_15m, dtm_15m) aligned to EGM2008."""
   cfg = lidar_configs.LIDAR_DATASET_CONFIGS[dataset_key]
   asset_id = cfg['asset_id']
   asset_info = ee.data.getAsset(asset_id)
@@ -311,13 +311,13 @@ def _prepare_lidar_images(
   native_dsm = (
       raw_dsm.updateMask(valid_mask)
       .add(local_geoid)
-      .subtract(egm96)
+      .subtract(egm2008)
       .rename('dsm_nat')
   )
   native_dtm = (
       raw_dtm.updateMask(valid_mask)
       .add(local_geoid)
-      .subtract(egm96)
+      .subtract(egm2008)
       .rename('dtm_nat')
   )
 
@@ -329,14 +329,14 @@ def _prepare_lidar_images(
           .toDouble()
           .updateMask(img.select(cfg['dtm_band']).neq(0))
           .add(local_geoid)
-          .subtract(egm96)
+          .subtract(egm2008)
       )
       dtm = (
           img.select(cfg['dtm_band'])
           .toDouble()
           .updateMask(img.select(cfg['dtm_band']).neq(0))
           .add(local_geoid)
-          .subtract(egm96)
+          .subtract(egm2008)
       )
       dsm_15 = dsm.reduceResolution(
           reducer=ee.Reducer.mean(), maxPixels=2048, bestEffort=True
@@ -395,10 +395,10 @@ def fetch_site_bundle(site):
 
   gem15 = utils.get_gem15_layers(resample_bilinear=False)
   ref_dems = utils.get_global_reference_dems(resample_bilinear=False)
-  egm96 = ref_dems['egm96'].resample('bilinear')
+  egm2008 = ref_dems['egm2008'].resample('bilinear')
 
   native_dsm, native_dtm, dsm_15m, dtm_15m = _prepare_lidar_images(
-      site['key'], box, egm96, utm_crs
+      site['key'], box, egm2008, utm_crs
   )
 
   # Reproject 15m and 30m layers onto their true local UTM resolution grids so
@@ -627,7 +627,7 @@ def render_page(
     sm._A = []  # pylint: disable=protected-access
     cbar = fig.colorbar(sm, cax=cbar_ax, orientation='horizontal')
     cbar.set_label(
-        'Orthometric Elevation (m, EGM96)',
+        'Orthometric Elevation (m, EGM2008)',
         fontsize=12,
         fontweight='normal',
         labelpad=5,
@@ -757,7 +757,7 @@ def render_single_vancouver_showcase(
   sm1._A = []  # pylint: disable=protected-access
   cbar1 = fig1.colorbar(sm1, cax=cbar_ax1, orientation='horizontal')
   cbar1.set_label(
-      'Orthometric Elevation (m, EGM96)',
+      'Orthometric Elevation (m, EGM2008)',
       fontsize=12,
       fontweight='normal',
       labelpad=5,
@@ -871,7 +871,7 @@ def render_single_vancouver_showcase(
   sm2._A = []  # pylint: disable=protected-access
   cbar2 = fig2.colorbar(sm2, cax=cbar_ax2, orientation='horizontal')
   cbar2.set_label(
-      'Orthometric Elevation (m, EGM96)',
+      'Orthometric Elevation (m, EGM2008)',
       fontsize=10.5,
       fontweight='normal',
       labelpad=3,
