@@ -1,6 +1,7 @@
 # Mechanized Padé Linear-Form Bounds & Collatz $m$-Cycle Exclusion ($m \le 100$)
 
-**Author:** Hamed Sadeghi (Google Research)
+**Authors:** Hamed Sadeghi, Evelyn Walker, and Rama Kumar Pasumarthi (Google
+Research)
 
 This directory contains an AI-assisted Lean 4.35.0 / Mathlib formalization and
 exact rational and interval verification script for effective simultaneous Padé
