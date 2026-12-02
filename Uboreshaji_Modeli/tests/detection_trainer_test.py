@@ -478,6 +478,19 @@ class DetectionTrainerTest(parameterized.TestCase):
         resume_from_checkpoint=str(run_dir / "checkpoint-5")
     )
 
+  def test_tf32_defaults_to_backend(self):
+    kwargs, _ = self._train_with_mocks(self.cfg)
+
+    self.assertIsNone(kwargs["tf32"])
+
+  @parameterized.parameters(False, True)
+  def test_tf32_is_forwarded(self, tf32):
+    self.cfg.training.tf32 = tf32
+
+    kwargs, _ = self._train_with_mocks(self.cfg)
+
+    self.assertIs(kwargs["tf32"], tf32)
+
 
 class MaxDetectionThresholdsTest(absltest.TestCase):
 

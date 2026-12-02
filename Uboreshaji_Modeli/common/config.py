@@ -93,6 +93,9 @@ def get_base_config():
   config.training.max_grad_norm = 1.0
   config.training.max_steps = -1
   config.training.resume_from_checkpoint = "auto"
+  # Enables (True) or disables (False) TF32 matmuls; None keeps the backend
+  # default. True requires an Ampere or newer GPU.
+  config.training.tf32 = None
 
   # Data settings
   config.dataset = ml_collections.ConfigDict()
@@ -104,6 +107,8 @@ def get_base_config():
   config.dataset.eval_split = "valid"
   config.dataset.image_size = 840
   config.dataset.exclude_classes = []
+  # Load saved datasets into RAM instead of memory-mapping them.
+  config.dataset.keep_in_memory = False
 
   config.augmentation = ml_collections.ConfigDict()
   config.augmentation.enabled = True

@@ -17,13 +17,16 @@
 
 import json
 import os
+import subprocess
 from unittest import mock
 
 from absl.testing import absltest
+from absl.testing import parameterized
 import datasets
 from etils import epath
 import ml_collections
 from PIL import Image
+import torch.distributed as dist
 
 from Uboreshaji_Modeli.common import data
 
@@ -146,7 +149,7 @@ class ConvertCocoFolderToHfTest(absltest.TestCase):
     self.assertLen(dataset_dict["train"], 1)
 
 
-class GetDatasetTest(absltest.TestCase):
+class GetDatasetTest(parameterized.TestCase):
 
   def test_returns_loaded_dataset(self):
     temp_dir = self.create_tempdir().full_path
@@ -169,6 +172,22 @@ class GetDatasetTest(absltest.TestCase):
     cfg.dataset.dataset_path = temp_dir + "/"
     result = data.get_dataset(cfg)
     self.assertEqual(list(result), list(fake_dataset))
+
+  @parameterized.parameters(False, True)
+  def test_keep_in_memory_is_forwarded(self, keep_in_memory):
+    cfg = ml_collections.ConfigDict({
+        "dataset": {
+            "dataset_path": self.create_tempdir().full_path,
+            "keep_in_memory": keep_in_memory,
+        }
+    })
+    with mock.patch.object(
+        datasets, "load_from_disk", autospec=True
+    ) as mock_load:
+      data.get_dataset(cfg)
+    mock_load.assert_called_once_with(
+        cfg.dataset.dataset_path, keep_in_memory=keep_in_memory
+    )
 
   def test_propagates_error(self):
     temp_dir = self.create_tempdir().full_path
@@ -214,6 +233,18 @@ class GetDatasetTest(absltest.TestCase):
       self.assertTrue(kwargs.get("streaming"))
       self.assertEqual(result, "mocked_dataset")
 
+
+  def test_keep_in_memory_defaults_false_when_omitted(self):
+    cfg = ml_collections.ConfigDict({"dataset": {"dataset_path": "/tmp/ds"}})
+    self.assertFalse(data._keep_in_memory(cfg))
+    with mock.patch.object(
+        datasets,
+        "load_from_disk",
+        autospec=True,
+        return_value="loaded_dataset",
+    ) as mock_load_from_disk:
+      data.get_dataset(cfg)
+    mock_load_from_disk.assert_called_once_with("/tmp/ds", keep_in_memory=False)
 
 
 class PicklableProcessorMixinTest(absltest.TestCase):

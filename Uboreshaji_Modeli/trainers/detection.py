@@ -203,6 +203,7 @@ class DetectionTrainer(trainers_base.TrainerStrategy):
         warmup_steps=_get_warmup_steps(cfg),
         max_grad_norm=cfg.training.max_grad_norm,
         max_steps=cfg.training.max_steps,
+        tf32=cfg.training.get("tf32"),
     )
 
     compute_metrics_fn = metrics.create_compute_metrics_fn(

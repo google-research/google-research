@@ -79,6 +79,16 @@ class GetBaseConfigTest(parameterized.TestCase):
           field_path="eval.max_detection_thresholds",
           expected=None,
       ),
+      dict(
+          testcase_name="dataset_keep_in_memory",
+          field_path="dataset.keep_in_memory",
+          expected=False,
+      ),
+      dict(
+          testcase_name="training_tf32",
+          field_path="training.tf32",
+          expected=None,
+      ),
   )
   def test_default_value(self, field_path, expected):
     value = self.cfg

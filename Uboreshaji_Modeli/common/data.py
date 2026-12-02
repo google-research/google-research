@@ -251,6 +251,19 @@ def convert_coco_folder_to_hf(
   logging.info("Dataset saved to %s", output_hf_path)
 
 
+def _keep_in_memory(cfg):
+  """Returns whether Arrow tables are copied into RAM instead of mmap'd."""
+  return cfg.dataset.get("keep_in_memory", False)
+
+
+_LoadedDataset = (
+    datasets.DatasetDict
+    | datasets.Dataset
+    | datasets.IterableDatasetDict
+    | datasets.IterableDataset
+)
+
+
 
 
 @dataclasses.dataclass
@@ -341,7 +354,9 @@ def get_dataset(cfg):
 
   # Try loading as a pre-saved HuggingFace Dataset first
   try:
-    return datasets.load_from_disk(str(dataset_path))  # pyrefly: ignore[bad-return]
+    return datasets.load_from_disk(
+        str(dataset_path), keep_in_memory=_keep_in_memory(cfg)
+    )
   except FileNotFoundError:
     # Fall back to loading raw parquet files from directory
     logging.info(
