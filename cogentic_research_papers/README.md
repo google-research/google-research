@@ -5,6 +5,11 @@ This directory holds research papers that were produced by
 
 ## Papers
 
+### December 2, 2026
+
+*   [*The average 5-torsion in class groups of imaginary quadratic fields*](cohen_lenstra/) ([PDF on google-deepmind/superhuman](https://github.com/google-deepmind/superhuman/blob/main/cohen_lenstra/average_5_torsion.pdf))
+*   [*The second moment of the 3-torsion in class groups of quadratic fields is bounded*](cohen_lenstra/) ([PDF on google-deepmind/superhuman](https://github.com/google-deepmind/superhuman/blob/main/cohen_lenstra/second_moment_3_torsion.pdf))
+
 ### November 25, 2026
 
 *   [*Unconditional Integer Factorization in Time L_N[1/3, O(1)]*](integer_factorization/) ([PDF](integer_factorization/paper.pdf))
