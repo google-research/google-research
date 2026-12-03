@@ -47,9 +47,17 @@ class RandomRotate90(v2.Transform):
     angle = params["angle"]
     if angle == 0:
       return inpt
-    return self._call_kernel(
+    rotated = self._call_kernel(
         v2.functional.rotate, inpt, angle=angle, expand=True
     )
+    if isinstance(inpt, tv_tensors.BoundingBoxes) and angle in (90, 270):
+      # Workaround for torchvision (observed in v0.29.2):
+      # rotate_bounding_boxes returns canvas_size unchanged when boxes are
+      # empty, which makes later transforms (e.g. RandomResizedCrop) fail on
+      # images without annotations.
+      height, width = inpt.canvas_size
+      rotated = tv_tensors.wrap(rotated, like=inpt, canvas_size=(width, height))
+    return rotated
 
 
 class RandomGaussianBlur(v2.Transform):
