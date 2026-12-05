@@ -45,12 +45,6 @@ class _ParamsLib:
 
 params_lib = _ParamsLib()
 
-# the privatizer_state is not an explicit argument to train_step, but rather
-# a closed over constant. This can lead to large compiled programs and long
-# compilation times without this config flag below.
-jax.config.update('jax_use_simplified_jaxpr_constants', True)
-
-
 _DEFAULT_EXPECTED_BATCH_SIZE_RATIO = 0.85
 
 # Flags for the data loading.
