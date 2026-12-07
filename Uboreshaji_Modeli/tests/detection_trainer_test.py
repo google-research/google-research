@@ -62,6 +62,14 @@ def _write_test_example_stats(temp_dir):
   return temp_dir.full_path
 
 
+def _make_processor(size=None):
+  size_kw = {"size": size} if size is not None else {}
+  return transformers.Owlv2Processor(
+      image_processor=transformers.Owlv2ImageProcessor(**size_kw),
+      tokenizer=transformers.PreTrainedTokenizerBase(),
+  )
+
+
 class FakeCriterion(torch.nn.Module):
 
   def forward(self, *args, **kwargs):
@@ -204,7 +212,7 @@ class DetectionTrainerTest(parameterized.TestCase):
     mock_engine = FakeModelEngine()
 
     mock_model = torch.nn.Module()
-    mock_processor = object()
+    mock_processor = _make_processor()
     mock_output_path = "/tmp/dummy_output"
 
     # Capture Seq2SeqTrainingArguments initialization arguments.
@@ -387,45 +395,20 @@ class DetectionTrainerTest(parameterized.TestCase):
         self.create_tempdir()
     )
     self.cfg.eval.max_detection_thresholds = None
-    self.enter_context(
-        unittest.mock.patch.object(
-            transformers, "Seq2SeqTrainingArguments", autospec=True
-        )
-    )
-    mock_trainer_instance = unittest.mock.Mock()
-    mock_trainer_instance.state = unittest.mock.Mock()
-    mock_trainer_instance.state.log_history = []
-    mock_trainer_instance.evaluate.return_value = {"eval_loss": 0.3}
-    self.enter_context(
-        unittest.mock.patch.object(
-            trainer,
-            "CustomTrainer",
-            autospec=True,
-            return_value=mock_trainer_instance,
-        )
-    )
     mock_create_metrics = self.enter_context(
         unittest.mock.patch.object(
             detection.metrics, "create_compute_metrics_fn", autospec=True
         )
     )
 
-    detection.DetectionTrainer().train(
-        engine=FakeModelEngine(),
-        dataset=self.mock_dataset,
-        cfg=self.cfg,
-        device=torch.device("cpu"),
-        model=torch.nn.Module(),
-        processor=object(),
-        output_path=self.create_tempdir().full_path,
-    )
+    self._train_with_mocks(self.cfg)
 
     self.assertEqual(
         mock_create_metrics.call_args.kwargs["max_detection_thresholds"],
         [10, 100, 600],
     )
 
-  def _train_with_mocks(self, cfg, *, output_path=None):
+  def _train_with_mocks(self, cfg, *, output_path=None, processor=None):
     """Runs DetectionTrainer.train; returns (args kwargs, trainer)."""
     mock_args_class = self.enter_context(
         unittest.mock.patch.object(
@@ -451,7 +434,7 @@ class DetectionTrainerTest(parameterized.TestCase):
         cfg=cfg,
         device=torch.device("cpu"),
         model=torch.nn.Module(),
-        processor=object(),
+        processor=processor or _make_processor(),
         output_path=str(output_path or self.create_tempdir().full_path),
     )
     return mock_args_class.call_args.kwargs, mock_trainer_instance
@@ -490,6 +473,16 @@ class DetectionTrainerTest(parameterized.TestCase):
     kwargs, _ = self._train_with_mocks(self.cfg)
 
     self.assertIs(kwargs["tf32"], tf32)
+
+  def test_resolves_image_size_from_processor_when_unset(self):
+    self.cfg.dataset.image_size = None
+    processor = _make_processor(size={"height": 1008, "width": 1008})
+    with unittest.mock.patch.object(
+        detection.metrics, "create_compute_metrics_fn", autospec=True
+    ) as mock_create_metrics:
+      self._train_with_mocks(self.cfg, processor=processor)
+
+    self.assertEqual(mock_create_metrics.call_args.kwargs["resize_to"], 1008)
 
 
 class MaxDetectionThresholdsTest(absltest.TestCase):

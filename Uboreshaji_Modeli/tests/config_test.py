@@ -17,6 +17,8 @@
 
 from absl.testing import absltest
 from absl.testing import parameterized
+import transformers
+
 from Uboreshaji_Modeli.common import config
 from Uboreshaji_Modeli.common import config_utils
 
@@ -40,6 +42,11 @@ class GetBaseConfigTest(parameterized.TestCase):
           testcase_name="dataset_version",
           field_path="dataset.dataset_version",
           expected="dataset_version",
+      ),
+      dict(
+          testcase_name="dataset_image_size",
+          field_path="dataset.image_size",
+          expected=None,
       ),
       dict(
           testcase_name="matcher_type",
@@ -232,6 +239,53 @@ class PublicConfigsDerivePathsTest(parameterized.TestCase):
     )
     self.assertEqual(cfg.training.batch_size, 4)
     self.assertEqual(cfg.training.gradient_accumulation_steps, 4)
+
+
+def _make_owlv2_processor(**image_processor_kwargs):
+  return transformers.Owlv2Processor(
+      image_processor=transformers.Owlv2ImageProcessor(
+          **image_processor_kwargs
+      ),
+      tokenizer=transformers.PreTrainedTokenizerBase(),
+  )
+
+
+class ProcessorImageSizeTest(parameterized.TestCase):
+
+  def test_owlv2_processor_default_size(self):
+    cfg = config.get_base_config()
+    cfg.dataset.image_size = None
+    processor = _make_owlv2_processor()
+    self.assertEqual(config_utils.resolve_image_size(cfg, processor), 960)
+
+  def test_owlv2_processor_custom_size(self):
+    cfg = config.get_base_config()
+    cfg.dataset.image_size = None
+    processor = _make_owlv2_processor(size={"height": 1008, "width": 1008})
+    self.assertEqual(config_utils.resolve_image_size(cfg, processor), 1008)
+
+  @parameterized.named_parameters(
+      dict(
+          testcase_name="shortest_longest_edge_only",
+          size={"shortest_edge": 512, "longest_edge": 640},
+      ),
+      dict(
+          testcase_name="non_square",
+          size={"height": 480, "width": 640},
+      ),
+  )
+  def test_non_fixed_square_size_raises(self, size):
+    cfg = config.get_base_config()
+    cfg.dataset.image_size = None
+    processor = _make_owlv2_processor(size=size)
+    with self.assertRaisesRegex(ValueError, r"dataset\.image_size"):
+      config_utils.resolve_image_size(cfg, processor)
+
+  def test_resolve_image_size_prefers_explicit_config(self):
+    cfg = config.get_base_config()
+    cfg.dataset.image_size = 640
+    processor = _make_owlv2_processor()
+    self.assertEqual(config_utils.resolve_image_size(cfg, processor), 640)
 
 
 if __name__ == "__main__":

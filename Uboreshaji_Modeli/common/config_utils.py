@@ -18,6 +18,7 @@
 import importlib.util
 import os
 import sys
+from typing import Any
 
 import ml_collections
 
@@ -109,3 +110,24 @@ def derive_paths(cfg):
         and cfg.get("model_name")
     ):
       cfg.model_id = os.path.join(cfg.model_base, cfg.model_name)
+
+
+# `processor` is typed as Any so `config_utils` stays free of a `transformers`
+# dependency (xm_launcher imports it without ML deps).
+def _processor_image_size(processor):
+  """Returns the side of the square a processor resizes images to."""
+  size = processor.image_processor.size
+  if size.height is None or size.height != size.width:
+    raise ValueError(
+        f"Processor size {size} is not a fixed square; set"
+        " dataset.image_size explicitly."
+    )
+  return size.height
+
+
+def resolve_image_size(cfg, processor):
+  """Returns configured `dataset.image_size` or the processor's size."""
+  configured = cfg.dataset.get("image_size")
+  if configured is not None:
+    return int(configured)
+  return _processor_image_size(processor)

@@ -105,7 +105,9 @@ def get_base_config():
   config.dataset.dataset_path = ""
   config.dataset.train_split = "train"
   config.dataset.eval_split = "valid"
-  config.dataset.image_size = 840
+  # None = the model processor's native image size (e.g. 1008 for Large, 960
+  # for Base).
+  config.dataset.image_size = None
   config.dataset.exclude_classes = []
   # Load saved datasets into RAM instead of memory-mapping them.
   config.dataset.keep_in_memory = False

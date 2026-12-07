@@ -23,11 +23,43 @@ from absl.testing import parameterized
 import ml_collections
 import numpy as np
 import torch
+from torchvision.transforms import v2
+import transformers
 
 from Uboreshaji_Modeli.common import config
 from Uboreshaji_Modeli.common import losses
 from Uboreshaji_Modeli.common import matcher
 from Uboreshaji_Modeli.engines import owl
+
+
+class _DummyProcessor:
+  name_or_path = "google/owlvit-base-patch32"
+
+  def __init__(self, size=None):
+    size_kw = {"size": size} if size is not None else {}
+    self.image_processor = transformers.Owlv2ImageProcessor(**size_kw)
+    self.saved_path = None
+
+  def __call__(self, text, **kwargs):
+    del text, kwargs
+    return {
+        "input_ids": torch.zeros(1, 16),
+        "attention_mask": torch.ones(1, 16),
+    }
+
+  def save_pretrained(self, path):
+    self.saved_path = path
+
+
+def _find_random_resized_crop(aug):
+  for transform in aug.transforms:
+    if isinstance(transform, v2.RandomResizedCrop):
+      return transform
+    if isinstance(transform, v2.RandomApply):
+      for sub in transform.transforms:
+        if isinstance(sub, v2.RandomResizedCrop):
+          return sub
+  return None
 
 
 class Owlv2EngineTest(parameterized.TestCase):
@@ -362,20 +394,7 @@ class Owlv2EngineTest(parameterized.TestCase):
   def test_get_transform_fn_saves_processor_locally(self):
     """Verifies processor.save_pretrained is called for DataLoader worker pre-caching."""
     preprocessor = owl.Owlv2Preprocessor()
-
-    class DummyProcessor:
-      name_or_path = "google/owlvit-base-patch32"
-
-      def __call__(self, text, **kwargs):
-        return {
-            "input_ids": torch.zeros(1, 16),
-            "attention_mask": torch.ones(1, 16),
-        }
-
-      def save_pretrained(self, path):
-        self.saved_path = path
-
-    processor = DummyProcessor()
+    processor = _DummyProcessor()
 
     transform = preprocessor.get_transform_fn(
         processor,
@@ -388,6 +407,39 @@ class Owlv2EngineTest(parameterized.TestCase):
 
     self.assertIsNotNone(processor.saved_path)
     self.assertIsInstance(transform, owl.Owlv2Transform)
+
+  @parameterized.named_parameters(
+      dict(
+          testcase_name="defaults_to_processor_native_size",
+          cfg_image_size=None,
+          expected_size=(1008, 1008),
+      ),
+      dict(
+          testcase_name="respects_explicit_image_size",
+          cfg_image_size=640,
+          expected_size=(640, 640),
+      ),
+  )
+  def test_get_transform_fn_crop_size(self, cfg_image_size, expected_size):
+    preprocessor = owl.Owlv2Preprocessor()
+    dummy_processor = _DummyProcessor({"height": 1008, "width": 1008})
+
+    cfg = config.get_detection_base_config()
+    cfg.dataset.image_size = cfg_image_size
+    cfg.augmentation.enabled = True
+    cfg.augmentation.random_crop_enabled = True
+
+    transform = preprocessor.get_transform_fn(
+        dummy_processor,
+        cfg=cfg,
+        is_train=True,
+        text_inputs=["detect cat"],
+        dataset_id2label=["cat"],
+        model_label2id={"cat": 0},
+    )
+    crop = _find_random_resized_crop(transform.aug)
+    self.assertIsNotNone(crop)
+    self.assertEqual(tuple(crop.size), expected_size)
 
 
 if __name__ == "__main__":

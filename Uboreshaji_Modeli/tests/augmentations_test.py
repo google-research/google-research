@@ -42,20 +42,31 @@ def _make_test_cfg(enabled=True, crop=False):
   cfg.augmentation.random_crop_enabled = crop
   cfg.augmentation.random_crop_p = 0.5
   cfg.augmentation.random_crop_scale = (0.5, 1.0)
-  cfg.dataset = ml_collections.ConfigDict()
-  cfg.dataset.image_size = 960
   return cfg
 
 
-class AugmentationTest(absltest.TestCase):
+def _random_resized_crops(pipeline):
+  """Returns the RandomResizedCrops wrapped in RandomApply in `pipeline`."""
+  crops = []
+  for transform in pipeline.transforms:
+    if isinstance(transform, v2.RandomApply):
+      crops.extend(
+          sub
+          for sub in transform.transforms
+          if isinstance(sub, v2.RandomResizedCrop)
+      )
+  return crops
+
+
+class AugmentationTest(parameterized.TestCase):
 
   def test_disabled_returns_none(self):
     cfg = _make_test_cfg(enabled=False)
-    self.assertIsNone(augmentations.get_train_augmentation(cfg))
+    self.assertIsNone(augmentations.get_train_augmentation(cfg, image_size=960))
 
   def test_flip_mirrors_boxes(self):
     cfg = _make_test_cfg()
-    aug = augmentations.get_train_augmentation(cfg)
+    aug = augmentations.get_train_augmentation(cfg, image_size=960)
     self.assertIsNotNone(aug)
     image = np.zeros((500, 800, 3), dtype=np.uint8)
     bboxes = [[10, 20, 100, 50]]
@@ -92,7 +103,7 @@ class AugmentationTest(absltest.TestCase):
 
   def test_full_pipeline_preserves_box_count(self):
     cfg = _make_test_cfg(crop=False)
-    aug = augmentations.get_train_augmentation(cfg)
+    aug = augmentations.get_train_augmentation(cfg, image_size=960)
     image = np.zeros((500, 800, 3), dtype=np.uint8)
     bboxes = [[10, 20, 100, 50], [200, 300, 80, 60], [400, 100, 120, 90]]
     cats = [0, 1, 0]
@@ -109,7 +120,7 @@ class AugmentationTest(absltest.TestCase):
 
   def test_apply_augmentation_return_types(self):
     cfg = _make_test_cfg(crop=False)
-    aug = augmentations.get_train_augmentation(cfg)
+    aug = augmentations.get_train_augmentation(cfg, image_size=960)
     image = np.zeros((800, 800, 3), dtype=np.uint8)
     bboxes = [[10, 20, 100, 50]]
     cats = [0]
@@ -125,7 +136,7 @@ class AugmentationTest(absltest.TestCase):
     cfg = _make_test_cfg(crop=True)
     cfg.augmentation.rotate90_p = 1.0
     cfg.augmentation.random_crop_p = 1.0
-    aug = augmentations.get_train_augmentation(cfg)
+    aug = augmentations.get_train_augmentation(cfg, image_size=960)
     image = np.zeros((481, 640, 3), dtype=np.uint8)
 
     for seed in range(10):
@@ -136,6 +147,13 @@ class AugmentationTest(absltest.TestCase):
         )
         self.assertEmpty(out_boxes)
         self.assertEmpty(out_cats)
+
+  def test_get_train_augmentation_uses_image_size(self):
+    cfg = _make_test_cfg(crop=True)
+    aug = augmentations.get_train_augmentation(cfg, image_size=1008)
+    crops = _random_resized_crops(aug)
+    self.assertLen(crops, 1)
+    self.assertEqual(tuple(crops[0].size), (1008, 1008))
 
 
 class RandomRotate90Test(parameterized.TestCase):
@@ -256,7 +274,7 @@ class RandomRotate90Test(parameterized.TestCase):
     cfg.augmentation.rotate90_p = 1.0
     cfg.augmentation.random_crop_p = 1.0
     cfg.augmentation.random_crop_scale = (0.75, 1.0)
-    aug = augmentations.get_train_augmentation(cfg)
+    aug = augmentations.get_train_augmentation(cfg, image_size=960)
     image = np.zeros((height, width, 3), dtype=np.uint8)
     bboxes = [[width / 2 - 40.0, height / 2 - 40.0, 80.0, 80.0]]
 

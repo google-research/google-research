@@ -90,11 +90,14 @@ class RandomGaussianBlur(v2.Transform):
 
 def get_train_augmentation(
     cfg,
+    *,
+    image_size,
 ):
   """Builds a detection-aware augmentation pipeline from config.
 
   Args:
-    cfg: Experiment config with `augmentation` and `dataset` sections.
+    cfg: Experiment config with `augmentation` section.
+    image_size: Target crop canvas size in pixels.
 
   Returns:
     A torchvision v2 Compose pipeline, or None if augmentation is disabled.
@@ -131,9 +134,8 @@ def get_train_augmentation(
 
   if cfg.augmentation.random_crop_enabled:
     scale_min, scale_max = cfg.augmentation.random_crop_scale
-    h, w = cfg.dataset.image_size, cfg.dataset.image_size
     crop = v2.RandomResizedCrop(
-        size=(h, w),
+        size=(image_size, image_size),
         scale=(scale_min, scale_max),
         ratio=(0.75, 1.333),
     )

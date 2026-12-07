@@ -62,7 +62,8 @@ def get_config():
   ]
 
   # Let the Gemma 3 processor handle native image resolution. The base config
-  # defaults to 840 (for OWL-v2), so we explicitly disable forced resizing.
+  # defaults to the processor size (for OWL-v2), so we explicitly disable
+  # forced resizing.
   cfg.dataset.image_size = 0
 
   cfg.platform.hardware = "h100=8"

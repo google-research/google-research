@@ -27,6 +27,7 @@ import transformers
 
 from Uboreshaji_Modeli.common import box_utils
 from Uboreshaji_Modeli.common import config as base_config
+from Uboreshaji_Modeli.common import config_utils
 from Uboreshaji_Modeli.common import data
 from Uboreshaji_Modeli.common import losses
 from Uboreshaji_Modeli.common import matcher
@@ -211,7 +212,8 @@ class Owlv2Preprocessor(base.DataPreprocessor):
 
     aug = None
     if is_train and cfg:
-      aug = augmentations.get_train_augmentation(cfg)
+      image_size = config_utils.resolve_image_size(cfg, processor)
+      aug = augmentations.get_train_augmentation(cfg, image_size=image_size)
       logging.info("Using data augmentation: %s", aug is not None)
 
     # Tokenize text inputs once outside the image loop for efficiency.

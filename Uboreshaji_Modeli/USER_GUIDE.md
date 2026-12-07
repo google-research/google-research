@@ -163,9 +163,6 @@ Configured via `cfg.training.use_lora = True`:
 
 ### 💎 OWLv2 Evaluation and Training Switches
 
-Every switch below defaults to the previous behavior, except that an unset
-`eval.max_detection_thresholds` is now derived from the dataset.
-
 *   `eval.coco_eval_impl` (default `"fast"`): `"fast"` uses a vectorized
     COCOeval `evaluateImg`; `"reference"` uses pycocotools. Results are
     identical.
@@ -175,9 +172,16 @@ Every switch below defaults to the previous behavior, except that an unset
     derives them from `max_annotations_per_image` in the `dataset_stats.json`
     in or up to two levels above `dataset.dataset_path`, and otherwise uses
     `[10, 100, 1000]`.
+*   `dataset.image_size` (default `None`, previously `840`): training crop and
+    evaluation resize resolution in pixels. `None` uses the model processor's
+    native input size (e.g. `960` for OWLv2 Base, `1008` for OWLv2 Large).
 *   `dataset.keep_in_memory` (default `False`): loads saved datasets into RAM.
 *   `training.tf32` (default `None`): enables or disables TF32 matmuls; `None`
     keeps the backend default.
+
+Both `dataset.image_size` (formerly `840`) and `eval.max_detection_thresholds`
+now default to dataset/model-aware values; to reproduce earlier baseline runs,
+pin `dataset.image_size = 840` (and explicit `eval.max_detection_thresholds`).
 
 
 --------------------------------------------------------------------------------
