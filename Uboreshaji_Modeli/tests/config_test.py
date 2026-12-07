@@ -49,6 +49,11 @@ class GetBaseConfigTest(parameterized.TestCase):
           expected=None,
       ),
       dict(
+          testcase_name="augmentation_crop_geometry",
+          field_path="augmentation.crop_geometry",
+          expected="legacy",
+      ),
+      dict(
           testcase_name="matcher_type",
           field_path="matcher.matcher_type",
           expected=config.MatcherType.HUNGARIAN,

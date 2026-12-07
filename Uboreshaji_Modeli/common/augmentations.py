@@ -28,22 +28,32 @@ _MIN_VISIBILITY = 0.3
 _MIN_AREA = 1.0
 _EPSILON = 1e-8
 
+# Values of `augmentation.crop_geometry`:
+#   "legacy": RandomResizedCrop with aspect ratios in [0.75, 1.333], resized to
+#     a square, so most crops are stretched.
+#   "pad_then_square_crop": pad to a square like the OWLv2 processor, then take
+#     a square crop, so objects are scaled but never stretched.
+_CROP_GEOMETRIES = ("legacy", "pad_then_square_crop")
+# The OWLv2 processor (transformers v5 Owlv2ImageProcessor) pads to a square
+# with 0.0 after rescaling pixels to [0, 1], i.e. black.
+_OWLV2_PAD_FILL = 0
+
 
 class RandomRotate90(v2.Transform):
   """Randomly rotates the input by 90, 180, or 270 degrees."""
 
-  def __init__(self, p = 0.5):
+  def __init__(self, p: float = 0.5):
     super().__init__()
     self.p = p
 
-  def make_params(self, flat_inputs):
+  def make_params(self, flat_inputs: list[torch.Tensor]) -> dict[str, int]:
     apply = torch.rand(1).item() < self.p
     k = torch.randint(1, 4, (1,)).item() if apply else 0
     return dict(angle=k * 90)
 
   def transform(
-      self, inpt, params
-  ):
+      self, inpt: torch.Tensor, params: dict[str, int]
+  ) -> torch.Tensor:
     angle = params["angle"]
     if angle == 0:
       return inpt
@@ -63,12 +73,12 @@ class RandomRotate90(v2.Transform):
 class RandomGaussianBlur(v2.Transform):
   """Randomly applies Gaussian Blur with varying kernel sizes."""
 
-  def __init__(self, kernel_sizes, p = 0.5):
+  def __init__(self, kernel_sizes: list[int], p: float = 0.5):
     super().__init__()
     self.kernel_sizes = kernel_sizes
     self.p = p
 
-  def make_params(self, flat_inputs):
+  def make_params(self, flat_inputs: list[torch.Tensor]) -> dict[str, int]:
     apply = torch.rand(1).item() < self.p
     if not apply:
       return dict(kernel_size=0)
@@ -76,8 +86,8 @@ class RandomGaussianBlur(v2.Transform):
     return dict(kernel_size=self.kernel_sizes[idx])
 
   def transform(
-      self, inpt, params
-  ):
+      self, inpt: torch.Tensor, params: dict[str, int]
+  ) -> torch.Tensor:
     kernel_size = params["kernel_size"]
     if kernel_size == 0:
       return inpt
@@ -88,11 +98,62 @@ class RandomGaussianBlur(v2.Transform):
     )
 
 
+class _PadToSquare(v2.Transform):
+  """Pads the bottom and right edges to a square, as the OWLv2 processor does.
+
+  Box coordinates are unchanged; only their canvas grows.
+  """
+
+  def make_params(
+      self, flat_inputs: list[torch.Tensor]
+  ) -> dict[str, list[int]]:
+    height, width = v2.query_size(flat_inputs)
+    side = max(height, width)
+    return dict(padding=[0, 0, side - width, side - height])
+
+  def transform(
+      self, inpt: torch.Tensor, params: dict[str, list[int]]
+  ) -> torch.Tensor:
+    padding = params["padding"]
+    if not any(padding):
+      return inpt
+    return self._call_kernel(
+        v2.functional.pad, inpt, padding=padding, fill=_OWLV2_PAD_FILL
+    )
+
+
+def _random_crop(cfg: ml_collections.ConfigDict, crop_dim: int) -> v2.Transform:
+  """Builds the random crop selected by `augmentation.crop_geometry`."""
+  scale_min, scale_max = cfg.augmentation.random_crop_scale
+  geometry = cfg.augmentation.get("crop_geometry", "legacy")
+  match geometry:
+    case "legacy":
+      return v2.RandomResizedCrop(
+          size=(crop_dim, crop_dim),
+          scale=(scale_min, scale_max),
+          ratio=(0.75, 1.333),
+      )
+    case "pad_then_square_crop":
+      return v2.Compose([
+          _PadToSquare(),
+          v2.RandomResizedCrop(
+              size=(crop_dim, crop_dim),
+              scale=(scale_min, scale_max),
+              ratio=(1.0, 1.0),
+          ),
+      ])
+    case _:
+      raise ValueError(
+          f"augmentation.crop_geometry must be one of {_CROP_GEOMETRIES}, got"
+          f" {geometry!r}."
+      )
+
+
 def get_train_augmentation(
-    cfg,
+    cfg: ml_collections.ConfigDict,
     *,
-    image_size,
-):
+    image_size: int,
+) -> v2.Compose | None:
   """Builds a detection-aware augmentation pipeline from config.
 
   Args:
@@ -101,6 +162,11 @@ def get_train_augmentation(
 
   Returns:
     A torchvision v2 Compose pipeline, or None if augmentation is disabled.
+
+  Raises:
+    ValueError: If `random_crop_enabled` is True and
+      `augmentation.crop_geometry` is not one of `"legacy"` or
+      `"pad_then_square_crop"`.
   """
   if not cfg.augmentation.enabled:
     return None
@@ -133,12 +199,7 @@ def get_train_augmentation(
   )
 
   if cfg.augmentation.random_crop_enabled:
-    scale_min, scale_max = cfg.augmentation.random_crop_scale
-    crop = v2.RandomResizedCrop(
-        size=(image_size, image_size),
-        scale=(scale_min, scale_max),
-        ratio=(0.75, 1.333),
-    )
+    crop = _random_crop(cfg, image_size)
     if cfg.augmentation.random_crop_p < 1.0:
       transforms.append(
           v2.RandomApply([crop], p=cfg.augmentation.random_crop_p)
@@ -150,11 +211,11 @@ def get_train_augmentation(
 
 
 def _apply_augmentation_once(
-    augmentation,
-    image,
-    bboxes,
-    category_ids,
-):
+    augmentation: v2.Compose,
+    image: np.ndarray,
+    bboxes: list[list[float]],
+    category_ids: list[int],
+) -> tuple[np.ndarray, list[list[float]], list[int]]:
   """Applies torchvision v2 transforms, handling conversion and bbox filtering."""
   image_tensor = torch.from_numpy(image).permute(2, 0, 1)
   image_tv = tv_tensors.Image(image_tensor)
@@ -213,11 +274,11 @@ def _apply_augmentation_once(
 
 
 def apply_augmentation(
-    augmentation,
-    image,
-    bboxes,
-    category_ids,
-):
+    augmentation: v2.Compose,
+    image: np.ndarray,
+    bboxes: list[list[float]],
+    category_ids: list[int],
+) -> tuple[np.ndarray, list[list[float]], list[int]]:
   """Applies augmentation, retrying if all bboxes are lost.
 
   Args:

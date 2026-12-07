@@ -126,6 +126,9 @@ def get_base_config():
   config.augmentation.random_crop_enabled = True
   config.augmentation.random_crop_p = 0.5
   config.augmentation.random_crop_scale = (0.6, 1.0)
+  # How the random crop treats non-square images: "legacy" stretches most crops
+  # to a square; "pad_then_square_crop" never stretches objects.
+  config.augmentation.crop_geometry = "legacy"
 
   config.eval = ml_collections.ConfigDict()
   config.eval.run_eval_only = False
