@@ -473,6 +473,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
+name = "atomic_float"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "628d228f918ac3b82fe590352cc719d30664a0c13ca3a60266fe02c7132d480a"
+
+[[package]]
 name = "autocfg"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -834,7 +840,7 @@ dependencies = [
  "naga_oil",
  "regex",
  "regex-syntax 0.8.4",
- "thiserror 1.0.63",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -857,7 +863,7 @@ checksum = "79296716171880943b8470b5f8d03aa55eb2e645a4874bdbb28adb49162e012c"
 [[package]]
 name = "burn"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "burn-core",
 ]
@@ -865,7 +871,7 @@ dependencies = [
 [[package]]
 name = "burn-autodiff"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "burn-common",
  "burn-tensor",
@@ -877,7 +883,7 @@ dependencies = [
 [[package]]
 name = "burn-candle"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "burn-tensor",
  "candle-core",
@@ -888,7 +894,7 @@ dependencies = [
 [[package]]
 name = "burn-common"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "cubecl-common",
  "data-encoding",
@@ -900,7 +906,7 @@ dependencies = [
 [[package]]
 name = "burn-core"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "bincode",
  "burn-autodiff",
@@ -928,7 +934,7 @@ dependencies = [
 [[package]]
 name = "burn-cuda"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "burn-jit",
  "burn-tensor",
@@ -942,7 +948,7 @@ dependencies = [
 [[package]]
 name = "burn-derive"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "derive-new",
  "proc-macro2",
@@ -953,7 +959,7 @@ dependencies = [
 [[package]]
 name = "burn-jit"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "burn-common",
  "burn-tensor",
@@ -973,8 +979,9 @@ dependencies = [
 [[package]]
 name = "burn-ndarray"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
+ "atomic_float",
  "burn-autodiff",
  "burn-common",
  "burn-tensor",
@@ -991,7 +998,7 @@ dependencies = [
 [[package]]
 name = "burn-tensor"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "burn-common",
  "bytemuck",
@@ -1010,7 +1017,7 @@ dependencies = [
 [[package]]
 name = "burn-wgpu"
 version = "0.15.0"
-source = "git+https://github.com/tracel-ai/burn#7ac5deebe2f2c5f0b44a84e8ed000e86f9f13412"
+source = "git+https://github.com/tracel-ai/burn#112f09ebaf9341928a90983ff235c4a191d7eab8"
 dependencies = [
  "burn-jit",
  "burn-tensor",
@@ -1605,7 +1612,7 @@ dependencies = [
 [[package]]
 name = "cubecl"
 version = "0.2.0"
-source = "git+https://github.com/tracel-ai/cubecl?rev=7a86f9a86e376fedb09f096f2b548e501a130883#7a86f9a86e376fedb09f096f2b548e501a130883"
+source = "git+https://github.com/tracel-ai/cubecl?rev=447968efed59e8659c255f1d84d82039b533b464#447968efed59e8659c255f1d84d82039b533b464"
 dependencies = [
  "cubecl-core",
  "cubecl-cuda",
@@ -1616,7 +1623,7 @@ dependencies = [
 [[package]]
 name = "cubecl-common"
 version = "0.2.0"
-source = "git+https://github.com/tracel-ai/cubecl?rev=7a86f9a86e376fedb09f096f2b548e501a130883#7a86f9a86e376fedb09f096f2b548e501a130883"
+source = "git+https://github.com/tracel-ai/cubecl?rev=447968efed59e8659c255f1d84d82039b533b464#447968efed59e8659c255f1d84d82039b533b464"
 dependencies = [
  "derive-new",
  "getrandom 0.2.17",
@@ -1631,7 +1638,7 @@ dependencies = [
 [[package]]
 name = "cubecl-core"
 version = "0.2.0"
-source = "git+https://github.com/tracel-ai/cubecl?rev=7a86f9a86e376fedb09f096f2b548e501a130883#7a86f9a86e376fedb09f096f2b548e501a130883"
+source = "git+https://github.com/tracel-ai/cubecl?rev=447968efed59e8659c255f1d84d82039b533b464#447968efed59e8659c255f1d84d82039b533b464"
 dependencies = [
  "bytemuck",
  "cubecl-common",
@@ -1641,13 +1648,14 @@ dependencies = [
  "half",
  "log",
  "num-traits",
+ "paste",
  "serde",
 ]
 
 [[package]]
 name = "cubecl-cuda"
 version = "0.2.0"
-source = "git+https://github.com/tracel-ai/cubecl?rev=7a86f9a86e376fedb09f096f2b548e501a130883#7a86f9a86e376fedb09f096f2b548e501a130883"
+source = "git+https://github.com/tracel-ai/cubecl?rev=447968efed59e8659c255f1d84d82039b533b464#447968efed59e8659c255f1d84d82039b533b464"
 dependencies = [
  "bytemuck",
  "cubecl-common",
@@ -1662,7 +1670,7 @@ dependencies = [
 [[package]]
 name = "cubecl-linalg"
 version = "0.2.0"
-source = "git+https://github.com/tracel-ai/cubecl?rev=7a86f9a86e376fedb09f096f2b548e501a130883#7a86f9a86e376fedb09f096f2b548e501a130883"
+source = "git+https://github.com/tracel-ai/cubecl?rev=447968efed59e8659c255f1d84d82039b533b464#447968efed59e8659c255f1d84d82039b533b464"
 dependencies = [
  "bytemuck",
  "cubecl-core",
@@ -1673,7 +1681,7 @@ dependencies = [
 [[package]]
 name = "cubecl-macros"
 version = "0.2.0"
-source = "git+https://github.com/tracel-ai/cubecl?rev=7a86f9a86e376fedb09f096f2b548e501a130883#7a86f9a86e376fedb09f096f2b548e501a130883"
+source = "git+https://github.com/tracel-ai/cubecl?rev=447968efed59e8659c255f1d84d82039b533b464#447968efed59e8659c255f1d84d82039b533b464"
 dependencies = [
  "cubecl-common",
  "darling",
@@ -1688,7 +1696,7 @@ dependencies = [
 [[package]]
 name = "cubecl-runtime"
 version = "0.2.0"
-source = "git+https://github.com/tracel-ai/cubecl?rev=7a86f9a86e376fedb09f096f2b548e501a130883#7a86f9a86e376fedb09f096f2b548e501a130883"
+source = "git+https://github.com/tracel-ai/cubecl?rev=447968efed59e8659c255f1d84d82039b533b464#447968efed59e8659c255f1d84d82039b533b464"
 dependencies = [
  "async-channel",
  "cfg_aliases 0.2.1",
@@ -1708,7 +1716,7 @@ dependencies = [
 [[package]]
 name = "cubecl-wgpu"
 version = "0.2.0"
-source = "git+https://github.com/tracel-ai/cubecl?rev=7a86f9a86e376fedb09f096f2b548e501a130883#7a86f9a86e376fedb09f096f2b548e501a130883"
+source = "git+https://github.com/tracel-ai/cubecl?rev=447968efed59e8659c255f1d84d82039b533b464#447968efed59e8659c255f1d84d82039b533b464"
 dependencies = [
  "async-channel",
  "bytemuck",
@@ -1861,7 +1869,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users 0.5.3",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2153,7 +2161,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3899,7 +3907,7 @@ version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "af1844ef2428cc3e1cb900be36181049ef3d3193c63e43026cfe202983b27a56"
 dependencies = [
- "proc-macro-crate 1.3.1",
+ "proc-macro-crate",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -4535,16 +4543,6 @@ dependencies = [
 
 [[package]]
 name = "proc-macro-crate"
-version = "1.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f4c021e1093a56626774e81216a4ce732a735e5bad4868a03f3ed65ca0c3919"
-dependencies = [
- "once_cell",
- "toml_edit 0.19.15",
-]
-
-[[package]]
-name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e67ba7e9b2b56446f1d419b1d807906278ffa1a658a8a5d8a39dcb1f5a78614f"
@@ -5072,7 +5070,7 @@ version = "0.45.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4393656c0575da6c47c926170518ce2810e690efd3f50fc2a5a5c822edfcfea8"
 dependencies = [
- "proc-macro-crate 3.5.0",
+ "proc-macro-crate",
  "proc-macro2",
  "quote",
  "re_workspace_hack",
@@ -6209,7 +6207,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6266,7 +6264,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -7111,17 +7109,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49"
 dependencies = [
  "serde_core",
-]
-
-[[package]]
-name = "toml_edit"
-version = "0.19.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b5bb770da30e5cbfde35a2d7b9b8a2c4b8ef89548a7a6aeab5c9a576e3e7421"
-dependencies = [
- "indexmap",
- "toml_datetime 0.6.8",
- "winnow 0.5.40",
 ]
 
 [[package]]
@@ -7988,7 +7975,7 @@ version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf221c93e13a30d793f7645a0e7762c55d169dbb0a49671918a2319d289b10bb"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -8469,15 +8456,6 @@ dependencies = [
  "x11-dl",
  "x11rb",
  "xkbcommon-dl",
-]
-
-[[package]]
-name = "winnow"
-version = "0.5.40"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f593a95398737aeed53e489c785df13f3618e41dbcd6718c6addbf1395aa6876"
-dependencies = [
- "memchr",
 ]
 
 [[package]]
