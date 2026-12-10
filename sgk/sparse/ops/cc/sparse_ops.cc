@@ -202,7 +202,6 @@ absl::Status DepthwiseShapeFn(
   }
 
   // Only supports NCHW.
-  std::string data_format = "NCHW";
   int32 stride_rows = strides[2];
   int32 stride_cols = strides[3];
 
