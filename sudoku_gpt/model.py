@@ -38,8 +38,8 @@ class TransformerConfig:
   dropout_rate: float = 0.1
   attention_dropout_rate: float = 0.1
   deterministic: bool = False
-  kernel_init: Callable[Ellipsis, Any] = nn.initializers.xavier_uniform()
-  bias_init: Callable[Ellipsis, Any] = nn.initializers.normal(stddev=1e-6)
+  kernel_init: Callable[..., Any] = nn.initializers.xavier_uniform()
+  bias_init: Callable[..., Any] = nn.initializers.normal(stddev=1e-6)
 
 
 class TransformerBlock(nn.Module):

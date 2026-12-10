@@ -100,7 +100,7 @@ def phi(x):
     x: Float in (0, 1).
 
   Returns:
-    phi(x), where phi is the function described on the first page of
+    phi(x), where phi is the function described on the first page of 
     https://math.mit.edu/~rstan/pubs/pubfiles/34a.pdf.
   """
   d = len(x)
@@ -158,7 +158,7 @@ def sample_sum_ball(eulerian_numbers, k):
 
 def sum_mechanism(vector, eulerian_numbers, k, epsilon):
   """Returns a sample from the epsilon-DP induced norm mechanism for sum.
-
+  
   Args:
     vector: The output will be a noisy version of Numpy array vector.
     eulerian_numbers: Pre-computed matrix of Eulerian numbers, of size at least

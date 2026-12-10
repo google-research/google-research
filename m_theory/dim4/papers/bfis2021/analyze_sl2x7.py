@@ -252,7 +252,7 @@ def accelerated_tensor_limit(tensors, digits=6, order=2):
   threshold = 10**(-digits)
   *shape, num_tensors = merged.shape
   del num_tensors  # Unused, named for documentation only.
-  result = numpy.zeros_like(merged[..., 0])
+  result = numpy.zeros_like(merged[Ellipsis, 0])
   limit_by_fingerprint = {}
   for indices in itertools.product(*map(range, shape)):
     seq = merged[indices]

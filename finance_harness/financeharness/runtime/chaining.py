@@ -58,13 +58,13 @@ _INDEXER_RE = re.compile(r"\[([^\]]*)\]")
 @dataclass(frozen=True)
 class _Step:
   key: str
-  indexers: tuple[str, Ellipsis]  # each "*" or a decimal int as str
+  indexers: tuple[str, ...]  # each "*" or a decimal int as str
 
 
 @dataclass(frozen=True)
 class _ParsedRef:
   call_id: str
-  steps: tuple[_Step, Ellipsis]
+  steps: tuple[_Step, ...]
   raw: str
 
 

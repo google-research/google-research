@@ -33,7 +33,7 @@ import pathlib
 import tensorflow as tf
 
 
-def load(split: str) -> tf.data.Dataset:
+def load(split):
   """Loads the traffic-sign dataset.
 
   Arguments:

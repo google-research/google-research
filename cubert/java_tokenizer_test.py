@@ -86,7 +86,7 @@ TokenB TokenC""",
           # After "TokenA" there are 3 spaces that should be dropped by
           # the tokenizer.
           # Before "TokenB" there are 2 spaces that should not be dropped.
-          '''TokenA
+          '''TokenA   
 
   TokenB''',
           # pylint:enable = trailing-whitespace
@@ -162,7 +162,7 @@ TokenB TokenC""",
        ('public', '   ', 'class', ' ', 'Camel^', 'Case', ' ', '{', _EOS_NAME)),
       ('multiple_lines', """
 public class CamelCase {
-
+    
     private static final String SNAKE_CASE = "text string.continued";
     /* comment */
 

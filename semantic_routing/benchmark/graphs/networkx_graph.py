@@ -176,7 +176,7 @@ class NetworkXRoadGraph(road_graph.RoadGraph):
   central_node: InternalNodeType
   edge_to_internal: dict[dataset.EdgeType, InternalEdgeType]
   edge_from_internal: dict[InternalEdgeType, dataset.EdgeType]
-  splits: tuple[int, Ellipsis]
+  splits: tuple[int, ...]
   embedding_dim: int
   rng: random.Random
   shortest_path_lens: dict[
@@ -187,7 +187,7 @@ class NetworkXRoadGraph(road_graph.RoadGraph):
   query_shortest_path_lens: dict[
       tuple[
           str,
-          Union[tuple[()], tuple[tuple[query_engine.POIType, Ellipsis], Ellipsis]],
+          Union[tuple[()], tuple[tuple[query_engine.POIType, ...], ...]],
           InternalNodeType,
           InternalNodeType,
       ],
@@ -196,11 +196,11 @@ class NetworkXRoadGraph(road_graph.RoadGraph):
   query_shortest_paths: dict[
       tuple[
           str,
-          Union[tuple[()], tuple[tuple[query_engine.POIType, Ellipsis], Ellipsis]],
+          Union[tuple[()], tuple[tuple[query_engine.POIType, ...], ...]],
           InternalNodeType,
           InternalNodeType,
       ],
-      tuple[dataset.EdgeType, Ellipsis],
+      tuple[dataset.EdgeType, ...],
   ]
 
   def get_poi_embedding(

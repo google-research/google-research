@@ -58,12 +58,12 @@ flags.DEFINE_float('scale_m', 15.0, 'Scale in meters for stats and GeoTIFF.')
 
 
 def _fetch_thumb(
-    img: ee.Image,
-    region: ee.Geometry,
-    vmin: float,
-    vmax: float,
-    cmap_name: str,
-) -> np.ndarray:
+    img,
+    region,
+    vmin,
+    vmax,
+    cmap_name,
+):
   """Fetches a visualized PNG thumbnail from Earth Engine."""
   palette = [
       colors.to_hex(plt.get_cmap(cmap_name)(i / 15.0)) for i in range(16)
@@ -78,7 +78,7 @@ def _fetch_thumb(
       return np.asarray(im.convert('RGB'))
 
 
-def main(argv: Sequence[str]) -> None:
+def main(argv):
   del argv
   if FLAGS.ee_project:
     ee.Initialize(project=FLAGS.ee_project)

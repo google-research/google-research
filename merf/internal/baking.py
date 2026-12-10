@@ -94,7 +94,7 @@ def compute_alive_voxels(
     use_only_first_image,
 ):
   """Performs visiblity culling.
-
+  
   Args:
     state: Model state.
     dataset: Dataset.

@@ -777,7 +777,7 @@ class ConvTranspose(nn.Module):
   kernel_init: nn.initializers.Initializer = nn.initializers.lecun_normal()
   bias_init: nn.initializers.Initializer = nn.initializers.zeros_init()
   kernel_shardings: typing.ShardingAxes = ()
-  bias_shardings: tuple[str, Ellipsis] = ()
+  bias_shardings: tuple[str, ...] = ()
   transpose_kernel: bool = False
 
   @nn.compact
@@ -802,7 +802,7 @@ class ConvTranspose(nn.Module):
     Returns:
       The convolved data.
     """
-    kernel_size: tuple[int, Ellipsis]
+    kernel_size: tuple[int, ...]
     if isinstance(self.kernel_size, int):
       kernel_size = (self.kernel_size,)
     else:
@@ -818,7 +818,7 @@ class ConvTranspose(nn.Module):
       ]
       inputs = jnp.reshape(inputs, flat_input_shape)
 
-    strides: tuple[int, Ellipsis]
+    strides: tuple[int, ...]
     if self.strides is None:
       strides = (1,) * (inputs.ndim - 2)
     else:

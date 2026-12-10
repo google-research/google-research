@@ -59,7 +59,7 @@ class ParameterInfo:
   # The unique parameter name.
   name: str
   # The shape of the parameter.
-  shape: tuple[int, Ellipsis] | None
+  shape: tuple[int, ...] | None
   # The TensoreStore Spec containing the minimal information for read/write.
   ts_spec: ts.Spec
   # The LocalChunkInfo for the part of the parameter local to this host.

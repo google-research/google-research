@@ -40,13 +40,13 @@ def angle_unwrap_wpa(
       and accurate frequency
       estimator under low SNR by phase unwrapping. Mathematical Problems in
       Engineering, 2019, 2019.
-
+      
   Args:
     deg: Number of degrees of freedom.
     recon_h_from_exp:
     moving_average_length:
     threshold: The value of fidelity below which a correction is applied.
-
+  
   Returns:
     Tuple containing the estimates of the unwrapped angles.
   """

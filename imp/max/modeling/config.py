@@ -55,7 +55,7 @@ class RematScan(base.Config):
       in which each layer is placed on certain devices. See
       https://flax.readthedocs.io/en/latest/_autosummary/flax.linen.scan.html
     scan_axis: The axis index along which the layers would be rolled.
-    scan_sharding_axis: The sharding axis name (as configured in the global
+    scan_sharding_axis: The sharding axis name (as configured in the global 
       mesh). It could hold None values for replication. Set this to non-None
       values for pipelining.
   """
@@ -105,7 +105,7 @@ class BaseMixtureOfExperts(base.Config):
     router_kwargs: Optional tuple of pairs with further router parameters.
     router_kernel_shardings: Sharding annotations for router weights' kernels.
     tokens_shardings: Sharding annotations of the input array. This should
-      represent (('expert', 'data'), 'instance', 'length', 'dim'), where
+      represent (('expert', 'data'), 'instance', 'length', 'dim'), where 
       ('expert', 'data') represent the 'batch' super-axis. Please note that
       'instance', 'length', and 'dim' could all be None in the global mesh.
     model_axis_size: Size of the model parallel submesh. Model parallelism
@@ -121,7 +121,7 @@ class BaseMixtureOfExperts(base.Config):
   comm_dtype: jax.typing.DTypeLike = jnp.bfloat16
   split_params: bool = True
   optimize_parallel_comms: bool = False
-  router_kwargs: tuple[tuple[str, Any], Ellipsis] = ()
+  router_kwargs: tuple[tuple[str, Any], ...] = ()
   router_kernel_shardings: typing.ShardingAxes = ()
   tokens_shardings: typing.ShardingAxes = (('expert', 'data'), None, None, None)
   model_axis_size: int = 1

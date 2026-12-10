@@ -658,7 +658,7 @@ class BaseEmbedProjection(nn.Module):
 
   d_model: int
   modality: str
-  pos_buckets: int | tuple[int, Ellipsis] | None = None
+  pos_buckets: int | tuple[int, ...] | None = None
   dropout_rate: float = 0.1
   freeze_embeddings: bool = False
   dtype: jax.typing.DTypeLike = jnp.float32
@@ -789,7 +789,7 @@ class BaseEmbedProjection(nn.Module):
 class RawToEmbed(BaseEmbedProjection):
   """Modality-specific Raw-to-Embeddings module."""
 
-  patch_size: int | tuple[int, Ellipsis] | None = None
+  patch_size: int | tuple[int, ...] | None = None
   droptoken_rate: float = 0.
   raw_to_embed_kernel_shardings: typing.ShardingAxes = ()
   raw_to_embed_bias_shardings: typing.ShardingAxes = ()

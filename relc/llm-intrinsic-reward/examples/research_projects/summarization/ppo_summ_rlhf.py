@@ -49,7 +49,7 @@ def build_tldr_dataset(
     max_reference_len=128,
 ):
     """
-    Build dataset for training. This builds the dataset from `load_dataset`,
+    Build dataset for training. This builds the dataset from `load_dataset`, 
     one should customize this function to train the model on its own dataset.
 
     Args:
@@ -111,7 +111,7 @@ def parse_intrinsic_rewards(
     positive_reward=1.0,
 ):
     """Parse intrinsic rewards.
-
+    
     Args:
         spans: list of spans
         tokens: list of tokens
@@ -166,7 +166,7 @@ def process_doc(document):
 
 def reward_to_score(num):
     """convert score to reward.
-
+    
     Args:
         num: score number
     """

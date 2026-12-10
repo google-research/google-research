@@ -48,7 +48,7 @@ ARBITRARY_INT = 5
 ARBITRARY_FLOAT = 50.0
 
 
-def _make_valid_train_config(label_mode: str) -> dict[str, object]:
+def _make_valid_train_config(label_mode):
   """Creates a valid COIN train_config matching the production schema."""
   return {
       **coin_constants.REQUIRED_ARCHITECTURE_KEYS,
@@ -61,8 +61,8 @@ def _make_valid_train_config(label_mode: str) -> dict[str, object]:
 
 
 def _make_synthetic_weights(
-    seed: int, label_mode: str
-) -> coin_model.CoinWeights:
+    seed, label_mode
+):
   """Creates deterministic synthetic CoinWeights with valid shapes for mode."""
   rng = np.random.default_rng(seed)
   kernels: list[np.ndarray] = []
@@ -82,11 +82,11 @@ def _make_synthetic_weights(
 
 
 def _write_synthetic_npz_subbundle(
-    sub_dir: str,
-    weights: coin_model.CoinWeights,
-    train_config: dict[str, object],
-    model_version: str,
-) -> dict[str, object]:
+    sub_dir,
+    weights,
+    train_config,
+    model_version,
+):
   """Writes `coin_weights.npz`, `train_config.json`, and `MODEL_MANIFEST.json`."""
   os.makedirs(sub_dir, exist_ok=True)
   npz_path = os.path.join(sub_dir, 'coin_weights.npz')
@@ -126,15 +126,15 @@ def _write_synthetic_npz_subbundle(
 
 
 def _write_synthetic_abi_nc(
-    filepath: str,
-    channel: int,
-    rad_values: np.ndarray,
-    timeline_id: str,
-    lon_0: float,
-    rad_units: str,
-    use_packed_int16: bool,
-    platform_id: str,
-) -> None:
+    filepath,
+    channel,
+    rad_values,
+    timeline_id,
+    lon_0,
+    rad_units,
+    use_packed_int16,
+    platform_id,
+):
   """Writes a synthetic GOES ABI L1b RadF NetCDF4 file for testing."""
   rows, cols = rad_values.shape
   h = coin_constants.GOES_PERSPECTIVE_POINT_HEIGHT
@@ -214,7 +214,7 @@ def _write_synthetic_abi_nc(
 class CoinInferenceTest(parameterized.TestCase):
   """Unit and invariant tests for the COIN single-scantime inference pipeline."""
 
-  def test_mode_and_mask_constants(self) -> None:
+  def test_mode_and_mask_constants(self):
     self.assertEqual(
         coin_constants.ALLOWED_LABEL_MODES, frozenset({'OLR', 'RSR'})
     )
@@ -236,11 +236,11 @@ class CoinInferenceTest(parameterized.TestCase):
   )
   def test_feature_order_constants_by_mode(
       self,
-      label_mode: str,
-      n_inputs: int,
-      sza_index: int,
-      excluded_channels: tuple[int, ...],
-  ) -> None:
+      label_mode,
+      n_inputs,
+      sza_index,
+      excluded_channels,
+  ):
     """Verifies model input column order and solar zenith column per mode."""
     all_input_names = (
         'cos_day_of_year',
@@ -282,8 +282,8 @@ class CoinInferenceTest(parameterized.TestCase):
       ('rsr', 'RSR'),
   )
   def test_weight_loading_and_sha256_validation_by_mode(
-      self, label_mode: str
-  ) -> None:
+      self, label_mode
+  ):
     """Verifies kernel/bias shapes, npz round-trip, and SHA-256 guard."""
     weights = _make_synthetic_weights(42, label_mode)
     self.assertEqual(weights.label_mode, label_mode)
@@ -319,8 +319,8 @@ class CoinInferenceTest(parameterized.TestCase):
       ('rsr', 'RSR', 13, 1),
   )
   def test_leaky_relu_slope_and_batch_invariance_by_mode(
-      self, label_mode: str, n_in: int, n_out: int
-  ) -> None:
+      self, label_mode, n_in, n_out
+  ):
     """Verifies LeakyReLU negative slope 0.2 across all 4 hidden layers."""
     k0 = np.zeros((n_in, 525), dtype=np.float32)
     b0 = np.zeros((525,), dtype=np.float32)
@@ -368,7 +368,7 @@ class CoinInferenceTest(parameterized.TestCase):
 
   def test_split_npz_bundle_loading_and_manifest_integrity(
       self,
-  ) -> None:
+  ):
     """Verifies SPLIT `.npz` bundle loading and manifest integrity checks."""
     with tempfile.TemporaryDirectory() as tmpdir:
       olr_w = _make_synthetic_weights(88, 'OLR')
@@ -465,7 +465,7 @@ class CoinInferenceTest(parameterized.TestCase):
       with self.assertRaises(KeyError):
         coin_model.load_split_model_bundle(split_bundle_dir)
 
-  def test_feature_processors_match_training_formulas(self) -> None:
+  def test_feature_processors_match_training_formulas(self):
     """Verifies processors match TF formulas and invert cleanly."""
     rng = np.random.default_rng(55)
     vals = rng.normal(70.0, 20.0, size=(200,)).astype(np.float32)
@@ -534,7 +534,7 @@ class CoinInferenceTest(parameterized.TestCase):
     sza_rt = coin_features.cosine_degrees_postprocess(cos_vals)
     np.testing.assert_allclose(sza_rt, sza_vals, atol=1e-3)
 
-  def test_fill_value_decodes_to_nan(self) -> None:
+  def test_fill_value_decodes_to_nan(self):
     """Verifies packed int16 _FillValue decodes to float32 NaN."""
     with tempfile.TemporaryDirectory() as tmpdir:
       nc_path = os.path.join(
@@ -568,7 +568,7 @@ class CoinInferenceTest(parameterized.TestCase):
       ('factor_2', 2),
       ('factor_4', 4),
   )
-  def test_downscale_block_mean(self, factor: int) -> None:
+  def test_downscale_block_mean(self, factor):
     """Verifies 2x2 and 4x4 block means propagate NaNs and reject bad shapes."""
     rng = np.random.default_rng(7 + factor)
     target_shape = (4, 6)
@@ -603,7 +603,7 @@ class CoinInferenceTest(parameterized.TestCase):
           np.ones((4, 4), dtype=np.float32), (0, 4)
       )
 
-  def test_fixed_grid_geometry_and_in_range_count(self) -> None:
+  def test_fixed_grid_geometry_and_in_range_count(self):
     """Verifies GOES East 2 km full-disk orientation, nadir, and pixel count."""
     with self.assertRaises(NotImplementedError):
       fixed_grid.build_area_def(
@@ -641,7 +641,7 @@ class CoinInferenceTest(parameterized.TestCase):
           0.0, -75.0, np.zeros((4,)), np.zeros((4, 1))
       )
 
-  def test_fixed_grid_caching_and_immutability(self) -> None:
+  def test_fixed_grid_caching_and_immutability(self):
     """Verifies GridGeometry cache reuse, array immutability, and eviction."""
     self.addCleanup(fixed_grid.clear_grid_geometry_cache)
     fixed_grid.clear_grid_geometry_cache()
@@ -667,7 +667,7 @@ class CoinInferenceTest(parameterized.TestCase):
     np.testing.assert_array_equal(geom3.lngs, geom1.lngs)
     np.testing.assert_array_equal(geom3.in_range_mask, geom1.in_range_mask)
 
-  def test_admission_allowlist_and_duplicate_selection(self) -> None:
+  def test_admission_allowlist_and_duplicate_selection(self):
     """Verifies G16/G19 acceptance and rejection of G18, Mode 4, and bad metadata."""
     g19_meta = goes_abi_l1b.parse_goes_filename(
         'OR_ABI-L1b-RadF-M6C01_G19_s20251001200000_e20251001209000_c20251001210000.nc'
@@ -772,7 +772,7 @@ class CoinInferenceTest(parameterized.TestCase):
       ('rsr', 'RSR'),
       ('olr', 'OLR'),
   )
-  def test_night_rsr_bypass_boundary_by_mode(self, label_mode: str) -> None:
+  def test_night_rsr_bypass_boundary_by_mode(self, label_mode):
     """Verifies strict SZA > 90.0 deg night bypass boundary per mode."""
     sza_test_deg = np.array([89.99, 90.0, 90.01], dtype=np.float32)
     cos_sza = coin_features.cosine_degrees_preprocess(sza_test_deg)
@@ -830,7 +830,7 @@ class CoinInferenceTest(parameterized.TestCase):
           nan_preds, model_in, cfg
       )
 
-  def test_finite_input_gate(self) -> None:
+  def test_finite_input_gate(self):
     """Verifies that a single NaN in any feature triggers an error."""
     cfg = _make_valid_train_config('OLR')
     area_def = fixed_grid.build_area_def(
@@ -857,7 +857,7 @@ class CoinInferenceTest(parameterized.TestCase):
     with self.assertRaisesRegex(ValueError, 'Finite-input gate failed'):
       coin_features.build_feature_matrix(cfg, channels, bad_geom, dt)
 
-  def test_split_finite_masking(self) -> None:
+  def test_split_finite_masking(self):
     """Verifies per-subsystem finite masking (LW ch 8..16 vs SW ch 1..7)."""
     area_def = fixed_grid.build_area_def(
         coin_constants.SATELLITE_NAME,
@@ -935,7 +935,7 @@ class CoinInferenceTest(parameterized.TestCase):
         int(preds.inference_mask[0, 0]), coin_constants.MASK_BOTH_BITS
     )
 
-  def test_config_schema_validation(self) -> None:
+  def test_config_schema_validation(self):
     """Verifies strict validation of train_config.json for OLR/RSR."""
     for mode in ('OLR', 'RSR'):
       valid = _make_valid_train_config(mode)
@@ -984,7 +984,7 @@ class CoinInferenceTest(parameterized.TestCase):
     with self.assertRaisesRegex(ValueError, 'Nested dictionary'):
       coin_features.validate_train_config(nested)
 
-  def test_radiance_range_guard(self) -> None:
+  def test_radiance_range_guard(self):
     """Verifies rejection of Kelvin brightness temperature and +/-inf radiances."""
     with tempfile.TemporaryDirectory() as tmpdir:
       bt_nc = os.path.join(
@@ -1028,7 +1028,7 @@ class CoinInferenceTest(parameterized.TestCase):
       ('netcdf4', 'nc'),
       ('zarr_v2', 'zarr'),
   )
-  def test_derive_and_write_flux_output_datasets(self, ext: str) -> None:
+  def test_derive_and_write_flux_output_datasets(self, ext):
     """Verifies path derivation, numeric serialization, Zarr v2, and overwrite."""
     olr_p, rsr_p = write_output.derive_flux_output_paths(f'out/scan.{ext}')
     self.assertEqual(olr_p, f'out/scan_olr.{ext}')
@@ -1168,7 +1168,7 @@ class CoinInferenceTest(parameterized.TestCase):
       ('nc_split', 'nc'),
       ('zarr_split', 'zarr'),
   )
-  def test_end_to_end_miniature_scan(self, ext: str) -> None:
+  def test_end_to_end_miniature_scan(self, ext):
     """End-to-end miniature SPLIT pipeline run for NetCDF4 and Zarr v2."""
     target_shape = (12, 12)
     timekey = 's20191521700396'
@@ -1318,7 +1318,7 @@ class CoinInferenceTest(parameterized.TestCase):
             coin_constants.MASK_RSR_BIT,
         )
 
-  def test_datetime_from_timekey_and_gcs_crc32c_verification(self) -> None:
+  def test_datetime_from_timekey_and_gcs_crc32c_verification(self):
     """Verifies timekey validation and GcsAnonymousScanSource CRC32C checks."""
     leap_dt = goes_abi_l1b.datetime_from_timekey('s20203661200000')
     self.assertEqual((leap_dt.year, leap_dt.month, leap_dt.day), (2020, 12, 31))
@@ -1334,31 +1334,31 @@ class CoinInferenceTest(parameterized.TestCase):
 
     class _FakeBlob:
 
-      def __init__(self, name: str, crc32c: str, size: int) -> None:
+      def __init__(self, name, crc32c, size):
         self.name = name
         self.crc32c = crc32c
         self.size = size
 
-      def download_to_filename(self, filename: str) -> None:
+      def download_to_filename(self, filename):
         with open(filename, 'wb') as f:
           f.write(payload)
 
     class _FakeClient:
 
-      def __init__(self, expected_bucket: str, blobs: list[_FakeBlob]) -> None:
+      def __init__(self, expected_bucket, blobs):
         self._expected_bucket = expected_bucket
         self._blobs = blobs
         self.closed = False
 
-      def bucket(self, name: str) -> str:
+      def bucket(self, name):
         return name
 
-      def list_blobs(self, bucket: str, prefix: str) -> list[_FakeBlob]:
+      def list_blobs(self, bucket, prefix):
         if bucket != self._expected_bucket:
           raise ValueError(f'Unexpected bucket {bucket!r}')
         return [b for b in self._blobs if b.name.startswith(prefix)]
 
-      def close(self) -> None:
+      def close(self):
         self.closed = True
 
     timekey = 's20191521700396'
@@ -1455,16 +1455,16 @@ class CoinInferenceTest(parameterized.TestCase):
   )
   def test_run_single_scantime_cli_validation_errors(
       self,
-      argv: list[str],
-      flag_overrides: dict[str, object],
-      expected_regex: str,
-  ) -> None:
+      argv,
+      flag_overrides,
+      expected_regex,
+  ):
     """Verifies UsageError on invalid CLI invocations of run_single_scantime."""
     with flagsaver.flagsaver(**flag_overrides):
       with self.assertRaisesRegex(app.UsageError, expected_regex):
         run_single_scantime.main(argv)
 
-  def test_train_config_aux_keys_and_args_flattening(self) -> None:
+  def test_train_config_aux_keys_and_args_flattening(self):
     """Verifies auxiliary config keys, nested `args` stripping, and guards."""
     new_aux_keys = {
         'check_l2_sentinel_labels': True,
@@ -1479,7 +1479,7 @@ class CoinInferenceTest(parameterized.TestCase):
         'validation_shuffle_seed': ARBITRARY_INT,
     }
 
-    def build_raw_cfg(mode: str) -> dict[str, object]:
+    def build_raw_cfg(mode):
       cfg = _make_valid_train_config(mode)
       cfg.update(new_aux_keys)
       cfg['args'] = {
@@ -1520,8 +1520,8 @@ class CoinInferenceTest(parameterized.TestCase):
       ('rsr', 'RSR', 13),
   )
   def test_solar_azimuth_sin_cos_continuity_and_unit_circle(
-      self, mode: str, expected_cols: int
-  ) -> None:
+      self, mode, expected_cols
+  ):
     """Verifies sin^2 + cos^2 == 1 and continuity across 0 <-> 2*pi via public API."""
     # At 2019-06-01 17:00:44.7 UTC, subsolar latitude is ~ +22.012 deg. At
     # latitude 0.0 deg (south of the subsolar latitude), crossing the exact
@@ -1583,7 +1583,7 @@ class CoinInferenceTest(parameterized.TestCase):
       ('olr', 'OLR'),
       ('rsr', 'RSR'),
   )
-  def test_longitude_positive_unwrap_standardization(self, mode: str) -> None:
+  def test_longitude_positive_unwrap_standardization(self, mode):
     """Verifies positive longitudes (+179.0) unwrap to -181.0 before scaling."""
     area_def = fixed_grid.build_area_def(
         coin_constants.SATELLITE_NAME,

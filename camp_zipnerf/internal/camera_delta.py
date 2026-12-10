@@ -149,10 +149,10 @@ class CameraDelta(abc.ABC, nn.Module):
 
   def _compute_approximate_hessian(
       self,
-      camera_params: chex.ArrayTree,
-      points: jnp.ndarray,
-      camera: jaxcam.Camera,
-  ) -> jnp.ndarray:
+      camera_params,
+      points,
+      camera,
+  ):
     flat_camera_params, unflatten_fn = jax.flatten_util.ravel_pytree(
         camera_params
     )
@@ -176,13 +176,13 @@ class CameraDelta(abc.ABC, nn.Module):
     # Ignore points that are outside of the camera viewport. This could happen
     # under extreme distortion parameters.
     pixels_in_bounds = (
-        (pixels[..., 0] >= 0)
-        & (pixels[..., 0] < camera.image_size_x)
-        & (pixels[..., 1] >= 0)
-        & (pixels[..., 1] < camera.image_size_y)
+        (pixels[Ellipsis, 0] >= 0)
+        & (pixels[Ellipsis, 0] < camera.image_size_x)
+        & (pixels[Ellipsis, 1] >= 0)
+        & (pixels[Ellipsis, 1] < camera.image_size_y)
     )
     jacs = jnp.where(
-        pixels_in_bounds[..., None, None], jacs, jnp.zeros_like(jacs)
+        pixels_in_bounds[Ellipsis, None, None], jacs, jnp.zeros_like(jacs)
     )
     jtj = jax.vmap(lambda x: spin_math.matmul(x.T, x))(jacs)
     # Take the mean across the points.
@@ -190,7 +190,7 @@ class CameraDelta(abc.ABC, nn.Module):
 
     return jtj
 
-  def precondition_matrix_from_jtj(self, jtj: jnp.ndarray) -> jnp.ndarray:
+  def precondition_matrix_from_jtj(self, jtj):
     """Computes the preconditioning matrix.
 
     This function computes a matrix that when left-multiplied to a vector
@@ -262,7 +262,7 @@ class CameraDelta(abc.ABC, nn.Module):
     return matrix
 
   @abc.abstractmethod
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     """Creates the camera delta parameters given the cameras.
 
     If preconditioning is enabled, this generates "latent" parameters.
@@ -278,8 +278,8 @@ class CameraDelta(abc.ABC, nn.Module):
 
   @abc.abstractmethod
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     """Implements the camera delta transform on a single camera.
 
     Args:
@@ -292,8 +292,8 @@ class CameraDelta(abc.ABC, nn.Module):
     raise NotImplementedError()
 
   def _create_points_from_frustum(
-      self, camera: jaxcam.Camera, rng: chex.PRNGKey
-  ) -> jnp.ndarray:
+      self, camera, rng
+  ):
     rng, key1, key2 = random.split(rng, 3)
     pixels = (
         random.uniform(key1, (self.precondition_num_points, 2))
@@ -306,15 +306,15 @@ class CameraDelta(abc.ABC, nn.Module):
         minval=self.precondition_near,
         maxval=self.precondition_far,
     )
-    points = jaxcam.pixels_to_points(camera, pixels, depths)[..., :3]
+    points = jaxcam.pixels_to_points(camera, pixels, depths)[Ellipsis, :3]
     return points
 
   def _create_points_from_contracted_frustum(
       self,
-      camera: jaxcam.Camera,
-      rng: chex.PRNGKey,
-      sample_depth_contracted: bool = True,
-  ) -> jnp.ndarray:
+      camera,
+      rng,
+      sample_depth_contracted = True,
+  ):
     """Samples points uniformly in the contracted frustum.
 
     We first compute the contracted camera frustum by intersecting camera rays
@@ -359,9 +359,9 @@ class CameraDelta(abc.ABC, nn.Module):
 
   def _create_points_from_raydist_fn(
       self,
-      camera: jaxcam.Camera,
-      rng: chex.PRNGKey,
-  ) -> jnp.ndarray:
+      camera,
+      rng,
+  ):
     """Samples points using a ray distance function."""
     rng, key1, key2 = random.split(rng, 3)
     kwargs = self.precondition_raydist_fn_kwargs
@@ -386,8 +386,8 @@ class CameraDelta(abc.ABC, nn.Module):
     return camera.position + rays * t_dist
 
   def _create_points_from_bbox(
-      self, camera: jaxcam.Camera, rng: chex.PRNGKey
-  ) -> jnp.ndarray:
+      self, camera, rng
+  ):
     rng, key = random.split(rng)
     # Generate points within the bounding box to compute the average
     # preconditioning metric over.
@@ -401,8 +401,8 @@ class CameraDelta(abc.ABC, nn.Module):
     )
 
   def create_points(
-      self, camera: jaxcam.Camera, rng: chex.PRNGKey
-  ) -> jnp.ndarray:
+      self, camera, rng
+  ):
     match self.precondition_point_sample_method:
       case 'frustum':
         return self._create_points_from_frustum(camera, rng=rng)
@@ -423,10 +423,10 @@ class CameraDelta(abc.ABC, nn.Module):
 
   def compute_approximate_hessian(
       self,
-      camera_params: chex.ArrayTree,
-      cameras: jaxcam.Camera,
-      rng: chex.PRNGKey,
-  ) -> jnp.ndarray:
+      camera_params,
+      cameras,
+      rng,
+  ):
     """Computes the approximate Hessian matrix for the given cameras.
 
     Args:
@@ -450,9 +450,9 @@ class CameraDelta(abc.ABC, nn.Module):
 
   def apply_precondition_matrix(
       self,
-      target_params: chex.ArrayTree,
-      matrix: jnp.ndarray,
-  ) -> chex.ArrayTree:
+      target_params,
+      matrix,
+  ):
     """Applies the preconditioning matrix to the given parameters."""
 
     def _apply_precondition_matrix(target, matrix):
@@ -463,8 +463,8 @@ class CameraDelta(abc.ABC, nn.Module):
     return jax.vmap(_apply_precondition_matrix)(target_params, matrix)
 
   def _compute_camera_params_from_latent(
-      self, latent_params: chex.ArrayTree, jtj: jnp.ndarray
-  ) -> chex.ArrayTree:
+      self, latent_params, jtj
+  ):
     """Converts params to metric params given JTJ."""
     # Compute and apply preconditioning matrix.
     precondition_matrix = jax.vmap(self.precondition_matrix_from_jtj)(jtj)
@@ -473,7 +473,7 @@ class CameraDelta(abc.ABC, nn.Module):
     )
 
   @nn.compact
-  def get_camera_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def get_camera_params(self, cameras):
     latent_params = self.create_params(cameras)
     camera_params = latent_params
     if self.use_precondition:
@@ -514,8 +514,8 @@ class CameraDelta(abc.ABC, nn.Module):
     return camera_params
 
   def __call__(
-      self, cameras: jaxcam.Camera, return_params: bool = False
-  ) -> tuple[jaxcam.Camera, chex.ArrayTree] | jaxcam.Camera:
+      self, cameras, return_params = False
+  ):
     camera_params = self.get_camera_params(cameras)
     transformed_cameras = jax.vmap(self.transform_camera)(
         camera_params, cameras
@@ -530,7 +530,7 @@ class CameraDelta(abc.ABC, nn.Module):
 class SE3CameraDelta(CameraDelta):
   """A naive camera delta using a log SE3 formulation."""
 
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     return {
         'screw_axis_bias': self.param(
             'screw_axis_bias', jax.nn.initializers.zeros, (*cameras.shape, 6)
@@ -538,8 +538,8 @@ class SE3CameraDelta(CameraDelta):
     }
 
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     # Convert camera to screw axis representation.
     translation = spin_math.matmul(-camera.orientation, camera.position)
     transform = rigid_body.rp_to_se3(camera.orientation, translation)
@@ -559,7 +559,7 @@ class SE3CameraDelta(CameraDelta):
 class SE3WithFocalCameraDelta(SE3CameraDelta):
   """The SE3 camera formulation with a focal length parameter.."""
 
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     params = {
         **SE3CameraDelta.create_params(self, cameras),
     }
@@ -575,8 +575,8 @@ class SE3WithFocalCameraDelta(SE3CameraDelta):
     return params
 
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     # Convert camera to screw axis representation.
     if self.use_log_scales:
       new_focal_length = camera.focal_length * jnp.exp(
@@ -602,7 +602,7 @@ class FocalPoseCameraDelta(CameraDelta):
     https://arxiv.org/abs/2204.05145, Sec. 3.2.
   """
 
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     params = {
         'x_bias': self.param(
             'x_bias', jax.nn.initializers.zeros, cameras.shape
@@ -636,12 +636,12 @@ class FocalPoseCameraDelta(CameraDelta):
 
   def update_focal_pose(
       self,
-      params: chex.ArrayTree,
-      x: jnp.ndarray,
-      y: jnp.ndarray,
-      z: jnp.ndarray,
-      focal_length: jnp.ndarray,
-  ) -> tuple[jnp.ndarray, jnp.ndarray, jnp.ndarray, jnp.ndarray]:
+      params,
+      x,
+      y,
+      z,
+      focal_length,
+  ):
     """Applies the focal pose update for the translation and focal length."""
     eps = jnp.finfo(jnp.float32).eps
 
@@ -672,8 +672,8 @@ class FocalPoseCameraDelta(CameraDelta):
     return new_x, new_y, new_z, new_focal_length
 
   def update_orientation(
-      self, params: chex.ArrayTree, orientation: jnp.ndarray
-  ) -> jnp.ndarray:
+      self, params, orientation
+  ):
     """Updates the orientation based on a 3-DoF axis-angle bias."""
     # The orientation is the world-to-object rotation matrix which is equivalent
     # to an object centric rotation as described in the paper.
@@ -682,8 +682,8 @@ class FocalPoseCameraDelta(CameraDelta):
     return new_orientation
 
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     translation = spin_math.matmul(-camera.orientation, camera.position)
     x, y, z = jnp.split(translation, 3, -1)
     new_x, new_y, new_z, new_focal_length = self.update_focal_pose(
@@ -707,7 +707,7 @@ class IntrinsicCameraDelta(CameraDelta):
   use_principal_point: bool = True
   use_radial_distortion: bool = True
 
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     params = {}
     if self.use_principal_point:
       params['principal_point_bias'] = self.param(
@@ -724,8 +724,8 @@ class IntrinsicCameraDelta(CameraDelta):
     return params
 
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     # Insert radial distortion if it doesn't exist.
     if self.use_radial_distortion:
       if camera.radial_distortion is None:
@@ -755,15 +755,15 @@ class IntrinsicSE3WithFocalCameraDelta(
 ):
   """SE3 with intrinsics."""
 
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     return {
         **IntrinsicCameraDelta.create_params(self, cameras),
         **SE3WithFocalCameraDelta.create_params(self, cameras),
     }
 
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     camera = SE3WithFocalCameraDelta.transform_camera(
         self, camera_params, camera
     )
@@ -775,15 +775,15 @@ class IntrinsicSE3WithFocalCameraDelta(
 class IntrinsicFocalPoseCameraDelta(IntrinsicCameraDelta, FocalPoseCameraDelta):
   """FocalPose with intrinsics."""
 
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     return {
         **IntrinsicCameraDelta.create_params(self, cameras),
         **FocalPoseCameraDelta.create_params(self, cameras),
     }
 
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     camera = FocalPoseCameraDelta.transform_camera(self, camera_params, camera)
     camera = IntrinsicCameraDelta.transform_camera(self, camera_params, camera)
     return camera
@@ -802,7 +802,7 @@ class DollyCameraDelta(CameraDelta):
   """
   use_se3: bool = False
 
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     params = {}
     if self.use_se3:
       params.update(SE3WithFocalCameraDelta.create_params(self, cameras))
@@ -821,10 +821,10 @@ class DollyCameraDelta(CameraDelta):
 
   def update_dolly_zoom(
       self,
-      camera_params: chex.ArrayTree,
-      z: jnp.ndarray,
-      focal_length: jnp.ndarray,
-  ) -> tuple[jnp.ndarray, jnp.ndarray]:
+      camera_params,
+      z,
+      focal_length,
+  ):
     """Applies a dolly zoom to the given z-translation and focal length."""
     # Allow moving the camera by a scale and bias.
     if self.use_log_scales:
@@ -841,8 +841,8 @@ class DollyCameraDelta(CameraDelta):
     return new_z, new_focal_length
 
   def transform_camera_focal_pose(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     translation = spin_math.matmul(-camera.orientation, camera.position)
     x, y, z = jnp.split(translation, 3, -1)
     new_x, new_y, new_z, new_focal_length = (
@@ -866,8 +866,8 @@ class DollyCameraDelta(CameraDelta):
     )
 
   def transform_camera_se3(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     camera = SE3WithFocalCameraDelta.transform_camera(
         self, camera_params, camera
     )
@@ -884,8 +884,8 @@ class DollyCameraDelta(CameraDelta):
     )
 
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     if self.use_se3:
       return self.transform_camera_se3(camera_params, camera)
     return self.transform_camera_focal_pose(camera_params, camera)
@@ -895,15 +895,15 @@ class DollyCameraDelta(CameraDelta):
 class IntrinsicDollyCameraDelta(IntrinsicCameraDelta, DollyCameraDelta):
   """Camera delta that also provides principal point variation."""
 
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     return {
         **IntrinsicCameraDelta.create_params(self, cameras),
         **DollyCameraDelta.create_params(self, cameras),
     }
 
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     camera = DollyCameraDelta.transform_camera(self, camera_params, camera)
     camera = IntrinsicCameraDelta.transform_camera(self, camera_params, camera)
     return camera
@@ -915,7 +915,7 @@ class SCNeRFCameraDelta(CameraDelta):
   use_principal_point: bool = True
   use_radial_distortion: bool = True
 
-  def create_params(self, cameras: jaxcam.Camera) -> chex.ArrayTree:
+  def create_params(self, cameras):
     params = {
         'focal_x_delta': self.param(
             'focal_x_delta', jax.nn.initializers.zeros, cameras.shape
@@ -945,8 +945,8 @@ class SCNeRFCameraDelta(CameraDelta):
     return params
 
   def transform_camera(
-      self, camera_params: chex.ArrayTree, camera: jaxcam.Camera
-  ) -> jaxcam.Camera:
+      self, camera_params, camera
+  ):
     # Insert radial distortion if it doesn't exist.
     if self.use_radial_distortion:
       radial_distortion_bias = camera_params['radial_distortion_bias']

@@ -36,15 +36,15 @@ class TrainingLoop(object):
   TAGS = [TRAIN, TEST]
 
   def __init__(self,
-               workdir: str,
+               workdir,
                data_loader=None,
                model_fn=models.vanilla_cnn,
-               loss_fn: tf.keras.losses.Loss = None,
-               learning_rate: float = 1e-4,
+               loss_fn = None,
+               learning_rate = 1e-4,
                learning_rate_schedule=None,
-               epochs: int = 10,
-               batch_size: int = 8,
-               optimizer: str = 'adam',
+               epochs = 10,
+               batch_size = 8,
+               optimizer = 'adam',
                metrics=()):
 
     self.data = data.DataLoader() if data_loader is None else data_loader

@@ -27,8 +27,8 @@ class Camelyon17(tfds.core.BeamBasedBuilder):
   """
 
   MANUAL_DOWNLOAD_INSTRUCTIONS = """\
-  You must manually download and extract camelyon17_v1.0 data from
-  () and place them in `manual_dir`.
+  You must manually download and extract camelyon17_v1.0 data from 
+  () and place them in `manual_dir`. 
   """
 
   VERSION = tfds.core.Version('1.0.0')

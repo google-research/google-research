@@ -28,7 +28,7 @@ from Uboreshaji_Modeli.common import config
 from tensorflow.core.example import example_pb2
 
 
-def _example(**features) -> bytes:
+def _example(**features):
   ex = example_pb2.Example()
   for k, vals in features.items():
     ex.features.feature[k].bytes_list.value.extend(vals)

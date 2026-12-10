@@ -98,4 +98,4 @@ class JointBridge(BaseHeadConfig):
 class HeadStack(base_config.Config):
   """Stacked head configs."""
 
-  bridge: Tuple[BaseHeadConfig, Ellipsis] = ()
+  bridge: Tuple[BaseHeadConfig, ...] = ()

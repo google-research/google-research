@@ -48,7 +48,7 @@ class TrainState(struct.PyTreeNode):  # pytype: disable=invalid-function-definit
   """Train State. This resembles Flax's train state."""
 
   step: int
-  apply_fn: Callable[Ellipsis, Any] = struct.field(pytree_node=False)
+  apply_fn: Callable[..., Any] = struct.field(pytree_node=False)
   params: chex.ArrayTree
 
   optim: optax.GradientTransformation = struct.field(pytree_node=False)

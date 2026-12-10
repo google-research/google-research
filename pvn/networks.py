@@ -154,7 +154,7 @@ class ImpalaEncoder(nn.Module):
   """Impala Network which also outputs penultimate representation layers."""
 
   width_multiplier: float = 1.0
-  stack_sizes: tuple[int, Ellipsis] = (16, 32, 32)
+  stack_sizes: tuple[int, ...] = (16, 32, 32)
   num_blocks: int = 2
   num_features: int = 512
   dtype: jnp.dtype = jnp.float32

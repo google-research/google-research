@@ -61,7 +61,7 @@ class RoutingDataset(dataset.EdgeListPredictionDataset):
   mid_sep_token: int = 2
   placeholder_token: int = 3
   no_cand_token: int = 4
-  cand_tokens: tuple[int, Ellipsis] = tuple(range(5, 5 + cand_len))
+  cand_tokens: tuple[int, ...] = tuple(range(5, 5 + cand_len))
 
   def __init__(
       self,

@@ -54,8 +54,8 @@ def sql_datatype_to_generator_datatype(datatype):
 
 
 def write_dataset_column_statistics_to_json_file(
-    projectname: str, datasetname: str, output_dir: str, dbs: dict[str, Any]
-) -> str:
+    projectname, datasetname, output_dir, dbs
+):
   """Write the column statistics of a dataset to a json file."""
   filepath = f"{output_dir}/{datasetname}.column_statistics.json"
   print("Saving the schema of dataset: ", datasetname, " to: ", filepath)

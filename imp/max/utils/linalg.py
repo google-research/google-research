@@ -40,11 +40,11 @@ def _derive_projection_params(array, rank):
   """
 
   class _ProjectionParams(NamedTuple):
-    projector_shape: tuple[int, Ellipsis] | None = None
-    projected_shape: tuple[int, Ellipsis] | None = None
-    array_contract_axis: tuple[int, Ellipsis] | None = None
-    projector_contract_axis: tuple[int, Ellipsis] | None = None
-    back_projection_contract_axis: tuple[int, Ellipsis] | None = None
+    projector_shape: tuple[int, ...] | None = None
+    projected_shape: tuple[int, ...] | None = None
+    array_contract_axis: tuple[int, ...] | None = None
+    projector_contract_axis: tuple[int, ...] | None = None
+    back_projection_contract_axis: tuple[int, ...] | None = None
     svd_projector_index: int | None = None
 
   if array.ndim < 2:
@@ -85,9 +85,9 @@ def _derive_projection_params(array, rank):
 class LowRankProjectionState:
   """State for the low-rank projection."""
   projector: jax.Array
-  array_contract_axis: tuple[int, Ellipsis] = struct.field(pytree_node=False)
-  projector_contract_axis: tuple[int, Ellipsis] = struct.field(pytree_node=False)
-  back_projection_contract_axis: tuple[int, Ellipsis] = struct.field(
+  array_contract_axis: tuple[int, ...] = struct.field(pytree_node=False)
+  projector_contract_axis: tuple[int, ...] = struct.field(pytree_node=False)
+  back_projection_contract_axis: tuple[int, ...] = struct.field(
       pytree_node=False)
 
 

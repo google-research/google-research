@@ -25,7 +25,7 @@ import nltk
 _LEMMATIZER = nltk.stem.WordNetLemmatizer()
 
 
-def lemmatize(text: Text) -> Text:
+def lemmatize(text):
   split_text = text.split(' ')
   split_text[-1] = _LEMMATIZER.lemmatize(split_text[-1])
   return ' '.join(split_text)

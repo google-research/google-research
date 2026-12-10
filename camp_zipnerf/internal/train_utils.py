@@ -86,7 +86,7 @@ def compute_data_loss(batch, renderings, rays, config):
   # For example: masking out rays, applying the Bayer mosaic mask, upweighting
   # rays from lower resolution images and so on.
   lossmult = 1.0 if rays.lossmult is None else rays.lossmult
-  lossmult = jnp.broadcast_to(lossmult, batch.rgb[..., :3].shape)
+  lossmult = jnp.broadcast_to(lossmult, batch.rgb[Ellipsis, :3].shape)
   if config.disable_multiscale_loss:
     lossmult = jnp.ones_like(lossmult)
   if batch.masks is not None:
@@ -97,7 +97,7 @@ def compute_data_loss(batch, renderings, rays, config):
       mse = -1.0
       sub_data_loss = 0
     else:
-      resid_sq = (rendering['rgb'] - batch.rgb[..., :3]) ** 2
+      resid_sq = (rendering['rgb'] - batch.rgb[Ellipsis, :3]) ** 2
       mse = (lossmult * resid_sq).sum() / lossmult.sum()
       stats['mses'].append(mse)
 
@@ -118,7 +118,7 @@ def compute_data_loss(batch, renderings, rays, config):
       elif config.data_loss_type == 'rawnerf':
         # Clip raw values against 1 to match sensor overexposure behavior.
         rgb_render_clip = jnp.minimum(1.0, rendering['rgb'])
-        resid_sq_clip = (rgb_render_clip - batch.rgb[..., :3]) ** 2
+        resid_sq_clip = (rgb_render_clip - batch.rgb[Ellipsis, :3]) ** 2
         # Scale by gradient of log tonemapping curve.
         scaling_grad = 1.0 / (1e-3 + jax.lax.stop_gradient(rgb_render_clip))
         # Reweighted L2 loss.
@@ -267,12 +267,12 @@ def clip_gradients(grad, config):
 
 
 def create_train_step(
-    model: models.Model,
-    config: configs.Config,
-    lpips_loss_fn: Optional[Any] = None,
-    lpips_params: Optional[Dict[str, Any]] = None,
-    dataset: Optional[datasets.Dataset] = None,
-    devices: Optional[Sequence[jax.Device]] = None,
+    model,
+    config,
+    lpips_loss_fn = None,
+    lpips_params = None,
+    dataset = None,
+    devices = None,
 ):
   """Creates the pmap'ed Nerf training function.
 
@@ -310,7 +310,7 @@ def create_train_step(
     """
     rng, key = random.split(rng)
 
-    def loss_fn(variables: Any):
+    def loss_fn(variables):
       rays = batch.rays
       jax_cameras = None
       transformed_jax_cameras = None
@@ -455,8 +455,8 @@ def create_train_step(
         for ri, rh in enumerate(ray_history):
           s = rh['sdist']
           t = rh['tdist']
-          ds = s[..., 1:] - s[..., :-1]
-          dt = t[..., 1:] - t[..., :-1]
+          ds = s[Ellipsis, 1:] - s[Ellipsis, :-1]
+          dt = t[Ellipsis, 1:] - t[Ellipsis, :-1]
           stats[f'ray_normalized_distance{ri}'] = percentile_fn(s)
           stats[f'ray_normalized_distance{ri}_log_delta'] = math.safe_log(
               percentile_fn(ds)
@@ -542,16 +542,16 @@ def create_train_step(
 
 
 def _get_grid_weight_fn(
-    grid_size: int,
-    scale_supersample: float,
-    bbox: chex.Array,
-    target_resolution_fn: Callable[..., int],
+    grid_size,
+    scale_supersample,
+    bbox,
+    target_resolution_fn,
     method='cosine_sequential',
-) -> Callable[..., chex.Array]:
+):
   """Creates a function that returns a weight given a target grid size."""
   bbox_size = max(bbox[1] - bbox[0])
 
-  def cosine_sequential_grid_weight_fn(step: int) -> chex.Array:
+  def cosine_sequential_grid_weight_fn(step):
     target_grid_size = target_resolution_fn(step)
     log_grid_size = jnp.log2(grid_size)
     # Compute how far off the current target size is from the previous
@@ -565,13 +565,13 @@ def _get_grid_weight_fn(
     weight = 0.5 * (1 + jnp.cos(jnp.pi * weight + jnp.pi))
     return weight
 
-  def cosine_fractional_grid_weight_fn(step: int) -> chex.Array:
+  def cosine_fractional_grid_weight_fn(step):
     target_grid_size = target_resolution_fn(step)
     weight = jnp.clip(target_grid_size / grid_size, 0.0, 1.0)
     weight = 0.5 * (1 + jnp.cos(jnp.pi * weight + jnp.pi))
     return weight
 
-  def gaussian_grid_weight_fn(step: int) -> chex.Array:
+  def gaussian_grid_weight_fn(step):
     target_res = 1 / target_resolution_fn(step)
     # TODO(barron): Turn this into a function that can be shared.
     weight = math.approx_erf(
@@ -591,8 +591,8 @@ def _get_grid_weight_fn(
 
 
 def scale_grids_by_coarse_to_fine(
-    model: models.Model, config: configs.Config, variables: chex.ArrayTree
-) -> optax.GradientTransformation:
+    model, config, variables
+):
   """Applies coarse-to-fine by scaling the learning rates of the grids.
 
   This creates masked gradient transforms for each grid that scale the updates
@@ -652,10 +652,10 @@ def scale_grids_by_coarse_to_fine(
 
 
 def create_optimizer(
-    config: configs.Config,
-    variables: FrozenVariableDict,
-    model: models.Model | None = None,
-) -> Tuple[TrainState, Callable[[int], float]]:
+    config,
+    variables,
+    model = None,
+):
   """Creates optax optimizer for model training."""
   adam_kwargs = {
       'b1': config.adam_beta1,
@@ -732,19 +732,10 @@ def create_optimizer(
 
 
 def create_render_fn(
-    model: models.Model,
-    dataset: Optional[datasets.Dataset] = None,
-    mapping_fn: Any = jax.pmap,
-) -> Callable[
-    [
-        FrozenVariableDict,
-        float,
-        Optional[Tuple[jnp.ndarray, ...]],
-        jnp.ndarray,
-        utils.Rays,
-    ],
-    MutableMapping[str, Any],
-]:
+    model,
+    dataset = None,
+    mapping_fn = jax.pmap,
+):
   """Creates pmap'ed or vmap'ed function for full image rendering."""
 
   camtype = None
@@ -753,10 +744,10 @@ def create_render_fn(
 
   def render_eval_fn(
       variables,
-      train_frac: float,
-      cameras: Optional[Tuple[jnp.ndarray, ...]],
-      _: jnp.ndarray,
-      rays: utils.Rays,
+      train_frac,
+      cameras,
+      _,
+      rays,
   ):
     if rays.origins is None:
       assert cameras is not None and camtype is not None, (
@@ -792,34 +783,10 @@ def create_render_fn(
 
 
 def setup_model(
-    config: configs.Config,
-    rng: jnp.ndarray,
-    dataset: Optional[datasets.Dataset] = None,
-) -> Tuple[
-    models.Model,
-    TrainState,
-    Callable[
-        [
-            FrozenVariableDict,
-            float,
-            Optional[Tuple[jnp.ndarray, ...]],
-            jnp.ndarray,
-            utils.Rays,
-        ],
-        MutableMapping[str, Any],
-    ],
-    Callable[
-        [
-            jnp.ndarray,
-            TrainState,
-            utils.Batch,
-            Optional[Tuple[Any, ...]],
-            float,
-        ],
-        Tuple[TrainState, Dict[str, Any], jnp.ndarray],
-    ],
-    Callable[[int], float],
-]:
+    config,
+    rng,
+    dataset = None,
+):
   """Creates NeRF model, optimizer, and pmap-ed train/render functions."""
 
   dummy_rays = utils.dummy_rays(

@@ -53,7 +53,7 @@ TensorAndMaskType = Union[
 TensorAndMaskSpecType = Union[
     Mapping[str, tf.TensorSpec], Mapping[str, Mapping[str, tf.TensorSpec]]
 ]
-KerasInputType = Callable[..., tf.Tensor]
+KerasInputType = Callable[Ellipsis, tf.Tensor]
 
 _TF_FLOAT_DTYPE = tf.dtypes.float32
 _TF_INT_DTYPE = tf.dtypes.int32
@@ -70,12 +70,12 @@ _WITH_MASK_DEFAULT = False
 
 
 def convert_series_to_tensor_dictionary(
-    input_series: pd.Series,
-    value_to_replace_null: Any,
-    np_dtype: np.dtype,
-    tf_dtype: tf.dtypes.DType,
-    with_mask: bool = _WITH_MASK_DEFAULT,
-) -> Union[tf.Tensor, Mapping[str, tf.Tensor]]:
+    input_series,
+    value_to_replace_null,
+    np_dtype,
+    tf_dtype,
+    with_mask = _WITH_MASK_DEFAULT,
+):
   """Converts the input series into a tensor after filling null values.
 
   Args:
@@ -145,9 +145,9 @@ class BQFeatureConverter:
 
   def series_to_tensor(
       self,
-      input_series: pd.Series,
-      with_mask: bool = _WITH_MASK_DEFAULT,
-  ) -> Union[tf.Tensor, Mapping[str, tf.Tensor]]:
+      input_series,
+      with_mask = _WITH_MASK_DEFAULT,
+  ):
     """Converts the input series into a tensor after filling null values.
 
     Args:
@@ -209,11 +209,11 @@ _TF_INFO_FROM_BQ_DTYPE = collections.defaultdict(
 
 # Make this cleaner and more dynamic.
 def _dataframe_to_dict_of_tensors(
-    df: pd.DataFrame,
-    metadata_container: feature_metadata.FeatureMetadataContainer,
-    with_mask: bool = _WITH_MASK_DEFAULT,
-    nested: bool = NESTED_FORMAT_DEFAULT,
-) -> TensorAndMaskType:
+    df,
+    metadata_container,
+    with_mask = _WITH_MASK_DEFAULT,
+    nested = NESTED_FORMAT_DEFAULT,
+):
   """Converts a dataframe to a dictionary of tensors.
 
   Args:
@@ -247,14 +247,14 @@ def _dataframe_to_dict_of_tensors(
 
 
 def _get_output_from_df_iterator(
-    output_dataframes: Iterable[pd.DataFrame],
-    metadata_container: feature_metadata.FeatureMetadataContainer,
-    batch_size: int = 64,
-    with_mask: bool = _WITH_MASK_DEFAULT,
-    nested: bool = NESTED_FORMAT_DEFAULT,
-    drop_remainder: bool = False,
-    verbose: bool = False,
-) -> Generator[TensorAndMaskType, None, None]:
+    output_dataframes,
+    metadata_container,
+    batch_size = 64,
+    with_mask = _WITH_MASK_DEFAULT,
+    nested = NESTED_FORMAT_DEFAULT,
+    drop_remainder = False,
+    verbose = False,
+):
   """Converts an iterator of DataFrame into the correct format and batch sizes.
 
   Args:
@@ -334,16 +334,16 @@ def _get_output_from_df_iterator(
 
 
 def bigquery_table_batch_generator(
-    metadata_container: feature_metadata.BigQueryTableMetadata,
-    bq_client: bigquery.Client,
-    bqstorage_client: Optional[bigquery_storage.BigQueryReadClient] = None,
-    batch_size: int = 64,
-    with_mask: bool = _WITH_MASK_DEFAULT,
-    nested: bool = NESTED_FORMAT_DEFAULT,
-    drop_remainder: bool = False,
-    page_size: Optional[int] = None,
-    verbose: bool = False,
-) -> Generator[TensorAndMaskType, None, None]:
+    metadata_container,
+    bq_client,
+    bqstorage_client = None,
+    batch_size = 64,
+    with_mask = _WITH_MASK_DEFAULT,
+    nested = NESTED_FORMAT_DEFAULT,
+    drop_remainder = False,
+    page_size = None,
+    verbose = False,
+):
   """Generates DataFrames iteratively from a Bigquery query.
 
   Args:
@@ -398,17 +398,17 @@ def bigquery_table_batch_generator(
 
 
 def bigquery_query_batch_generator(
-    query: str,
-    metadata_container: feature_metadata.FeatureMetadataContainer,
-    bq_client: bigquery.Client,
-    bqstorage_client: Optional[bigquery_storage.BigQueryReadClient] = None,
-    batch_size: int = 64,
-    with_mask: bool = _WITH_MASK_DEFAULT,
-    nested: bool = NESTED_FORMAT_DEFAULT,
-    drop_remainder: bool = False,
-    page_size: Optional[int] = None,
-    verbose: bool = False,
-) -> Generator[TensorAndMaskType, None, None]:
+    query,
+    metadata_container,
+    bq_client,
+    bqstorage_client = None,
+    batch_size = 64,
+    with_mask = _WITH_MASK_DEFAULT,
+    nested = NESTED_FORMAT_DEFAULT,
+    drop_remainder = False,
+    page_size = None,
+    verbose = False,
+):
   """Generates DataFrames iteratively from a Bigquery query.
 
   Args:
@@ -468,10 +468,10 @@ def bigquery_query_batch_generator(
 
 
 def tensor_output_signature_from_metadata(
-    metadata_container: feature_metadata.FeatureMetadataContainer,
-    with_mask: bool = _WITH_MASK_DEFAULT,
-    nested: bool = NESTED_FORMAT_DEFAULT,
-) -> TensorAndMaskSpecType:
+    metadata_container,
+    with_mask = _WITH_MASK_DEFAULT,
+    nested = NESTED_FORMAT_DEFAULT,
+):
   """Converts the input metadata into a TensorSpec for Dataset creation.
 
   Args:
@@ -514,10 +514,10 @@ def tensor_output_signature_from_metadata(
 
 
 def _generate_query_from_metadata(
-    table_metadata: feature_metadata.BigQueryTableMetadata,
-    limit: Optional[int] = None,
-    where_clauses: Sequence[str] = tuple(),
-) -> str:
+    table_metadata,
+    limit = None,
+    where_clauses = tuple(),
+):
   """Generates a query from column names, where clauses and a limit."""
   select_fields_string = '`,`'.join(col.name for col in table_metadata)
   limit_str = f' LIMIT {limit}' if limit else ''
@@ -529,8 +529,8 @@ def _generate_query_from_metadata(
 
 
 def update_tf_data_types_from_bq_data_types(
-    metadata_container: feature_metadata.FeatureMetadataContainer,
-) -> None:
+    metadata_container,
+):
   """Updates each feature's tf_data_type based on the input_data_type.
 
   Args:
@@ -544,18 +544,18 @@ def update_tf_data_types_from_bq_data_types(
 
 
 def get_bigquery_dataset(
-    table_metadata: feature_metadata.BigQueryTableMetadata,
-    bq_client: bigquery.Client,
-    bqstorage_client: Optional[bigquery_storage.BigQueryReadClient] = None,
-    batch_size: int = 64,
-    with_mask: bool = _WITH_MASK_DEFAULT,
-    nested: bool = NESTED_FORMAT_DEFAULT,
-    limit: Optional[int] = None,
-    cache_location: Optional[str] = NO_CACHE_LOCATION_NAME,
-    where_clauses: Sequence[str] = tuple(),
-    drop_remainder: bool = False,
-    page_size: Optional[int] = None,
-) -> tf.data.Dataset:
+    table_metadata,
+    bq_client,
+    bqstorage_client = None,
+    batch_size = 64,
+    with_mask = _WITH_MASK_DEFAULT,
+    nested = NESTED_FORMAT_DEFAULT,
+    limit = None,
+    cache_location = NO_CACHE_LOCATION_NAME,
+    where_clauses = tuple(),
+    drop_remainder = False,
+    page_size = None,
+):
   """Creates a Big Query dataset for the specified Table.
 
   Args:
@@ -626,10 +626,10 @@ def get_bigquery_dataset(
 
 
 def keras_input_from_metadata(
-    metadata_container: feature_metadata.FeatureMetadataContainer,
-    with_mask: bool = _WITH_MASK_DEFAULT,
-    nested: bool = NESTED_FORMAT_DEFAULT,
-) -> Mapping[str, Union[Mapping[str, KerasInputType], KerasInputType]]:
+    metadata_container,
+    with_mask = _WITH_MASK_DEFAULT,
+    nested = NESTED_FORMAT_DEFAULT,
+):
   """Creates Keras Input objects for input metadata.
 
   Args:
@@ -669,20 +669,16 @@ def keras_input_from_metadata(
 
 
 def get_dataset_and_metadata_for_table(
-    table_path: Optional[str] = None,
-    table_parts: Optional[bq_utils.BQTablePathParts] = None,
-    bigquery_client: Optional[bigquery.Client] = None,
-    bigquery_storage_client: Optional[
-        bigquery_storage.BigQueryReadClient
-    ] = None,
-    metadata_options: Optional[
-        feature_metadata.MetadataRetrievalOptions
-    ] = None,
-    metadata_builder: Optional[feature_metadata.BigQueryMetadataBuilder] = None,
-    batch_size: int = 64,
-    with_mask: bool = _WITH_MASK_DEFAULT,
-    drop_remainder: bool = False,
-) -> Tuple[tf.data.Dataset, feature_metadata.BigQueryTableMetadata]:
+    table_path = None,
+    table_parts = None,
+    bigquery_client = None,
+    bigquery_storage_client = None,
+    metadata_options = None,
+    metadata_builder = None,
+    batch_size = 64,
+    with_mask = _WITH_MASK_DEFAULT,
+    drop_remainder = False,
+):
   """Gets the metadata and dataset for a BigQuery table.
 
   Args:

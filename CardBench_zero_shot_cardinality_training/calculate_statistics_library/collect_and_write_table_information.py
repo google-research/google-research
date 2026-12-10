@@ -79,14 +79,14 @@ def collect_and_write_table_information_bq(
       query3 = f"""
           SELECT
             (CASE ((
-                  SELECT COUNT(*)
+                  SELECT COUNT(*) 
                   FROM `{projectname}.{datasetname}.INFORMATION_SCHEMA.COLUMNS`
                   WHERE table_name = '{table_name}' AND is_partitioning_column = 'YES'))
              WHEN 1 THEN (( SELECT column_name FROM `{projectname}.{datasetname}.INFORMATION_SCHEMA.COLUMNS` WHERE table_name = '{table_name}' AND is_partitioning_column = 'YES'))
              ELSE NULL
              END) as part_col_name,
              (CASE ((
-                  SELECT COUNT(*)
+                  SELECT COUNT(*) 
                   FROM `{projectname}.{datasetname}.INFORMATION_SCHEMA.COLUMNS`
                   WHERE table_name = '{table_name}' AND is_partitioning_column = 'YES'))
              WHEN 1 THEN (( SELECT data_type FROM `{projectname}.{datasetname}.INFORMATION_SCHEMA.COLUMNS` WHERE table_name = '{table_name}' AND is_partitioning_column = 'YES'))

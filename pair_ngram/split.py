@@ -23,7 +23,7 @@ import time
 import numpy
 
 
-def main(args: argparse.Namespace) -> None:
+def main(args):
   # Creates indices for splits.
   with open(args.input, "r") as source:
     n_samples = sum(1 for _ in source)

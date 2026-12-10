@@ -29,19 +29,19 @@ class FeatureSelectionSparseMasks(tf.keras.layers.Layer):
 
   def __init__(
       self,
-      num_features: int,
-      num_selected_features: Optional[int] = None,
-      mask_temperature: float = 0.9,
-      mask_perturbation_amplitude: float = 0.0,
-      scale_before_sparsemax: bool = True,
-      num_feature_scaler: Any = None,
-      do_mixed_precision: bool = False,
-      gt_salient_feature_indices: Optional[np.ndarray] = None,
-      reduce_feature_dim: bool = False,
-      output_mask: bool = False,
-      use_softmax_mask: bool = False,
-      epsilon: float = 0.00001,
-      seed: Optional[int] = None,
+      num_features,
+      num_selected_features = None,
+      mask_temperature = 0.9,
+      mask_perturbation_amplitude = 0.0,
+      scale_before_sparsemax = True,
+      num_feature_scaler = None,
+      do_mixed_precision = False,
+      gt_salient_feature_indices = None,
+      reduce_feature_dim = False,
+      output_mask = False,
+      use_softmax_mask = False,
+      epsilon = 0.00001,
+      seed = None,
   ):
     """Initializes feature selection module.
 
@@ -99,7 +99,7 @@ class FeatureSelectionSparseMasks(tf.keras.layers.Layer):
     self.use_softmax_mask = use_softmax_mask
     self.epsilon = epsilon
 
-  def softmax_mask(self, inputs: tf.Tensor) -> Tuple[tf.Tensor, ...]:
+  def softmax_mask(self, inputs):
     """Use softmax to learn the sparse selection mask.
 
     This achieves up to 40% latency improvements with insignificant degradation
@@ -124,7 +124,7 @@ class FeatureSelectionSparseMasks(tf.keras.layers.Layer):
     else:
       return inputs * tf.expand_dims(transform_prob, 0)
 
-  def fast_infer(self, inputs: tf.Tensor) -> tf.Tensor:
+  def fast_infer(self, inputs):
     masked_inputs = tf.gather(inputs, self.trained_top_idx, axis=-1)
     # Only apply weights and bias to the selected features.
     masked_inputs = (
@@ -133,8 +133,8 @@ class FeatureSelectionSparseMasks(tf.keras.layers.Layer):
     return tf.math.reduce_sum(masked_inputs, axis=-2) + self.feature_bias
 
   def call(
-      self, inputs: tf.Tensor, training: bool = True
-  ) -> Union[tf.Tensor, Tuple[tf.Tensor, tf.Tensor]]:
+      self, inputs, training = True
+  ):
     """Feature selection module forward pass.
 
     This call uses the input to learn the feature mask, and zeros out
@@ -279,7 +279,7 @@ class FeatureSelectionSparseMasks(tf.keras.layers.Layer):
     )
     self.trained_top_idx = top_idx[0]
 
-  def print_mask(self, sparse_mask: tf.Tensor):
+  def print_mask(self, sparse_mask):
     """Logs the learned sparse mask."""
     print("Mask pattern:")
     tf.print(sparse_mask, summarize=self.num_features, output_stream=sys.stdout)
@@ -309,10 +309,10 @@ class FeatureSelectionSparseMasks(tf.keras.layers.Layer):
 
   def compute_sparsifier(
       self,
-      feature_mask: tf.Variable,
-      num_selected_features: int,
-      inputs_dtype: tf.dtypes.DType,
-  ) -> Tuple[tf.Tensor, tf.Tensor]:
+      feature_mask,
+      num_selected_features,
+      inputs_dtype,
+  ):
     """Compute scalar multiplier to obtain desired sparsity.
 
     level with sparsemax.
@@ -364,13 +364,13 @@ class NumFeatureScaler:
 
   def __init__(
       self,
-      x_train: tf.data.Dataset,
-      n_epochs: int,
-      batch_size: int,
-      n_total_features: int,
-      target_num_features: int,
-      n_feature_updates: int = 5,
-      effective_n_step_ratio: float = 0.5,
+      x_train,
+      n_epochs,
+      batch_size,
+      n_total_features,
+      target_num_features,
+      n_feature_updates = 5,
+      effective_n_step_ratio = 0.5,
   ):
     """Allows tempering of the number of features selected.
 
@@ -399,7 +399,7 @@ class NumFeatureScaler:
   def add_step(self):
     self.step_counter += 1
 
-  def get_num_features(self) -> int:
+  def get_num_features(self):
     cur_num_features = int(
         self.n_total_features
         - self.feature_decrement * self.step_counter // self.n_steps_per_change

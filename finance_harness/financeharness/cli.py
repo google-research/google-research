@@ -37,12 +37,12 @@ from financeharness.research import run_research, save_trajectory
 from financeharness.tools.research import default_skill_registry
 
 
-def _err(msg: str) -> None:
+def _err(msg):
   print(msg, file=sys.stderr, flush=True)
 
 
-def _make_progress(quiet: bool):
-  def on_event(kind: str, data: dict[str, Any]) -> None:
+def _make_progress(quiet):
+  def on_event(kind, data):
     if quiet:
       return
     if kind == "round_start":
@@ -57,7 +57,7 @@ def _make_progress(quiet: bool):
   return on_event
 
 
-async def _research(args: argparse.Namespace) -> int:
+async def _research(args):
   profile = get_profile(args.profile)
   reader = get_profile(args.reader) if args.reader else None
   label = args.mode or ("analytical (--equity)" if args.equity else "research")
@@ -80,7 +80,7 @@ async def _research(args: argparse.Namespace) -> int:
   return 0 if traj["termination"] == "answer" else 1
 
 
-def _serve(argv: list[str]) -> int:
+def _serve(argv):
   """`fh serve` — run the HTTP+SSE service.
 
   Use --reload in dev so code changes are picked up (plain uvicorn does NOT
@@ -110,7 +110,7 @@ def _serve(argv: list[str]) -> int:
   return 0
 
 
-def _list() -> int:
+def _list():
   print("Profiles (default marked *):")
   profiles = load_profiles()
   default = get_profile().name
@@ -124,7 +124,7 @@ def _list() -> int:
   return 0
 
 
-def main() -> None:
+def main():
   """CLI entrypoint.
 
   Headless one-shot research; ``serve`` for the backend alone.

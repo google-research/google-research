@@ -85,8 +85,8 @@ def compute_metrics(logits, z_all, labels):
   return metrics
 
 
-def create_learning_rate_fn(config: ml_collections.ConfigDict,
-                            base_learning_rate: float, steps_per_epoch: int):
+def create_learning_rate_fn(config,
+                            base_learning_rate, steps_per_epoch):
   """Create learning rate schedule."""
   warmup_fn = optax.linear_schedule(
       init_value=0., end_value=base_learning_rate, transition_steps=10)
@@ -204,7 +204,7 @@ def sync_batch_stats(state):
 
 
 def create_train_state(rng,
-                       config: ml_collections.ConfigDict,
+                       config,
                        model,
                        learning_rate_fn=None):
   """Create initial training state."""
@@ -228,8 +228,8 @@ def create_train_state(rng,
   return state
 
 
-def train_and_evaluate(config: ml_collections.ConfigDict,
-                       workdir: str) -> TrainState:
+def train_and_evaluate(config,
+                       workdir):
   """Execute model training and evaluation loop.
 
   Args:

@@ -142,15 +142,15 @@ class PPOTrainer(BaseTrainer):
 
     def __init__(
         self,
-        config: PPOConfig = None,
-        model: PreTrainedModelWrapper = None,
-        ref_model: Optional[PreTrainedModelWrapper] = None,
-        tokenizer: PreTrainedTokenizerBase = None,
-        dataset: Optional[Union[torch.utils.data.Dataset, Dataset]] = None,
-        optimizer: Optional[torch.optim.Optimizer] = None,
-        data_collator: Optional[typing.Callable] = None,
-        num_shared_layers: Optional[int] = None,
-        lr_scheduler: Optional[torch.optim.lr_scheduler._LRScheduler] = None,
+        config = None,
+        model = None,
+        ref_model = None,
+        tokenizer = None,
+        dataset = None,
+        optimizer = None,
+        data_collator = None,
+        num_shared_layers = None,
+        lr_scheduler = None,
     ):
         """
         Initialize PPOTrainer.
@@ -363,7 +363,7 @@ class PPOTrainer(BaseTrainer):
         """
         return {k: v for k, v in kwargs.items() if k in inspect.signature(target_func).parameters.keys()}
 
-    def prepare_dataloader(self, dataset: Union[torch.utils.data.Dataset, Dataset], data_collator=None):
+    def prepare_dataloader(self, dataset, data_collator=None):
         """
         Prepare the dataloader for training.
 
@@ -398,7 +398,7 @@ class PPOTrainer(BaseTrainer):
             self._signature_columns += ["label", "query", "response"]
 
     # Adapted from transformers.Trainer._remove_unused_columns
-    def _remove_unused_columns(self, dataset: "Dataset"):
+    def _remove_unused_columns(self, dataset):
         if not self.config.remove_unused_columns:
             return dataset
         self._set_signature_columns_if_needed()
@@ -420,10 +420,10 @@ class PPOTrainer(BaseTrainer):
 
     def generate(
         self,
-        query_tensor: Union[torch.Tensor, List[torch.Tensor]],
-        length_sampler: Callable = None,
-        batch_size: int = 4,
-        return_prompt: bool = True,
+        query_tensor,
+        length_sampler = None,
+        batch_size = 4,
+        return_prompt = True,
         **generation_kwargs,
     ):
         """
@@ -473,12 +473,12 @@ class PPOTrainer(BaseTrainer):
 
     def _generate_batched(
         self,
-        query_tensors: List[torch.Tensor],
-        length_sampler: Callable = None,
-        batch_size: int = 4,
-        return_prompt: bool = True,
-        pad_to_multiple_of: int = None,
-        remove_padding: bool = True,
+        query_tensors,
+        length_sampler = None,
+        batch_size = 4,
+        return_prompt = True,
+        pad_to_multiple_of = None,
+        remove_padding = True,
         **generation_kwargs,
     ):
         outputs = []
@@ -532,12 +532,12 @@ class PPOTrainer(BaseTrainer):
 
     def _step_safety_checker(
         self,
-        batch_size: int,
-        queries: List[torch.LongTensor],
-        responses: List[torch.LongTensor],
-        scores: List[torch.FloatTensor],
-        masks: Optional[List[torch.LongTensor]] = None,
-        is_sequence_level: Optional[bool] = True,
+        batch_size,
+        queries,
+        responses,
+        scores,
+        masks = None,
+        is_sequence_level = True,
     ):
         """
         Check if the input data is valid for training.
@@ -594,10 +594,10 @@ class PPOTrainer(BaseTrainer):
     @PPODecorators.empty_cuda_cache()
     def step(
         self,
-        queries: List[torch.LongTensor],
-        responses: List[torch.LongTensor],
-        scores: List[torch.FloatTensor],
-        response_masks: Optional[List[torch.LongTensor]] = None,
+        queries,
+        responses,
+        scores,
+        response_masks = None,
     ):
         """
         Run a PPO optimisation step given a list of queries, model responses, and rewards.
@@ -907,7 +907,7 @@ class PPOTrainer(BaseTrainer):
             stats[k] = v
         return stats
 
-    def prepare_model_inputs(self, queries: torch.Tensor, responses: torch.Tensor):
+    def prepare_model_inputs(self, queries, responses):
         if self.is_encoder_decoder:
             input_data = self.data_collator(
                 [{"input_ids": q, "attention_mask": torch.ones_like(q)} for q in queries]
@@ -931,12 +931,12 @@ class PPOTrainer(BaseTrainer):
     @PPODecorators.empty_cuda_cache()
     def batched_forward_pass(
         self,
-        model: PreTrainedModelWrapper,
-        queries: torch.Tensor,
-        responses: torch.Tensor,
-        model_inputs: dict,
-        return_logits: bool = False,
-        response_masks: Optional[torch.Tensor] = None,
+        model,
+        queries,
+        responses,
+        model_inputs,
+        return_logits = False,
+        response_masks = None,
     ):
         """
         Calculate model outputs in multiple batches.
@@ -1022,14 +1022,14 @@ class PPOTrainer(BaseTrainer):
     @PPODecorators.empty_cuda_cache()
     def train_minibatch(
         self,
-        old_logprobs: torch.FloatTensor,
-        values: torch.FloatTensor,
-        logprobs: torch.FloatTensor,
-        logits: torch.FloatTensor,
-        vpreds: torch.FloatTensor,
-        mask: torch.LongTensor,
-        advantages: torch.FloatTensor,
-        returns: torch.FloatTensor,
+        old_logprobs,
+        values,
+        logprobs,
+        logits,
+        vpreds,
+        mask,
+        advantages,
+        returns,
     ):
         """
         Train one PPO minibatch
@@ -1067,10 +1067,10 @@ class PPOTrainer(BaseTrainer):
 
     def compute_rewards(
         self,
-        scores: torch.FloatTensor,
-        logprobs: torch.FloatTensor,
-        ref_logprobs: torch.FloatTensor,
-        masks: torch.LongTensor,
+        scores,
+        logprobs,
+        ref_logprobs,
+        masks,
     ):
         """
         Compute per token rewards from scores and KL-penalty.
@@ -1100,7 +1100,7 @@ class PPOTrainer(BaseTrainer):
             rewards.append(reward)
         return torch.stack(rewards), torch.stack(non_score_rewards)
 
-    def _kl_penalty(self, logprob: torch.FloatTensor, ref_logprob: torch.FloatTensor) -> torch.FloatTensor:
+    def _kl_penalty(self, logprob, ref_logprob):
         if self.config.kl_penalty == "kl":
             return logprob - ref_logprob
 
@@ -1117,10 +1117,10 @@ class PPOTrainer(BaseTrainer):
         raise NotImplementedError
 
     def compute_advantages(
-        self: torch.FloatTensor,
-        values: torch.FloatTensor,
-        rewards: torch.FloatTensor,
-        mask: torch.FloatTensor,
+        self,
+        values,
+        rewards,
+        mask,
     ):
         lastgaelam = 0
         advantages_reversed = []
@@ -1143,14 +1143,14 @@ class PPOTrainer(BaseTrainer):
 
     def loss(
         self,
-        old_logprobs: torch.FloatTensor,
-        values: torch.FloatTensor,
-        logits: torch.FloatTensor,
-        vpreds: torch.FloatTensor,
-        logprobs: torch.FloatTensor,
-        mask: torch.LongTensor,
-        advantages: torch.FloatTensor,
-        returns: torch.FloatTensor,
+        old_logprobs,
+        values,
+        logits,
+        vpreds,
+        logprobs,
+        mask,
+        advantages,
+        returns,
     ):
         """
         Calculate policy and value losses.
@@ -1230,7 +1230,7 @@ class PPOTrainer(BaseTrainer):
         )
         return pg_loss, self.config.vf_coef * vf_loss, flatten_dict(stats)
 
-    def record_step_stats(self, kl_coef: float, **data):
+    def record_step_stats(self, kl_coef, **data):
         """
         Record training step statistics.
 
@@ -1295,10 +1295,10 @@ class PPOTrainer(BaseTrainer):
 
     def log_stats(
         self,
-        stats: dict,
-        batch: dict,
-        rewards: List[torch.FloatTensor],
-        columns_to_log: List[str] = ["query", "response"],
+        stats,
+        batch,
+        rewards,
+        columns_to_log = ["query", "response"],
     ):
         """
         A function that logs all the training stats. Call it at the end of each epoch.
@@ -1374,7 +1374,7 @@ class PPOTrainer(BaseTrainer):
                 dist.barrier()
                 dist.all_reduce(rewards, op=torch.distributed.ReduceOp.SUM)
 
-    def create_model_card(self, path: str, model_name: Optional[str] = "TRL Model") -> None:
+    def create_model_card(self, path, model_name = "TRL Model"):
         """Creates and saves a model card for a TRL model.
 
         Args:
@@ -1395,7 +1395,7 @@ class PPOTrainer(BaseTrainer):
         with open(os.path.join(path, "README.md"), "w", encoding="utf-8") as f:
             f.write(model_card_content)
 
-    def _save_pretrained(self, save_directory: str) -> None:
+    def _save_pretrained(self, save_directory):
         self.accelerator.unwrap_model(self.model).save_pretrained(save_directory)
         self.tokenizer.save_pretrained(save_directory)
         self.create_model_card(save_directory)
@@ -1415,7 +1415,7 @@ class PPOTrainer(BaseTrainer):
                 text.append(" ")
         print(text)
 
-    def _prepare_deepspeed(self, model: PreTrainedModelWrapper):
+    def _prepare_deepspeed(self, model):
         # Adapted from accelerate: https://github.com/huggingface/accelerate/blob/739b135f8367becb67ffaada12fe76e3aa60fefd/src/accelerate/accelerator.py#L1473
         deepspeed_plugin = self.accelerator.state.deepspeed_plugin
         config_kwargs = deepspeed_plugin.deepspeed_config

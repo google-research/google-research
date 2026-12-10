@@ -32,9 +32,9 @@ check_redundant = zebra_utils.check_redundant
 
 
 def find_entity_in_answer_table(
-    answer_table: List[List[int | None]],
-    attr: int,
-    attr_value: int) -> int:
+    answer_table,
+    attr,
+    attr_value):
   n = len(answer_table[0])
   index = 0
   for i in range(n):
@@ -43,7 +43,7 @@ def find_entity_in_answer_table(
   return index
 
 
-def fraction_answer_table_solved(answer_table: List[List[int | None]]) -> float:
+def fraction_answer_table_solved(answer_table):
   m = len(answer_table)
   n = len(answer_table[0])
   none_count = 0
@@ -54,7 +54,7 @@ def fraction_answer_table_solved(answer_table: List[List[int | None]]) -> float:
   return 1 - none_count / ((m-1) * n)
 
 
-def find_clues_used(solution: List[List[ZebraSolverStep]]) -> List[int]:
+def find_clues_used(solution):
   used_clue_numbers = set()
   for step_block in solution:
     for step in step_block:
@@ -84,8 +84,8 @@ class RandomZebraPuzzleGenerator:
   m1: int = 0
   m2: int = 0
 
-  def __init__(self, n: int, m1: int, m2: int = 1,
-               clue_type_weights: Optional[Dict[str, int]] = None):
+  def __init__(self, n, m1, m2 = 1,
+               clue_type_weights = None):
     self.n = n
     self.m1 = m1
     self.m2 = m2
@@ -94,9 +94,9 @@ class RandomZebraPuzzleGenerator:
 
   def check_duplicate(
       self,
-      clue_type: str,
-      lhs_list: List[Tuple[str, int, int]],
-      rhs_list: List[Tuple[str, int, int]]) -> bool:
+      clue_type,
+      lhs_list,
+      rhs_list):
     """Check if a clue is a semantic duplicate of another clue in the clue_dict.
 
     Args:
@@ -138,14 +138,14 @@ class RandomZebraPuzzleGenerator:
               return True
     return False
 
-  def add_to_clue_dict(self, clue: Clue):
+  def add_to_clue_dict(self, clue):
     clue_type = clue.clue_type
     if clue_type in self.sampled_clue_dict:
       self.sampled_clue_dict[clue_type].append(clue)
     else:
       self.sampled_clue_dict[clue_type] = [clue]
 
-  def add_to_attr_dict(self, clue: Clue):
+  def add_to_attr_dict(self, clue):
     clue_type = clue.clue_type
     match clue_type:
       case 'inbetween':
@@ -160,7 +160,7 @@ class RandomZebraPuzzleGenerator:
 
   def sample_attr(
       self,
-      incomplete_answer: Optional[List[List[int | None]]] = None) -> int:
+      incomplete_answer = None):
     """Sample an attribute biasing towards less filled attributes.
 
     Args:
@@ -193,8 +193,8 @@ class RandomZebraPuzzleGenerator:
 
   def sample_entity(
       self,
-      complete_answer: List[List[int]],
-      incomplete_answer: List[List[int | None]]) -> Tuple[int, int, int]:
+      complete_answer,
+      incomplete_answer):
     """Sample an entity biasing towards unsolved parts of the answer table.
 
     Args:
@@ -227,13 +227,7 @@ class RandomZebraPuzzleGenerator:
     value = complete_answer[attr][index]
     return attr, index, value
 
-  def generate_symbolic_zebra_puzzle(self, verbose: bool = False) -> Tuple[
-      SymbolicZebraPuzzle,
-      SymbolicZebraGroundTruth,
-      bool,
-      List[List[ZebraSolverStep | None]],
-      List[Tuple[Tuple[str, int, int], int]],
-  ]:
+  def generate_symbolic_zebra_puzzle(self, verbose = False):
     """Generate a symbolic zebra puzzle.
 
     Arguments:

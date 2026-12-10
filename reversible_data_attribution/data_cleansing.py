@@ -1590,7 +1590,7 @@ def evaluate_data_cleansing(
 
   results = {}
   retrain_cache: dict[
-      tuple[tuple[int, Ellipsis], int, bool], dict[str, tuple[float, float]]
+      tuple[tuple[int, ...], int, bool], dict[str, tuple[float, float]]
   ] = {}
 
   retrain_kwargs = dict(

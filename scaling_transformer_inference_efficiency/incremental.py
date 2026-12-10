@@ -151,7 +151,7 @@ class StreamClient:
   stream_callback: Callable = lambda x: print(x, end='')
   stream_done_callback: Callable = lambda: None
 
-  def find_new_chars(self, vocab: Vocabulary, next_token: np.ndarray):
+  def find_new_chars(self, vocab, next_token):
     """We decode pairs because the tokenizer strips whitespace."""
     prefix = self.prev_token_decoded
     whole = (
@@ -163,7 +163,7 @@ class StreamClient:
     return new_text
 
   def stream_result(
-      self, logits: jax.Array, vocab: Vocabulary, x: int, y: int, z: int
+      self, logits, vocab, x, y, z
   ):
     """Steam result back to std. For the moment only stream first element."""
 
@@ -184,7 +184,7 @@ class StreamClient:
     self.stream_done_callback()
 
 
-def _bos_logits(vocab_size: int, bos_id: int = 0) -> jnp.ndarray:
+def _bos_logits(vocab_size, bos_id = 0):
   """Logits that put assign probability 1.0 to on _BOS_ID."""
   logits = jnp.full((vocab_size,), -1e10)
   return logits.at[bos_id].set(0.0)
@@ -195,14 +195,14 @@ class InferenceModel:
 
   def __init__(
       self,
-      hparams: checkpoint.HParams,
-      eos_id: int,
-      infer_fn: InferFn,
-      sample_fn: SampleFn,
-      mesh: Mesh,
-      rules: Sequence[Tuple[str, Any]],
-      vocab: Optional[Vocabulary] = None,
-      bos_id: Optional[int] = None,  # Allow to overwrite the default value.
+      hparams,
+      eos_id,
+      infer_fn,
+      sample_fn,
+      mesh,
+      rules,
+      vocab = None,
+      bos_id = None,  # Allow to overwrite the default value.
   ):
     self._hparams = hparams
     self._eos_id = eos_id
@@ -232,7 +232,7 @@ class InferenceModel:
     # _score_p: maps num_prefixes -> jitted _generate_impl function
     self._generate_p = {}
 
-  def rotate_weights(self, params: Weights, latency: bool = True) -> Weights:
+  def rotate_weights(self, params, latency = True):
     """Rotate the weights for the collectives.
 
     Assumed to occur in a per device form. Assumes 2D partitioning.
@@ -293,13 +293,13 @@ class InferenceModel:
   @staticmethod
   def _prefill_impl(
       model,
-      params: Weights,
-      cache: Sequence[ChunkResult],
-      chunk: Chunk,
-      prev_logits: Optional[jnp.ndarray],
-      pre_embedded_inputs: Optional[jax.Array] = None,
-      return_full_chunk: bool = False,
-  ) -> Union[ChunkResult, FullChunkResult]:
+      params,
+      cache,
+      chunk,
+      prev_logits,
+      pre_embedded_inputs = None,
+      return_full_chunk = False,
+  ):
     """Wrap both prefill and results formatting in a single xmap call."""
     if pre_embedded_inputs is not None:
       full_chunk_result = model._infer(
@@ -314,7 +314,7 @@ class InferenceModel:
           prev_logits, chunk, bos_id=model.bos_id
       )
 
-  def instantiate_prefill_fn(self, return_full_chunk: bool = False):
+  def instantiate_prefill_fn(self, return_full_chunk = False):
     return partial(
         self._prefill_impl,
         self,
@@ -323,12 +323,12 @@ class InferenceModel:
 
   def prefill(
       self,
-      params: Weights,
-      prefill_impl: Callable,
-      prefix: Sequence[ChunkResult],
-      chunk: Chunk,
-      pre_embedded_inputs: Optional[jax.Array] = None,
-  ) -> Union[ChunkResult, FullChunkResult]:
+      params,
+      prefill_impl,
+      prefix,
+      chunk,
+      pre_embedded_inputs = None,
+  ):
     """Non-generative inference for a batch.
 
     Args:
@@ -355,13 +355,13 @@ class InferenceModel:
 
   @staticmethod
   def create_output_buffer(
-      hparams: checkpoint.HParams,
-      sample_ids: jnp.ndarray,
-      prefix: List[attention.KVCache],
-      length: int,
-      prev_chunk_next_token_logits: Optional[jnp.ndarray] = None,
-      circular: bool = False,
-      bos_id: int = 0,
+      hparams,
+      sample_ids,
+      prefix,
+      length,
+      prev_chunk_next_token_logits = None,
+      circular = False,
+      bos_id = 0,
   ):
     """Create everything we need to deterministically write output samples."""
     # Seeding of the RNG itself is deterministic.
@@ -386,13 +386,13 @@ class InferenceModel:
   @staticmethod
   def sample_infer_write(
       model,
-      params: Weights,
-      prefix: List[attention.KVCache],
-      sample_params: SamplingHyperParams,
-      token_indexes_start: jnp.ndarray,
-      sample_rngs: jnp.ndarray,
-      write_index: int,
-      state: Tuple[Chunk, ChunkResult],
+      params,
+      prefix,
+      sample_params,
+      token_indexes_start,
+      sample_rngs,
+      write_index,
+      state,
   ):
     """Samples prev inference, infers, writes to cache.
 
@@ -461,15 +461,15 @@ class InferenceModel:
   @partial(jax.jit, static_argnums=(0, 6, 7, 8))
   def _generate_impl(
       self,
-      params: Weights,
-      prefix: List[attention.KVCache],
-      prev_chunk_next_token_logits: jnp.ndarray,
-      sample_ids: jnp.ndarray,
-      sample_params: SamplingHyperParams,
-      steps: int,
-      stream: Optional[StreamClient] = None,
+      params,
+      prefix,
+      prev_chunk_next_token_logits,
+      sample_ids,
+      sample_params,
+      steps,
+      stream = None,
       return_all_logits=False,
-  ) -> Union[Tuple[Chunk, ChunkResult], Tuple[Chunk, ChunkResult, jax.Array]]:
+  ):
     """Generates a chunk of text, given some prefixes. Jitted function."""
     del return_all_logits  # TODO(sholto): For all logit scoring
     (batch,) = sample_ids.shape
@@ -513,10 +513,10 @@ class InferenceModel:
 
   def instantiate_generating_fn(
       self,
-      steps: int,
-      stream: Optional[StreamClient] = None,
+      steps,
+      stream = None,
       return_all_logits=False,
-  ) -> Callable:  # pylint: disable = g-bare-generic
+  ):  # pylint: disable = g-bare-generic
     """Create partial fn to ensure caching."""
 
     return partial(
@@ -528,12 +528,12 @@ class InferenceModel:
 
   def generate(
       self,
-      params: Weights,
-      generate_fn: Callable,  # pylint: disable = g-bare-generic
-      prefix: Sequence[ChunkResult],
-      sample_ids: jnp.ndarray,
-      sample_params: SamplingHyperParams,
-  ) -> Tuple[Chunk, ChunkResult]:
+      params,
+      generate_fn,  # pylint: disable = g-bare-generic
+      prefix,
+      sample_ids,
+      sample_params,
+  ):
     """Generative inference for a batch.
 
     Note about random number seeding:

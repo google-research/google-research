@@ -54,7 +54,7 @@ class ArithmeticRepeatsConfig:
   max_repeat_block_size: int = 9
   repeat_probability: float = 0.1
   permit_nested_repeats: bool = False
-  ops: Tuple[Text, Ellipsis] = DEFAULT_OPS
+  ops: Tuple[Text, ...] = DEFAULT_OPS
   encoder_name: Text = "simple"
   mod: Optional[int] = 10
   output_mod: Optional[int] = None

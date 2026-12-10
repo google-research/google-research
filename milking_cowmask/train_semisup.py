@@ -197,8 +197,8 @@ def compute_eval_metrics(logits, labels, eval_top_5):
   }
 
   if eval_top_5:
-    top5_pred = jnp.argsort(logits, axis=-1)[..., -5:]
-    top5_hits = (top5_pred == labels[..., None]).any(axis=-1)
+    top5_pred = jnp.argsort(logits, axis=-1)[Ellipsis, -5:]
+    top5_hits = (top5_pred == labels[Ellipsis, None]).any(axis=-1)
     top5_errs = (~top5_hits).astype(jnp.float32) * mask
     metrics['top5_error_count'] = top5_errs.sum(-1)
 
@@ -412,7 +412,7 @@ def train_step(optimizer_stu, state_stu, model_tea, state_tea,
         x0_mix_tea = batch['unsup_image0']
 
       x0_mix = batch['unsup_image0']
-      x1_mix = jnp.concatenate([x0_mix[1:, ...], x0_mix[:1, ...]], axis=0)
+      x1_mix = jnp.concatenate([x0_mix[1:, Ellipsis], x0_mix[:1, Ellipsis]], axis=0)
       x_mix, mix_blend_facs = mix_reg.mix_images(x0_mix, x1_mix, mix_rng)
 
       if unsup_reg is not None:
@@ -437,11 +437,11 @@ def train_step(optimizer_stu, state_stu, model_tea, state_tea,
       prob0_mix_tea_conf = jax.nn.softmax(logits0_mix_tea)
 
       logits1_mix_tea = jnp.concatenate(
-          [logits0_mix_tea[1:, ...], logits0_mix_tea[:1, ...]], axis=0)
+          [logits0_mix_tea[1:, Ellipsis], logits0_mix_tea[:1, Ellipsis]], axis=0)
       prob1_mix_tea = jnp.concatenate(
-          [prob0_mix_tea[1:, ...], prob0_mix_tea[:1, ...]], axis=0)
+          [prob0_mix_tea[1:, Ellipsis], prob0_mix_tea[:1, Ellipsis]], axis=0)
       prob1_mix_tea_conf = jnp.concatenate(
-          [prob0_mix_tea_conf[1:, ...], prob0_mix_tea_conf[:1, ...]], axis=0)
+          [prob0_mix_tea_conf[1:, Ellipsis], prob0_mix_tea_conf[:1, Ellipsis]], axis=0)
 
       # Apply mix
       if mix_logits:

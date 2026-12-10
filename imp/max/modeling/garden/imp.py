@@ -104,7 +104,7 @@ class BaseIntegratedMultimodalModel(mnn.Model):
   text_targets: typing.ClassificationHead
   # Initialization Override
   init_override: str | None
-  freeze_embeddings: tuple[str, Ellipsis]
+  freeze_embeddings: tuple[str, ...]
   temperature_init: float
   # Misc
   precision: typing.Precision
@@ -2284,7 +2284,7 @@ class SparseMoeIMP(IMP):
   comm_dtype: jax.typing.DTypeLike
   split_params: bool
   optimize_parallel_comms: bool
-  router_kwargs: tuple[tuple[str, Any], Ellipsis]
+  router_kwargs: tuple[tuple[str, Any], ...]
   max_group_size: int
   capacity_factor: float
   min_expert_capacity: int
@@ -2376,7 +2376,7 @@ class SoftMoeIMP(IMP):
   comm_dtype: jax.typing.DTypeLike
   split_params: bool
   optimize_parallel_comms: bool
-  router_kwargs: tuple[tuple[str, Any], Ellipsis]
+  router_kwargs: tuple[tuple[str, Any], ...]
   expert_capacity: int
   router_kernel_shardings: typing.ShardingAxes
   routed_ffn_intermediate_shardings: typing.ShardingAxes

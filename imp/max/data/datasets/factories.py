@@ -55,7 +55,7 @@ RAWFORMATS = {
 class MultimodalDataset(dmvr_base.BaseVideoDatasetFactory):
   """Interface for adding modalities with common processing design."""
 
-  _modalities: tuple[str, Ellipsis] = ()
+  _modalities: tuple[str, ...] = ()
   tokenizer: tokenizers.TextTokenizer | None = None
 
   def _all_builders(self):

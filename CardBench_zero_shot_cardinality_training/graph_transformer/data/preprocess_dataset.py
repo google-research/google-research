@@ -251,10 +251,10 @@ def bidirectional_spatial_encoding(dist):
   else:
     d_ij = MAX_NUM_NODES
     d_ji = MAX_NUM_NODES
-
+    
   Args:
     dist: shortest distance from node i to node j
-
+  
   Returns:
     bidirectional spatial encoding
   """

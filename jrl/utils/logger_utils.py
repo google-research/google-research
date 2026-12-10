@@ -44,9 +44,9 @@ class StepFilter(loggers.Logger):
 
 
   def __init__(self,
-               to: loggers.Logger,
-               steps_label: str = 'steps',
-               delta: int = 1000):
+               to,
+               steps_label = 'steps',
+               delta = 1000):
     """Initializes the logger.
 
     Args:
@@ -60,7 +60,7 @@ class StepFilter(loggers.Logger):
     self._delta = delta
     self._last_logged_step = None
 
-  def write(self, values: loggers.LoggingData):
+  def write(self, values):
     current_step = values.get(self._steps_label, 0)
     if (self._last_logged_step is None or
         current_step >= self._last_logged_step + self._delta):
@@ -72,16 +72,16 @@ class StepFilter(loggers.Logger):
 
 
 def create_default_logger(
-    label: str,
-    tf_summary_logdir: str,
-    save_data: bool = True,
-    step_filter_delta: int = 1,
-    time_delta: float = 1.0,
-    asynchronous: bool = False,
-    print_fn: Optional[Callable[[str], None]] = None,
-    serialize_fn: Optional[Callable[[Mapping[str, Any]], str]] = base.to_numpy,
-    steps_key: str = 'steps',
-    extra_primary_keys: Optional[PrimaryKeyList] = None,) -> base.Logger:
+    label,
+    tf_summary_logdir,
+    save_data = True,
+    step_filter_delta = 1,
+    time_delta = 1.0,
+    asynchronous = False,
+    print_fn = None,
+    serialize_fn = base.to_numpy,
+    steps_key = 'steps',
+    extra_primary_keys = None,):
   """Creates a logger that has TerminalLogger and TF Summary."""
   loggers = []
 

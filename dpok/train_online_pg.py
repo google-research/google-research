@@ -461,7 +461,7 @@ def parse_args():
       "--buffer_size", type=int, default=1000, help="size of replay buffer"
   )
   parser.add_argument(
-      "--v_batch_size", type=int, default=256, 
+      "--v_batch_size", type=int, default=256,
       help="batch size for value function update per gpu, no gradient accumulation"  # pylint: disable=line-too-long
   )
   parser.add_argument(

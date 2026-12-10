@@ -40,7 +40,7 @@ useless_args = [
 ]
 
 
-def create_if_not_exists(path: str) -> None:
+def create_if_not_exists(path):
   """Creates the specified folder if it does not exist.
 
   Args:
@@ -51,8 +51,8 @@ def create_if_not_exists(path: str) -> None:
 
 
 def create_stash(
-    model: nn.Module, args: Any, dataset: ContinualDataset
-) -> Dict[Any, str]:
+    model, args, dataset
+):
   """Creates the dictionary where to save the model status.
 
   Args:
@@ -79,12 +79,12 @@ def create_stash(
 
 
 def progress_bar(
-    i: int,
-    max_iter: int,
-    epoch: typing.Union[int, str],
-    task_number: int,
-    loss: float,
-) -> None:
+    i,
+    max_iter,
+    epoch,
+    task_number,
+    loss,
+):
   """Prints out the progress bar on the stderr file.
 
   Args:
@@ -143,8 +143,8 @@ def forgetting(results):
 
 
 def print_mean_accuracy(
-    mean_acc: np.ndarray, task_number: int, setting: str
-) -> None:
+    mean_acc, task_number, setting
+):
   """Prints the mean accuracy on stderr.
 
   Args:
@@ -175,8 +175,8 @@ class CsvLogger:
   """CSV Logger."""
 
   def __init__(
-      self, setting_str: str, dataset_str: str, model_str: str
-  ) -> None:
+      self, setting_str, dataset_str, model_str
+  ):
     self.accs = []
     if setting_str == 'class-il':
       self.accs_mask_classes = []
@@ -206,7 +206,7 @@ class CsvLogger:
     self.forgetting = forgetting(results)
     self.forgetting_mask_classes = forgetting(results_mask_classes)
 
-  def log(self, mean_acc: np.ndarray) -> None:
+  def log(self, mean_acc):
     """Logs a mean accuracy value.
 
     Args:
@@ -222,7 +222,7 @@ class CsvLogger:
       self.accs.append(mean_acc_class_il)
       self.accs_mask_classes.append(mean_acc_task_il)
 
-  def write(self, flags: Any) -> None:
+  def write(self, flags):
     """writes out the logged value along with its arguments.
 
     Args:

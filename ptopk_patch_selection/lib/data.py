@@ -30,15 +30,15 @@ import tensorflow_datasets as tfds
 
 
 def get_dataset(
-    dataset: str,
-    global_batch_size: int,
-    rng: np.ndarray,
-    train_preprocessing_fn: Optional[Callable[[Any], Any]] = None,
-    eval_preprocessing_fn: Optional[Callable[[Any], Any]] = None,
-    num_epochs: Optional[int] = None,
-    filter_fn: Optional[Callable[[Any], Any]] = None,
+    dataset,
+    global_batch_size,
+    rng,
+    train_preprocessing_fn = None,
+    eval_preprocessing_fn = None,
+    num_epochs = None,
+    filter_fn = None,
     **kwargs,
-) -> Tuple[tf.data.Dataset, tf.data.Dataset, int]:
+):
   """Creates training and eval datasets.
 
   The train dataset will be shuffled, while the eval dataset won't be.
@@ -169,8 +169,8 @@ def get_dataset(
 
 
 def _get_birds200_dataset(
-    mode: str,
-    rng: np.ndarray) -> Tuple[tf.data.Dataset, tf.data.Dataset, int]:
+    mode,
+    rng):
   """Load the caltech_birds2011 dataset."""
   assert jax.process_count() == 1, (
       "caltech_birds2011 dataset does not support multihost training. "
@@ -210,8 +210,8 @@ def _get_birds200_dataset(
 
 
 def _get_tfds_dataset(
-    dataset: str,
-    rng: np.ndarray) -> Tuple[tf.data.Dataset, tf.data.Dataset, int]:
+    dataset,
+    rng):
   """Loads a TFDS dataset."""
 
   dataset_builder = tfds.builder(dataset)
@@ -244,13 +244,13 @@ def _get_tfds_dataset(
 
 
 def _prepare_dataset(
-    dataset: tf.data.Dataset,
-    global_batch_size: int,
-    shuffle: bool,
-    rng: np.ndarray,
-    preprocess_fn: Optional[Callable[[Any], Any]] = None,
-    num_epochs: Optional[int] = None,
-    filter_fn: Optional[Callable[[Any], Any]] = None) -> tf.data.Dataset:
+    dataset,
+    global_batch_size,
+    shuffle,
+    rng,
+    preprocess_fn = None,
+    num_epochs = None,
+    filter_fn = None):
   """Batches, shuffles, prefetches and preprocesses a dataset.
 
   Args:

@@ -87,7 +87,7 @@ class LeanSearchOutput(pydantic.BaseModel):
   error_message: str = pydantic.Field(default="")
 
 
-def _format(decls: List[Dict[str, str]]) -> str:
+def _format(decls):
   out = []
   for i, d in enumerate(decls, 1):
     out.append(f"\n{i}. [{d['kind'].upper()}] {d['name']}")
@@ -96,7 +96,7 @@ def _format(decls: List[Dict[str, str]]) -> str:
   return "\n".join(out).strip()
 
 
-def _post_json(url: str, body: Dict[str, Any]) -> Any:
+def _post_json(url, body):
   req = urllib.request.Request(
       url,
       data=json.dumps(body).encode("utf-8"),
@@ -107,13 +107,13 @@ def _post_json(url: str, body: Dict[str, Any]) -> Any:
     return json.loads(response.read())
 
 
-def _get_json(url: str) -> Any:
+def _get_json(url):
   req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
   with urllib.request.urlopen(req, timeout=_HTTP_TIMEOUT_SEC) as response:
     return json.loads(response.read())
 
 
-def search_leansearch(query: str, num_results: int, endpoint: str):
+def search_leansearch(query, num_results, endpoint):
   """Returns declarations from leansearch.net, best first."""
   results = _post_json(endpoint, {"query": [query], "num_results": num_results})
   if not results or not results[0]:
@@ -130,7 +130,7 @@ def search_leansearch(query: str, num_results: int, endpoint: str):
   return decls
 
 
-def search_loogle(query: str, num_results: int):
+def search_loogle(query, num_results):
   """Returns declarations from Loogle, in its order."""
   data = _get_json(f"{LOOGLE_ENDPOINT}?q={urllib.parse.quote(query)}")
   if "error" in data:
@@ -146,7 +146,7 @@ def search_loogle(query: str, num_results: int):
   return decls
 
 
-def run_lean_search(input_data: LeanSearchInput) -> LeanSearchOutput:
+def run_lean_search(input_data):
   """Runs a Mathlib search with the requested backend."""
   query = input_data.query.strip()
   if not query:
@@ -191,7 +191,7 @@ def run_lean_search(input_data: LeanSearchInput) -> LeanSearchOutput:
   )
 
 
-def _quota_exceeded(json_output: bool, msg: str) -> None:
+def _quota_exceeded(json_output, msg):
   if json_output:
     print(json.dumps({"success": False, "error_message": msg.strip(),
                       "quota_exceeded": True}))
@@ -199,7 +199,7 @@ def _quota_exceeded(json_output: bool, msg: str) -> None:
     print(msg)
 
 
-def main(argv: List[str]) -> None:
+def main(argv):
   """CLI entry point."""
   parser = argparse.ArgumentParser(description="Mathlib search (LEAP)")
   parser.add_argument("--query", type=str, default="")

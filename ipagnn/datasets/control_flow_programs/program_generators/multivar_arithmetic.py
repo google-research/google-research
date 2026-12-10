@@ -34,7 +34,7 @@ class MultivarArithmeticConfig(object):
   variables: int = 2
   constant_probability: float = 0.75
   max_value: Optional[int] = None
-  ops: Tuple[Text, Ellipsis] = DEFAULT_OPS
+  ops: Tuple[Text, ...] = DEFAULT_OPS
   encoder_name: Text = "simple"
   mod: Optional[int] = None
   output_mod: Optional[int] = None

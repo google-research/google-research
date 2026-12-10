@@ -65,7 +65,7 @@ Assistant: -6425
 [context]
 Lines of Credit The following table summarizes our available lines of credit and committed and uncommitted lines of credit, including the revolving credit facility discussed above, and the amounts available under our accounts receivable securitization programs. (1) Includes total borrowings under the accounts receivable securitization programs, the revolving credit facility and borrowings under lines of credit available to several subsidiaries. (2) Of the total available lines of credit, $1,137.4 million were committed as of December 31, 2019.
 [data]
- : December 31, |
+ : December 31, | 
 (In millions) : 2019 | 2018
 Used lines of credit (1) : $ 98.9 | $ 232.8
 Unused lines of credit : 1,245.2 | 1,135.3
@@ -136,7 +136,7 @@ Assistant: -6425""",
 [context]
 Lines of Credit The following table summarizes our available lines of credit and committed and uncommitted lines of credit, including the revolving credit facility discussed above, and the amounts available under our accounts receivable securitization programs. (1) Includes total borrowings under the accounts receivable securitization programs, the revolving credit facility and borrowings under lines of credit available to several subsidiaries. (2) Of the total available lines of credit, $1,137.4 million were committed as of December 31, 2019.
 [data]
- : December 31, |
+ : December 31, | 
 (In millions) : 2019 | 2018
 Used lines of credit (1) : $ 98.9 | $ 232.8
 Unused lines of credit : 1,245.2 | 1,135.3

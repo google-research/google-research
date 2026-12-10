@@ -32,15 +32,15 @@ def gen_masked_inputs(
     inmask="all",
 ):
   """full_sequences: list of times, features, values (each one num_samples x max_len).
-
+  
   Args:
     full_sequences:  Input data.
-    input_mask:  Mask to apply to samples. Should be in the shape num_samples
+    input_mask:  Mask to apply to samples. Should be in the shape num_samples 
     x max_len (1 for keep, 0 for mask)
     masking_values:  mask value to use for times, values, and features.
     include_padding:  Whether padding should also be masked.
     inmask:  Which elements of time series (times, values, features) to mask.
-  Returns:
+  Returns: 
     data: Masked data.
   """
   data = copy.deepcopy(full_sequences)
@@ -71,17 +71,17 @@ def gen_masked_inputs(
 
 def gen_fullreconstruction_labels(y_true, include_padding=False, outpred="all"):
   """Generating labels for reconstruction task.
-
+  
   Args:
     y_true: True [times, features, values] list for the given samples.
     include_padding:  whether or not we will penalize the model for incorrect
     predictions on padding.
-    outpred: Which elements among times, features, and values we are trying to
+    outpred: Which elements among times, features, and values we are trying to 
     reconstruct (masks will be set to 0 if not reconstructing that element)
   Returns:
-    final_data: List of [times,features,values] arrays - each of shape
-    num_samples x max_len*2 where the first columns [:max_len] refer to the
-    actual true unmasked values, and then the second half of columns [max_len:]
+    final_data: List of [times,features,values] arrays - each of shape 
+    num_samples x max_len*2 where the first columns [:max_len] refer to the 
+    actual true unmasked values, and then the second half of columns [max_len:] 
     indicate whether the location should be used in loss calculation (1=yes).
   """
 
@@ -110,7 +110,7 @@ def load_geometric_masks(geo_masks_dir, mask_rate):
   """Function to load pre-computed geometric masks.
 
   Args:
-    geo_masks_dir: path to saved masks
+    geo_masks_dir: path to saved masks 
     mask_rate: masking rate for geometric masks
   Returns:
     global_reg_mask: list of masks that were saved

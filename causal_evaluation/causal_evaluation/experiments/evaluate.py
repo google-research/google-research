@@ -82,7 +82,7 @@ TASK_COL_NAME = flags.DEFINE_string(
 )
 
 
-def _map_weight_type(value: str) -> str:
+def _map_weight_type(value):
   """Maps substrings in the weights column to a weight type."""
   weight_type_map = {
       'weights_population': 'population',
@@ -94,7 +94,7 @@ def _map_weight_type(value: str) -> str:
   return 'None'
 
 
-def main(argv: Sequence[str]) -> None:
+def main(argv):
   if len(argv) > 1:
     raise app.UsageError('Too many command-line arguments.')
   print(f'task: {FLAGS.task}', flush=True)

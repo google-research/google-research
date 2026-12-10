@@ -145,7 +145,7 @@ def load_admin_session(json_path):
 
   Args:
     json_path: Path of the AdministrationSession in .json format.
-
+    
   Returns:
     The Admin Session object.
   """

@@ -71,15 +71,15 @@ class MaskrcnnModelMTL(base.BaseModel):
   fastrcnn_head: ModuleDef = heads.FastrcnnHead
   maskrcnn_head: ModuleDef = heads.MaskrcnnHead
   include_mask: bool = True
-  roi_feature_fn: Callable[Ellipsis, Array] = (
+  roi_feature_fn: Callable[..., Array] = (
       spatial_transform_ops.multilevel_crop_and_resize)
-  generate_rois_fn: Callable[Ellipsis, Tuple[Array, Array]] = (
+  generate_rois_fn: Callable[..., Tuple[Array, Array]] = (
       roi_ops.multilevel_propose_rois)
-  generate_detections_fn: Callable[Ellipsis, Dict[str, Array]] = (
+  generate_detections_fn: Callable[..., Dict[str, Array]] = (
       generate_detections.process_and_generate_detections)
-  sample_rois_fn: Callable[Ellipsis, Tuple[Array, Ellipsis]] = (
+  sample_rois_fn: Callable[..., Tuple[Array, ...]] = (
       target_ops.sample_box_targets)
-  sample_masks_fn: Callable[Ellipsis, Tuple[Array, Ellipsis]] = (
+  sample_masks_fn: Callable[..., Tuple[Array, ...]] = (
       target_ops.sample_mask_targets)
   pool_type_cls: str = 'gap'
   pool_type_det: str = 'gap'

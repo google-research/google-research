@@ -16,7 +16,7 @@
 """Helper functions for generating structural features for structural augmentation and structural mapping of memeory embeddings..
 
 For each batch in train, validation, test, or warmstart datasets, we generate
-structural features for each node. Thes tructural features include degree, betweeness centrality, clustering coefficient, positional encodings, and orbit counts.
+structural features for each node. Thes tructural features include degree, betweeness centrality, clustering coefficient, positional encodings, and orbit counts. 
 These features are used to generate structural augmentation and structural mapping.
 """
 

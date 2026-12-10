@@ -249,7 +249,7 @@ class LeanVerifierOutput(pydantic.BaseModel):
   )
 
 
-def _local_project() -> str:
+def _local_project():
   """The Lake project local Lean compiles in, or "" when there is none.
 
   `LEAN_PROJECT_DIR` when set; otherwise the project `leap lean` creates,
@@ -266,7 +266,7 @@ def _local_project() -> str:
   return default if os.path.isdir(default) else ""
 
 
-def _auth_headers() -> Dict[str, str]:
+def _auth_headers():
   """Authorization header for the kimina server, if an API key is set.
 
   kimina-lean-server strips a case-sensitive "Bearer " prefix before comparing
@@ -276,7 +276,7 @@ def _auth_headers() -> Dict[str, str]:
   return {"Authorization": f"Bearer {key}"} if key else {}
 
 
-def _resolve_backend(verifier_url: str) -> str:
+def _resolve_backend(verifier_url):
   """The backend to try first: "kimina" when a URL is set, else "local".
 
   Local Lean is the default. A set URL is tried first unless
@@ -293,7 +293,7 @@ def _resolve_backend(verifier_url: str) -> str:
   return "local"
 
 
-def extract_info_messages(proof: str, messages: List[Dict[str, Any]]) -> str:
+def extract_info_messages(proof, messages):
   """Extracts info and warning messages from Lean responses."""
   body_lines = proof.splitlines()
   info_lines = []
@@ -312,7 +312,7 @@ def extract_info_messages(proof: str, messages: List[Dict[str, Any]]) -> str:
         info_lines.append(f"[{sev.upper()}] {data}")
   return "\n".join(info_lines)
 
-def extract_error_messages(proof: str, messages: List[Dict[str, Any]]) -> str:
+def extract_error_messages(proof, messages):
   """Extracts and formats compiler error messages from Lean responses."""
   body_lines = proof.splitlines()
   error_lines = []
@@ -334,7 +334,7 @@ def extract_error_messages(proof: str, messages: List[Dict[str, Any]]) -> str:
   return "\n".join(error_lines)
 
 
-def _normalize_lean_imports(code: str) -> str:
+def _normalize_lean_imports(code):
   """Ensures all 'import' statements are hoisted to the absolute top of the Lean code.
 
   If no import statements are present, prepends 'import Mathlib'.
@@ -392,8 +392,8 @@ def _normalize_lean_imports(code: str) -> str:
 
 
 def _check_kimina(
-    code: str, timeout: int, verifier_url: str
-) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    code, timeout, verifier_url
+):
   """Sends one snippet to a kimina-lean-server.
 
   Returns `(result, None)` with the first entry of the reply's `results`, or
@@ -463,8 +463,8 @@ def _check_kimina(
 
 
 def _check_local(
-    code: str, timeout: int
-) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    code, timeout
+):
   """Compiles one snippet with `lake env lean --json` in the local project.
 
   The project is `_local_project()`. Produces the same
@@ -531,7 +531,7 @@ def _check_local(
   return {"response": {"messages": messages}}, None
 
 
-def run_lean_verifier(input_data: LeanVerifierInput) -> LeanVerifierOutput:
+def run_lean_verifier(input_data):
   """Verifies a Lean 4 proof: local Lean, or a set verifier URL while it works.
 
   Args:
@@ -697,36 +697,36 @@ def run_lean_verifier(input_data: LeanVerifierInput) -> LeanVerifierOutput:
 
 @overload
 def verify_proof(
-    proof: str,
-    timeout: int = 700,
-    target_name: Optional[str] = None,
-    return_error_message: Literal[False] = False,
-    verifier_url: Optional[str] = None,
-    local: bool = False,
-) -> bool:
-  ...
+    proof,
+    timeout = 700,
+    target_name = None,
+    return_error_message = False,
+    verifier_url = None,
+    local = False,
+):
+  Ellipsis
 
 
 @overload
 def verify_proof(
-    proof: str,
-    timeout: int = 700,
-    target_name: Optional[str] = None,
-    return_error_message: Literal[True] = True,
-    verifier_url: Optional[str] = None,
-    local: bool = False,
-) -> Tuple[bool, Optional[str]]:
-  ...
+    proof,
+    timeout = 700,
+    target_name = None,
+    return_error_message = True,
+    verifier_url = None,
+    local = False,
+):
+  Ellipsis
 
 
 def verify_proof(
-    proof: str,
-    timeout: int = 700,
-    target_name: Optional[str] = None,
-    return_error_message: bool = False,
-    verifier_url: Optional[str] = None,
-    local: bool = False,
-) -> Any:
+    proof,
+    timeout = 700,
+    target_name = None,
+    return_error_message = False,
+    verifier_url = None,
+    local = False,
+):
   """Judge/verify an agent-generated Lean 4 proof attempt.
 
   Args:
@@ -756,36 +756,36 @@ def verify_proof(
 
 @overload
 async def verify_proof_async(
-    proof: str,
-    timeout: int = 700,
-    target_name: Optional[str] = None,
-    return_error_message: Literal[False] = False,
-    verifier_url: Optional[str] = None,
-    local: bool = False,
-) -> bool:
-  ...
+    proof,
+    timeout = 700,
+    target_name = None,
+    return_error_message = False,
+    verifier_url = None,
+    local = False,
+):
+  Ellipsis
 
 
 @overload
 async def verify_proof_async(
-    proof: str,
-    timeout: int = 700,
-    target_name: Optional[str] = None,
-    return_error_message: Literal[True] = True,
-    verifier_url: Optional[str] = None,
-    local: bool = False,
-) -> Tuple[bool, Optional[str]]:
-  ...
+    proof,
+    timeout = 700,
+    target_name = None,
+    return_error_message = True,
+    verifier_url = None,
+    local = False,
+):
+  Ellipsis
 
 
 async def verify_proof_async(
-    proof: str,
-    timeout: int = 700,
-    target_name: Optional[str] = None,
-    return_error_message: bool = False,
-    verifier_url: Optional[str] = None,
-    local: bool = False,
-) -> Any:
+    proof,
+    timeout = 700,
+    target_name = None,
+    return_error_message = False,
+    verifier_url = None,
+    local = False,
+):
   """Asynchronous proof judge interface for concurrent agent proving loops."""
   input_data = LeanVerifierInput(
       code=proof,
@@ -802,7 +802,7 @@ async def verify_proof_async(
   return output.is_valid
 
 
-def main(argv: List[str]) -> None:
+def main(argv):
   if _HAS_ABSL and flags is not None:
     code = _CODE.value
     code_file = _CODE_FILE.value

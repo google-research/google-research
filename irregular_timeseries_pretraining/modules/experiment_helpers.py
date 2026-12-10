@@ -191,11 +191,11 @@ def masked_MSE_loss_SUM(seq_len):
   def masked_MSE_loss(y_true, y_pred):
     """Reconstruction loss function.
 
-    Args:
-      y_true:  #samples x 2*seqlen (first seqlen elements are true data,
+    Args: 
+      y_true:  #samples x 2*seqlen (first seqlen elements are true data, 
       and second is the mask)
       y_pred:   #samples x seqlen x 1 (model's predicted output)
-    Returns:
+    Returns: 
       loss_agg:  summed MSEs over predictions (excluding padding)
     """
 

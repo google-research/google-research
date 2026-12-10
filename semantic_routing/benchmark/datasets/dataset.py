@@ -49,7 +49,7 @@ class DatapointType(TypedDict):
   query_data: query_engine.QueryDataType
   query_text: str
   parent: Any
-  candidates: Union[tuple[EdgeType, Ellipsis], tuple[()]]
+  candidates: Union[tuple[EdgeType, ...], tuple[()]]
   ground_truth: Optional[EdgeType]
 
 
@@ -75,7 +75,7 @@ class EdgeListPredictionDataset(object):
   next-edge prediction datapoints.
   """
 
-  aux_embeddings_dim: tuple[int, Ellipsis]
+  aux_embeddings_dim: tuple[int, ...]
   total_vocab_size: int
   min_prefix_len: int = 0
 

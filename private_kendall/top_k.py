@@ -49,7 +49,7 @@ def basic_peeling_mechanism(item_counts, k, epsilon, l_inf_sensitivity,
       addition or removal of one user.
     monotonic: Whether or not item_counts is monotonic, i.e., True if and only
       if adding a user does not decrease any count in item_counts.
-
+  
   Returns:
     A sorted array of the indices of the top k items. See, e.g., Lemmas 4.1 and
     4.2 of https://arxiv.org/abs/1905.04273 for details.

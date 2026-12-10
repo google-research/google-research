@@ -65,7 +65,7 @@ class ContrastiveNetworks:
   policy_network: networks_lib.FeedForwardNetwork
   q_network: networks_lib.FeedForwardNetwork
   log_prob: networks_lib.LogProbFn
-  repr_fn: Callable[Ellipsis, networks_lib.NetworkOutput]
+  repr_fn: Callable[..., networks_lib.NetworkOutput]
   sample: networks_lib.SampleFn
   sample_eval: Optional[networks_lib.SampleFn] = None
 

@@ -26,7 +26,7 @@ from pynini.lib import pynutil
 from pynini.lib import rewrite
 
 
-def _parse_token_type(token_type: str) -> pynini.TokenType:
+def _parse_token_type(token_type):
   """Parses token type string.
 
   Args:
@@ -40,7 +40,7 @@ def _parse_token_type(token_type: str) -> pynini.TokenType:
   return pynini.SymbolTable.read_text(token_type)
 
 
-def _lexicon(path: str, token_type: pynini.TokenType) -> pynini.Fst:
+def _lexicon(path, token_type):
   """Compiles lexicon FST.
 
   Args:
@@ -60,10 +60,10 @@ class _LexiconRewriter:
 
   def __init__(
       self,
-      rule: pynini.Fst,
-      lexicon: pynini.Fst,
-      input_token_type: pynini.TokenType,
-      output_token_type: pynini.TokenType,
+      rule,
+      lexicon,
+      input_token_type,
+      output_token_type,
   ):
     self._rewrite_s1 = functools.partial(
         rewrite.rewrite_lattice, rule=rule, token_type=input_token_type)
@@ -71,7 +71,7 @@ class _LexiconRewriter:
     self._rewrite_s2 = functools.partial(
         rewrite.lattice_to_top_string, token_type=output_token_type)
 
-  def __call__(self, string: str) -> str:
+  def __call__(self, string):
     try:
       lattice = self._rewrite_s1(string)
     except rewrite.Error:
@@ -85,7 +85,7 @@ class _LexiconRewriter:
       return self._rewrite_s2(filtered)
 
 
-def _reader(path: str) -> Iterator[str]:
+def _reader(path):
   """Reads strings from a single-column filepath.
 
   Args:
@@ -99,7 +99,7 @@ def _reader(path: str) -> Iterator[str]:
       yield line.rstrip()
 
 
-def main(args: argparse.Namespace) -> None:
+def main(args):
   rule = pynini.Fst.read(args.rule)
   input_token_type = _parse_token_type(args.input_token_type)
   output_token_type = _parse_token_type(args.output_token_type)

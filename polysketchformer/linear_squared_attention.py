@@ -34,8 +34,8 @@ def make_squared_attn_fn(
   Given Q, K, V matrices, in the causal setting we define the output of the
   squared attention as
             o_i = sum_{j=1}^i <q_i, k_j>^2 * v_j / normalization_i
-  where normalization_i is defined as
-        normalization_factor + sum_{j = 1}^i <q_i, k_j>^2.
+  where normalization_i is defined as 
+        normalization_factor + sum_{j = 1}^i <q_i, k_j>^2. 
   normalization_factor is added to increase the numerical stability of
   reciprocal computation.
 
@@ -141,10 +141,10 @@ def make_mixed_squared_attn_fn(
   of the mixed squared attention in the causal setting as
   o_i = sum_{j <= i} v_j * (<q_i, k_j> ** 2 if (i and j are in different blocks)
                                 else <q'_i, k'_j> ** power) / normalization_i
-  where normalization_i is defined as
-  normalization_factor
+  where normalization_i is defined as 
+  normalization_factor 
       + sum_{j <= i} (<q_i, k_j> ** 2 if (i, j are in diff. blocks)
-                      else <q'_i, k'_j> ** power) / normalization_i.
+                      else <q'_i, k'_j> ** power) / normalization_i. 
   normalization_factor is added to increase the numerical stability of
   reciprocal computation.
 

@@ -48,7 +48,7 @@ class ProposalVolumeSampler(nn.Module):
   # This code defaults to what the mip-NeRF 360 codebase used, which was three
   # rounds of sampling using one "proposal" MLP and one "NeRF" MLP and no grids.
 
-  sampling_strategy: Tuple[Tuple[int, int, int], Ellipsis] = (
+  sampling_strategy: Tuple[Tuple[int, int, int], ...] = (
       (0, None, 64),
       (0, None, 64),
       (1, None, 32),
@@ -58,13 +58,13 @@ class ProposalVolumeSampler(nn.Module):
   # of these tuples also determines how many MLPs/grids will get constructed.
   # The user must ensure that the number of MLPs/grids matches the config in
   # `sampling_strategy` or else this code will not run.
-  mlp_params_per_level: Tuple[ml_collections.FrozenConfigDict, Ellipsis] = (
+  mlp_params_per_level: Tuple[ml_collections.FrozenConfigDict, ...] = (
       {},
       {},
   )
 
   # Grid is disabled by default.
-  grid_params_per_level: Tuple[ml_collections.FrozenConfigDict, Ellipsis] = ()
+  grid_params_per_level: Tuple[ml_collections.FrozenConfigDict, ...] = ()
 
   anneal_slope: float = 10  # Higher = more rapid annealing.
   anneal_end: float = 1.0  # Higher = more rapid annealing.
@@ -88,7 +88,7 @@ class ProposalVolumeSampler(nn.Module):
   # The curve used for ray distances. Can be just a function like @jnp.log,
   # or can be of the form (fn, fn_inv, **kwargs), like
   # (@math.power_ladder, @math.inv_power_ladder, {'p': -2, 'premult': 10})
-  raydist_fn: Union[Tuple[Callable[Ellipsis, Any], Ellipsis], Callable[Ellipsis, Any]] = None
+  raydist_fn: Union[Tuple[Callable[..., Any], ...], Callable[..., Any]] = None
   grid_representation: str = 'ngp'
 
   opaque_background: bool = False  # If true, make the background opaque.

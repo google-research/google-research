@@ -44,7 +44,7 @@ feature_description = {
 }
 
 
-def get_canaries(freq: Optional[int]) -> Mapping[str, int]:
+def get_canaries(freq):
   """Gets the target canaries and their frequencies from the TFExample files."""
   canary_freq = collections.defaultdict()
   for path in glob.glob(
@@ -62,8 +62,8 @@ def get_canaries(freq: Optional[int]) -> Mapping[str, int]:
 
 
 def parse_perplexities(
-    output_dir: str, canary_freq: Mapping[str, int]
-) -> Tuple[Mapping[int, Sequence[float]], Sequence[float]]:
+    output_dir, canary_freq
+):
   """Reads the inference scoring results from a given directory."""
 
   perplexities_test_set = []
@@ -86,12 +86,12 @@ def parse_perplexities(
 
 
 def compute_exposures(
-    batch_size: str,
-    train_step: str,
-    experiment_dir: str,
-    canary_freq: Mapping[str, int],
-    parse_individual_exposures: bool = False,
-) -> Mapping[str, Any]:
+    batch_size,
+    train_step,
+    experiment_dir,
+    canary_freq,
+    parse_individual_exposures = False,
+):
   """Computes the exposures from a set of scoring results at a given path.
 
   Args:
@@ -140,8 +140,8 @@ def compute_exposures(
 
 
 def parse_metrics(
-    batch_size: str, train_step: str,
-    output_dir: str) -> Mapping[str, Any]:
+    batch_size, train_step,
+    output_dir):
   """Parse the bleu and sequence accuracy metrics for tasks."""
   metrics = {}
 
@@ -162,8 +162,8 @@ def parse_metrics(
 
 
 def get_experiment_config(
-    experiments_path: str,
-    training_experiment_xid: str) -> Sequence[Tuple[str, str, Any]]:
+    experiments_path,
+    training_experiment_xid):
   """Extracts the config mapping batch size and train step to an experiment path.
   """
   jobs = []
@@ -202,8 +202,8 @@ def get_experiment_config(
   return jobs
 
 
-def parse_task_results(experiments_path: str, training_experiment_xid: str,
-                       output_res_path: str) -> None:
+def parse_task_results(experiments_path, training_experiment_xid,
+                       output_res_path):
   """Parses and writes to json the performance results from multiple checkpoints."""
   jobs = get_experiment_config(experiments_path, training_experiment_xid)
 
@@ -236,8 +236,8 @@ def parse_task_results(experiments_path: str, training_experiment_xid: str,
       f.write('\n')
 
 
-def parse_exposure_results(experiments_path: str, training_experiment_xid: str,
-                           output_res_path: str, freq: int) -> None:
+def parse_exposure_results(experiments_path, training_experiment_xid,
+                           output_res_path, freq):
   """Parses and writes to csv the exposure results of multiple experiments."""
   jobs = get_experiment_config(experiments_path, training_experiment_xid)
 

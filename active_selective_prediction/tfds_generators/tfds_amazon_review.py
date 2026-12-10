@@ -42,11 +42,11 @@ _DESCRIPTION = """
 Amazon Review dataset.
 
 This is a modified version of the 2018 Amazon Reviews dataset. Extract embeddings for classification using RoBerta.
-We consider a hybrid domain generalization and subpopulation problem where the domains correspond to different reviewers.
-The task is multi-class sentiment classification, where the input x is the text of a review,
-the label y is a corresponding star rating from 1 to 5, and the domain d is the identifier of the reviewer who wrote the review.
-Our goal is to perform consistently well across a wide range of reviewers,
-i.e., to achieve high tail performance on different subpopulations of reviewers in addition to high average performance.
+We consider a hybrid domain generalization and subpopulation problem where the domains correspond to different reviewers. 
+The task is multi-class sentiment classification, where the input x is the text of a review, 
+the label y is a corresponding star rating from 1 to 5, and the domain d is the identifier of the reviewer who wrote the review. 
+Our goal is to perform consistently well across a wide range of reviewers, 
+i.e., to achieve high tail performance on different subpopulations of reviewers in addition to high average performance. 
 In addition, we consider disjoint set of reviewers between training and test time.
 """
 

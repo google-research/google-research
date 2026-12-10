@@ -118,10 +118,10 @@ class POIBasedRoutingQueryEngine(query_engine.QueryEngine):
   def _divide_dataset(self):
     # Divide queries by training, validation and test split
     complex_query_weights_dict: dict[
-        Union[tuple[()], tuple[tuple[query_engine.POIType, Ellipsis], Ellipsis]], float
+        Union[tuple[()], tuple[tuple[query_engine.POIType, ...], ...]], float
     ] = {}
     simple_query_weights_dict: dict[
-        Union[tuple[()], tuple[tuple[query_engine.POIType, Ellipsis], Ellipsis]], float
+        Union[tuple[()], tuple[tuple[query_engine.POIType, ...], ...]], float
     ] = {}  # Queries with at most 1 clause.
     for i in range(0, min(self.max_poi_count + 1, len(self.poi_options) + 1)):
       possible_permutations = list(

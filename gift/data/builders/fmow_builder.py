@@ -40,9 +40,9 @@ class Fmow(tfds.core.BeamBasedBuilder):
   """
 
   MANUAL_DOWNLOAD_INSTRUCTIONS = """\
-  You must manually download and extract fmow_v1.0 data from
-  (https://worksheets.codalab.org/rest/bundles/0xc59ea8261dfe4d2baa3820866e33d781/contents/blob/)
-  and place them in `manual_dir`.
+  You must manually download and extract fmow_v1.0 data from 
+  (https://worksheets.codalab.org/rest/bundles/0xc59ea8261dfe4d2baa3820866e33d781/contents/blob/) 
+  and place them in `manual_dir`. 
   """
 
   VERSION = tfds.core.Version('1.0.0')

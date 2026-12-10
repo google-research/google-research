@@ -85,9 +85,9 @@ class _Gather8Neighbors(nn.Module):
 class PAMR(nn.Module):
     """
     Refines a target_map to align with the structures of a guide_map.
-
-    This module implements a local, iterative, affinity-based refinement
-    process, equivalent to a mean-field approximation for a Conditional
+    
+    This module implements a local, iterative, affinity-based refinement 
+    process, equivalent to a mean-field approximation for a Conditional 
     Random Field (CRF).
     """
 
@@ -125,13 +125,13 @@ class PAMR(nn.Module):
     def forward(self, guide_map, target_map):
         """
         Refines the target_map using the guide_map.
-
+        
         Args:
             guide_map (torch.Tensor): The guidance signal (e.g., features).
                                       Shape: [B, K, H, W]
             target_map (torch.Tensor): The map to be refined (e.g., mask).
                                        Shape: [B, C, H, W]
-
+        
         Returns:
             torch.Tensor: The refined target_map. Shape: [B, C, H, W]
         """

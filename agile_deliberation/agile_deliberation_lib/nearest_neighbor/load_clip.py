@@ -36,7 +36,7 @@ class OpenClipWrapper(nn.Module):
     dtype: The data type to use for execution.
   """
 
-  def __init__(self, inner_model: Any, device: str):
+  def __init__(self, inner_model, device):
     """Initializes the OpenClipWrapper.
 
     Args:
@@ -95,11 +95,11 @@ class OpenClipWrapper(nn.Module):
 
 
 def load_open_clip(
-    clip_model: str,
-    use_jit: bool = True,
-    device: str = "cuda",
-    clip_cache_path: Optional[str] = None,
-) -> tuple[nn.Module, Any]:
+    clip_model,
+    use_jit = True,
+    device = "cuda",
+    clip_cache_path = None,
+):
   """Loads OpenClip model.
 
   Args:
@@ -151,8 +151,8 @@ def get_tokenizer(clip_model):
 
 @lru_cache(maxsize=None)
 def load_clip_without_warmup(
-    clip_model: str, use_jit: bool, device: str, clip_cache_path: str
-) -> tuple[nn.Module, Any]:
+    clip_model, use_jit, device, clip_cache_path
+):
   """Load clip without warmup.
 
   Args:
@@ -178,12 +178,12 @@ def load_clip_without_warmup(
 
 @lru_cache(maxsize=None)
 def load_clip(
-    clip_model: str = "ViT-B/32",
-    use_jit: bool = True,
-    warmup_batch_size: int = 1,
-    clip_cache_path: Optional[str] = None,
-    device: Optional[str] = None,
-) -> tuple[nn.Module, Any]:
+    clip_model = "ViT-B/32",
+    use_jit = True,
+    warmup_batch_size = 1,
+    clip_cache_path = None,
+    device = None,
+):
   """Load clip then warmup.
 
   Args:
@@ -212,7 +212,7 @@ def load_clip(
   return model, preprocess
 
 
-def warmup(batch_size: int, device: str, preprocess: Any, model: nn.Module) -> None:
+def warmup(batch_size, device, preprocess, model):
   """Warmup the CLIP model.
 
   Args:

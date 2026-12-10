@@ -90,7 +90,7 @@ class BatchPowersetParser(nn.Module):
     edge_indices: (2, n_message_passing)
     softmax_edge_indices: (2, n_powerset)
 
-    note that n_powerset != n_data * max_y_score_len.
+    note that n_powerset != n_data * max_y_score_len. 
         n_powerset = \sum_i 2^n_i (e.g. 2+8+4+16), n_data * max_y_score_len = 4*16,
         n_message_passing = \sum n_i * 2^(n_i - 1),
         n_program = args.batch_size

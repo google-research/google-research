@@ -49,7 +49,7 @@ def convert_metadata_to_base64(meta):
 
   If there is no `image_path` key present in the metadata dictionary, the
   function will have no effect.
-
+  
   Args:
    meta: metdata.
   """

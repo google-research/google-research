@@ -92,7 +92,7 @@ def combine_diameter_center_count(stream):
 
   Args:
     stream: stream of tuples with (diameter, center, count of points).
-
+ 
   Returns:
     A combined tuple with the (diameter, center, total number of points).
   """

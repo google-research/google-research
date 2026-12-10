@@ -681,7 +681,7 @@ class MultiPropMLP(nn.Module):
   net_hash_kernels: int = 1  # Number of HashEncoding kernels to choose from.
   net_depth: int = 1  # The depth of the first part of MLP.
   net_width: int = 64  # The width of the first part of MLP.
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
 
   @nn.compact
@@ -714,7 +714,7 @@ class MultiDensityAndFeaturesMLP(nn.Module):
   net_depth: int = 1  # The depth of the first part of MLP.
   net_width: int = 64  # The width of the first part of MLP.
   num_output_channels: int = NUM_CHANNELS  # Number of outputs
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
 
   @nn.compact
@@ -743,7 +743,7 @@ class MultiPostProcessingMLP(nn.Module):
   net_kernels: int = 1  # number of MLPs to choose from.
   net_depth: int = 1
   net_width: int = 16
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
   use_viewdirs: bool = True
   viewdir_deg_enc: int = 4
@@ -805,7 +805,7 @@ class DeferredMLP(nn.Module):
   net_depth: int = 2
   net_width: int = 16
   deg_enc: int = 4
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   num_kernels: int = 1  # The number of coarse subdivions (for nearest fetching).
   grid_size: int = 1  # If > 1, use a grid of MLPs parameterized by ray origins.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
@@ -986,7 +986,7 @@ class MultiMLP(nn.Module):
   net_kernels: int = 1  # number of MLPs to choose from.
   net_depth: int = 1  # The depth of the first part of MLP.
   net_width: int = 64  # The width of the first part of MLP.
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
 
   @nn.compact

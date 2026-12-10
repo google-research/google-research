@@ -317,7 +317,7 @@ class DenseGeneral(nn.Module):
   dtype: DType = jnp.float32
   kernel_init: Initializer = nn.initializers.variance_scaling(
       1.0, 'fan_in', 'truncated_normal')
-  kernel_axes: Tuple[str, Ellipsis] = ()
+  kernel_axes: Tuple[str, ...] = ()
 
   @nn.compact
   def __call__(self, inputs):
@@ -503,7 +503,7 @@ class RelativePositionBiases(nn.Module):
   max_distance: int
   num_heads: int
   dtype: Any
-  embedding_init: Callable[Ellipsis, Array] = nn.linear.default_embed_init
+  embedding_init: Callable[..., Array] = nn.linear.default_embed_init
 
   @staticmethod
   def _relative_position_bucket(relative_position,

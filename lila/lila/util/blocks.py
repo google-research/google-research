@@ -96,7 +96,7 @@ class FeatureFusionBlock(nn.Module):
         size=None
     ):
         """Init.
-
+        
         Args:
             features (int): number of features
         """

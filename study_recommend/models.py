@@ -49,8 +49,8 @@ class TransformerConfig:
   attention_dropout_rate: float = 0.1
   deterministic: bool = False
   decode: bool = False
-  kernel_init: Callable[Ellipsis, Initializer] = nn.initializers.xavier_uniform()
-  bias_init: Callable[Ellipsis, Initializer] = nn.initializers.normal(stddev=1e-6)
+  kernel_init: Callable[..., Initializer] = nn.initializers.xavier_uniform()
+  bias_init: Callable[..., Initializer] = nn.initializers.normal(stddev=1e-6)
   posemb_init: Optional[Callable[[], jnp.ndarray]] = None
   dynamic_mask_randomizing: bool = True
   separator_token_value: Optional[int] = None
@@ -192,8 +192,8 @@ class MlpBlock(nn.Module):
   """
 
   mlp_dim: int
-  kernel_init: Callable[Ellipsis, Initializer]
-  bias_init: Callable[Ellipsis, Initializer]
+  kernel_init: Callable[..., Initializer]
+  bias_init: Callable[..., Initializer]
   dropout_rate: float
   deterministic: bool
   dtype: Any
@@ -228,8 +228,8 @@ class EncoderDecoderBlockConfig:
   num_heads: int
   dtype: Any
   qkv_dim: int
-  kernel_init: Callable[Ellipsis, Initializer]
-  bias_init: Callable[Ellipsis, Initializer]
+  kernel_init: Callable[..., Initializer]
+  bias_init: Callable[..., Initializer]
   attention_dropout_rate: float
   dropout_rate: float
   mlp_dim: int

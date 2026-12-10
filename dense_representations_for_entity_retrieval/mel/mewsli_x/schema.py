@@ -31,7 +31,7 @@ JsonList = List[JsonValue]
 StrOrPurePath = io_util.StrOrPurePath
 
 
-def to_jsonl(obj: JsonDict) -> str:
+def to_jsonl(obj):
   return json.dumps(obj, ensure_ascii=False)
 
 
@@ -50,15 +50,15 @@ class Span:
       raise ValueError(f"start and end offsets are non-monotonic {self}")
 
   @staticmethod
-  def from_json(json_dict: JsonDict) -> Span:
+  def from_json(json_dict):
     """Creates a new Span instance from the given JSON-dictionary."""
     return Span(start=json_dict["start"], end=json_dict["end"])  # pyrefly: ignore[bad-argument-type]
 
-  def to_json(self) -> JsonDict:
+  def to_json(self):
     """Returns instance as JSON-compatible nested dictionary."""
     return dict(start=self.start, end=self.end)
 
-  def validate_offsets_relative_to_context(self, context: str) -> None:
+  def validate_offsets_relative_to_context(self, context):
     """Validates the span's offsets relative to a context string."""
     if self.start >= len(context):
       raise ValueError(
@@ -67,7 +67,7 @@ class Span:
       raise ValueError(
           f"end offset in {self} is out of bounds w.r.t. '{context}'")
 
-  def locate_in(self, spans: Iterable[Span]) -> Optional[int]:
+  def locate_in(self, spans):
     """Returns the index of the first span that fully contains `self`.
 
     Args:
@@ -91,7 +91,7 @@ class TextSpan(Span):
   """A text span relative to an external string T, with text=T[start:end]."""
   text: str
 
-  def validate_relative_to_context(self, context: str) -> None:
+  def validate_relative_to_context(self, context):
     """Validates that `self.text` matches the designated span in `context`."""
     self.validate_offsets_relative_to_context(context)
     ref_text = context[self.start:self.end]
@@ -100,23 +100,23 @@ class TextSpan(Span):
                        f"'{self.text}' != '{ref_text}'")
 
   @staticmethod
-  def from_context(span: Span, context: str) -> TextSpan:
+  def from_context(span, context):
     """Creates a new TextSpan by extracting the given `span` from `context`."""
     span.validate_offsets_relative_to_context(context)
     return TextSpan(span.start, span.end, text=context[span.start:span.end])
 
   @staticmethod
-  def from_elements(start: int, end: int, context: str) -> TextSpan:
+  def from_elements(start, end, context):
     """Creates a new TextSpan by extracting [start:end] from `context`."""
     return TextSpan.from_context(span=Span(start, end), context=context)
 
   @staticmethod
-  def from_json(json_dict: JsonDict) -> TextSpan:
+  def from_json(json_dict):
     """Creates a new TextSpan from the given JSON-dictionary."""
     return TextSpan(
         start=json_dict["start"], end=json_dict["end"], text=json_dict["text"])  # pyrefly: ignore[bad-argument-type]
 
-  def to_json(self) -> JsonDict:
+  def to_json(self):
     """Returns instance as JSON-compatible nested dictionary."""
     return dict(start=self.start, end=self.end, text=self.text)
 
@@ -152,7 +152,7 @@ class Entity:
     self.validate()
 
   @property
-  def sentences(self) -> Iterator[TextSpan]:
+  def sentences(self):
     for span in self.sentence_spans:
       yield TextSpan.from_context(span, self.description)
 
@@ -161,7 +161,7 @@ class Entity:
       sentence_span.validate_offsets_relative_to_context(self.description)
 
   @staticmethod
-  def from_json(json_dict: JsonDict) -> Entity:
+  def from_json(json_dict):
     """Creates a new Entity from the given JSON-dictionary."""
     return Entity(
         entity_id=json_dict["entity_id"],  # pyrefly: ignore[bad-argument-type]
@@ -173,7 +173,7 @@ class Entity:
             Span.from_json(t) for t in json_dict["sentence_spans"]),  # pyrefly: ignore[bad-argument-type, not-iterable]
     )
 
-  def to_json(self) -> JsonDict:
+  def to_json(self):
     """Returns instance as JSON-compatible nested dictionary."""
     return dict(
         entity_id=self.entity_id,
@@ -201,7 +201,7 @@ class Mention:
   metadata: Optional[Dict[str, str]] = None
 
   @staticmethod
-  def from_json(json_dict: JsonDict) -> Mention:
+  def from_json(json_dict):
     """Creates a new Mention from the given JSON-dictionary."""
     return Mention(
         example_id=json_dict["example_id"],  # pyrefly: ignore[bad-argument-type]
@@ -210,7 +210,7 @@ class Mention:
         metadata=json_dict.get("metadata"),  # pyrefly: ignore[bad-argument-type]
     )
 
-  def to_json(self) -> JsonDict:
+  def to_json(self):
     """Returns instance as JSON-compatible nested dictionary."""
     json_dict = dict(
         example_id=self.example_id,
@@ -252,7 +252,7 @@ class Context:
     self.validate()
 
   @property
-  def sentences(self) -> Iterator[TextSpan]:
+  def sentences(self):
     for span in self.sentence_spans:
       yield TextSpan.from_context(span, self.text)
 
@@ -261,7 +261,7 @@ class Context:
       sentence_span.validate_offsets_relative_to_context(self.text)
 
   @staticmethod
-  def from_json(json_dict: JsonDict) -> Context:
+  def from_json(json_dict):
     """Creates a new Context from the given JSON-dictionary."""
     return Context(
         document_title=json_dict["document_title"],  # pyrefly: ignore[bad-argument-type]
@@ -274,7 +274,7 @@ class Context:
             Span.from_json(t) for t in json_dict["sentence_spans"]),  # pyrefly: ignore[bad-argument-type, not-iterable]
     )
 
-  def to_json(self, keep_text: bool = True) -> JsonDict:
+  def to_json(self, keep_text = True):
     """Returns instance as JSON-compatible nested dictionary."""
     json_dict = dict(
         document_title=self.document_title,
@@ -288,7 +288,7 @@ class Context:
       json_dict["section_title"] = self.section_title
     return json_dict  # pyrefly: ignore[bad-return]
 
-  def truncate(self, focus: int, window_size: int) -> Tuple[int, Context]:
+  def truncate(self, focus, window_size):
     """Truncates the Context to window_size sentences each side of focus.
 
     This seeks to truncate the text and sentence_spans of `self` to
@@ -332,7 +332,7 @@ class Context:
         self, text=new_text, sentence_spans=tuple(new_sentences))
     return char_offset, new_context
 
-  def _get_sentence_window(self, focus: int, window_size: int) -> Span:
+  def _get_sentence_window(self, focus, window_size):
     """Gets Span of sentence indices to cover window around the focus index."""
     # Add window to the left of focus. If there are fewer sentences before the
     # focus sentence, carry over the remainder.
@@ -369,14 +369,14 @@ class ContextualMentions:
       mention.mention_span.validate_relative_to_context(self.context.text)
 
   @staticmethod
-  def from_json(json_dict: JsonDict) -> ContextualMentions:
+  def from_json(json_dict):
     """Creates a new ContextualMentions from the given JSON-dictionary."""
     return ContextualMentions(
         context=Context.from_json(json_dict["context"]),  # pyrefly: ignore[bad-argument-type]
         mentions=[Mention.from_json(m) for m in json_dict["mentions"]],  # pyrefly: ignore[bad-argument-type, not-iterable]
     )
 
-  def to_json(self, keep_text: bool = True) -> JsonDict:
+  def to_json(self, keep_text = True):
     """Returns instance as JSON-compatible nested dictionary."""
     json_dict = dict(
         context=self.context.to_json(keep_text=keep_text),
@@ -384,15 +384,15 @@ class ContextualMentions:
     )
     return json_dict  # pyrefly: ignore[bad-return]
 
-  def unnest_to_single_mention_per_context(self) -> Iterator[ContextualMention]:
+  def unnest_to_single_mention_per_context(self):
     for mention in self.mentions:
       yield ContextualMention(
           context=copy.deepcopy(self.context), mention=copy.deepcopy(mention))
 
   @staticmethod
   def nest_mentions_by_shared_context(
-      contextual_mentions: Iterable[ContextualMention]
-  ) -> Iterator[ContextualMentions]:
+      contextual_mentions
+  ):
     """Inverse of unnest_to_single_mention_per_context."""
     contexts = {}
     groups = collections.defaultdict(list)
@@ -423,14 +423,14 @@ class ContextualMention:
     self.mention.mention_span.validate_relative_to_context(self.context.text)
 
   @staticmethod
-  def from_json(json_dict: JsonDict) -> ContextualMention:
+  def from_json(json_dict):
     """Creates a new ContextualMention from the given JSON-dictionary."""
     return ContextualMention(
         context=Context.from_json(json_dict["context"]),  # pyrefly: ignore[bad-argument-type]
         mention=Mention.from_json(json_dict["mention"]),  # pyrefly: ignore[bad-argument-type]
     )
 
-  def to_json(self, keep_text: bool = True) -> JsonDict:
+  def to_json(self, keep_text = True):
     """Returns instance as JSON-compatible nested dictionary."""
     json_dict = dict(
         context=self.context.to_json(keep_text=keep_text),
@@ -438,7 +438,7 @@ class ContextualMention:
     )
     return json_dict  # pyrefly: ignore[bad-return]
 
-  def truncate(self, window_size: int) -> Optional[ContextualMention]:
+  def truncate(self, window_size):
     """Truncates the context to window_size sentences each side of the mention.
 
     Args:
@@ -488,7 +488,7 @@ class MentionEntityPair:
     self.entity.validate()
 
   @staticmethod
-  def from_json(json_dict: JsonDict) -> MentionEntityPair:
+  def from_json(json_dict):
     """Creates a new MentionEntityPair from the given JSON-dictionary."""
     return MentionEntityPair(
         contextual_mention=ContextualMention.from_json(
@@ -496,7 +496,7 @@ class MentionEntityPair:
         entity=Entity.from_json(json_dict["entity"]),  # pyrefly: ignore[bad-argument-type]
     )
 
-  def to_json(self) -> JsonDict:
+  def to_json(self):
     """Returns instance as JSON-compatible nested dictionary."""
     json_dict = dict(
         contextual_mention=self.contextual_mention.to_json(),
@@ -513,28 +513,28 @@ SchemaAny = Union[ContextualMention, ContextualMentions, Entity,
 EntityOrContext = TypeVar("EntityOrContext", Entity, Context)
 
 
-def add_sentence_spans(item: EntityOrContext,
-                       sentence_spans: Iterable[Span]) -> EntityOrContext:
+def add_sentence_spans(item,
+                       sentence_spans):
   """Returns a copy of item, adding the given sentence_spans."""
   if item.sentence_spans:
     raise ValueError(f"sentence_spans already populated: {item}")
   return dataclasses.replace(item, sentence_spans=tuple(sentence_spans))
 
 
-def load_text(path: StrOrPurePath) -> str:
+def load_text(path):
   """Returns the contents of a text file."""
   with io_util.open_file(path, "rt") as input_file:
     return input_file.read()
 
 
-def load_jsonl_as_dicts(path: StrOrPurePath) -> List[JsonDict]:
+def load_jsonl_as_dicts(path):
   """Returns dict-records from JSONL file (without parsing into dataclasses)."""
   with io_util.open_file(path) as input_file:
     return [json.loads(line) for line in input_file]
 
 
-def load_jsonl(path: StrOrPurePath,
-               schema_cls: Type[SchemaAnyT]) -> List[SchemaAnyT]:
+def load_jsonl(path,
+               schema_cls):
   """Loads the designated type of schema dataclass items from a JSONL file.
 
   Args:
@@ -551,7 +551,7 @@ def load_jsonl(path: StrOrPurePath,
   return result
 
 
-def write_jsonl(path: StrOrPurePath, items: Iterable[SchemaAny]) -> None:
+def write_jsonl(path, items):
   """Writes a list of any of the schema dataclass items to JSONL file.
 
   Args:

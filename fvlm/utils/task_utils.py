@@ -41,7 +41,7 @@ class TaskSet(enum.Enum):
 @flax.struct.dataclass
 class BaseTask(abc.ABC):
   """Base Task abstract class for other tasks to inherit from."""
-  head: Optional[Callable[Ellipsis, BaseTaskHead]] = None
+  head: Optional[Callable[..., BaseTaskHead]] = None
   _loss: Optional[LossFn] = None
   metric: Optional[Metric] = None
   name: str = TaskSet.BASE.value

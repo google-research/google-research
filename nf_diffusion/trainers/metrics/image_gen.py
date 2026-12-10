@@ -135,7 +135,7 @@ def get_inception_params():
 class InceptionMetrics:
   """Computes the precision from model outputs `logits` and `labels`."""
 
-  values: Dict[str, Tuple[np.ndarray, Ellipsis]]
+  values: Dict[str, Tuple[np.ndarray, ...]]
   real_softmax: Optional[np.ndarray]
   real_pool3: Optional[np.ndarray]
   fake_softmax: Optional[np.ndarray]

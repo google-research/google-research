@@ -38,7 +38,7 @@ import numpy as np
 from scipy import interpolate
 from scipy import ndimage
 
-ELEVATION_BANDS: tuple[str, Ellipsis] = (
+ELEVATION_BANDS: tuple[str, ...] = (
     'dsm',
     'dsm_percentile_5',
     'dsm_percentile_50',

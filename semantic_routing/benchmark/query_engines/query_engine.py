@@ -23,7 +23,7 @@ POIType = int
 
 
 class QueryDataType(TypedDict):
-  pois: Union[tuple[()], tuple[tuple[POIType, Ellipsis], Ellipsis]]
+  pois: Union[tuple[()], tuple[tuple[POIType, ...], ...]]
   linear: str
   time_budget: NotRequired[float]
 
@@ -31,7 +31,7 @@ class QueryDataType(TypedDict):
 class QueryEngine(object):
   """Base class for query engines."""
 
-  splits: tuple[float, Ellipsis] = (1, 0.0, 0.0)
+  splits: tuple[float, ...] = (1, 0.0, 0.0)
   seed: int = 0
 
   def sample_query(

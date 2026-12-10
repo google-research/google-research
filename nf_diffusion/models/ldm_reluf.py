@@ -186,10 +186,10 @@ class LDM(nn.Module):
     return out
 
   def sample_step_i_d(self, i, d, T, z_t, cond, rng):
-    """Sample a step [i] out total [ttl_t].
+    """Sample a step [i] out total [ttl_t]. 
 
       NOTE: i, d are in the range of [0, max_steps].
-      NOTE: i=0 means go from T_max to T_max - d
+      NOTE: i=0 means go from T_max to T_max - d 
       NOTE: here, small i means small amount of denoising steps.
     """
     rng_body = jax.random.fold_in(rng, i)
@@ -215,8 +215,8 @@ class LDM(nn.Module):
 
   def sample_step(self, i, T, z_t, cond, rng):
     """Sample a step [i] out total [ttl_t].
-
-      NOTE: i=0 means go from T_max to T_max - d
+    
+      NOTE: i=0 means go from T_max to T_max - d 
       NOTE: here, small i means small amount of denoising steps.
     """
     return self.sample_step_i_d(i, 1, T, z_t, cond, rng)[0]

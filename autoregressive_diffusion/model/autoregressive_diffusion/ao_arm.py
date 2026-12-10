@@ -36,9 +36,9 @@ Array = jnp.ndarray
 class ArbitraryOrderARM(struct.PyTreeNode):
   """Static model object that wraps important model functions."""
   config: ml_collections.config_dict.config_dict.ConfigDict
-  apply_fn: Callable[Ellipsis, Any]
-  logprob_fn: Callable[Ellipsis, Any]
-  sample_fn: Callable[Ellipsis, Any]
+  apply_fn: Callable[..., Any]
+  logprob_fn: Callable[..., Any]
+  sample_fn: Callable[..., Any]
   out_dist: Any
   required_num_outputs: int
   neural_net: Any

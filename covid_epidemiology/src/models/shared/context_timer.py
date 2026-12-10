@@ -24,7 +24,7 @@ from absl import app
 import pandas as pd
 
 
-def main(argv: Sequence[str]) -> None:
+def main(argv):
   if len(argv) > 1:
     raise app.UsageError("Too many command-line arguments.")
 
@@ -64,7 +64,7 @@ class Timer:
   # If true will output the max and min durations in addition to the average
   output_max_min: bool = True
 
-  def __init__(self, name: str = __name__, display_output: bool = True):
+  def __init__(self, name = __name__, display_output = True):
     """Time and identify blocks of code using this name.
 
     Args:
@@ -92,7 +92,7 @@ class Timer:
       duration = end_time - self.start_time
       self._log_msg_filtered(f"{duration:.03f}s {self.end_name}")
 
-  def _log_msg_filtered(self, msg: str) -> None:
+  def _log_msg_filtered(self, msg):
     """Log a message depending on the output method.
 
     Args:
@@ -104,15 +104,15 @@ class Timer:
     self._log_msg(msg)
 
   @property
-  def start_name(self) -> str:
+  def start_name(self):
     return f"{'>' * self.depth} {self.name}"
 
   @property
-  def end_name(self) -> str:
+  def end_name(self):
     return f"{self.name} {'<' * self.depth}"
 
   @classmethod
-  def _log_msg(cls, msg: str) -> None:
+  def _log_msg(cls, msg):
     if cls.output_method.lower().startswith("log"):
       logging.debug(msg)
     elif cls.output_method.lower() in ["tf", "tf.print", "tf_print"]:
@@ -123,12 +123,12 @@ class Timer:
       print(msg)
 
   @classmethod
-  def reset_timings(cls) -> None:
+  def reset_timings(cls):
     """Clear the current timings."""
     cls._run_timings = []
 
   @classmethod
-  def get_timings(cls, calculate_self_time: bool = True) -> pd.DataFrame:
+  def get_timings(cls, calculate_self_time = True):
     """Get all the raw timing information."""
     timing_df = pd.DataFrame(cls._run_timings)
     first_start = timing_df["start"].min()
@@ -145,7 +145,7 @@ class Timer:
     return timing_df
 
   @classmethod
-  def get_profile(cls, calculate_self_time: bool = True) -> pd.DataFrame:
+  def get_profile(cls, calculate_self_time = True):
     """Get the profiling results."""
     timings = cls.get_timings(calculate_self_time=calculate_self_time)
     name_gb = timings.groupby(["name"])
@@ -185,7 +185,7 @@ class Timer:
     return output.sort_values("start")
 
   @classmethod
-  def print_profile(cls, calculate_self_time: bool = True) -> None:
+  def print_profile(cls, calculate_self_time = True):
     """Logs the full profile via the method selected.
 
     Args:
@@ -207,8 +207,8 @@ class Timer:
       cls._log_msg(str(profile))
 
 
-def _calculate_self_time(current_index: Any, current_row: pd.Series,
-                         input_df: pd.DataFrame):
+def _calculate_self_time(current_index, current_row,
+                         input_df):
   """Calculate the amount of time spent in a block excluding sub-blocks."""
   # Already calculated the time for this row
   if pd.notnull(current_row["self"]):

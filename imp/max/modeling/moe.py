@@ -72,7 +72,7 @@ class BaseMoE(nn.Module):
     router_kwargs: Optional tuple of pairs with further router parameters.
     router_kernel_shardings: Sharding annotations for router weights' kernels.
     tokens_shardings: Sharding annotations of the input array. This should
-      represent (('expert', 'data'), 'instance', 'length', 'dim'), where
+      represent (('expert', 'data'), 'instance', 'length', 'dim'), where 
       ('expert', 'data') represent the 'batch' super-axis. Please note that
       'instance', 'length', and 'dim' could all be None in the global mesh.
     model_axis_size: Size of the model parallel submesh. Model parallelism
@@ -85,7 +85,7 @@ class BaseMoE(nn.Module):
   comm_dtype: jax.typing.DTypeLike
   split_params: bool
   optimize_parallel_comms: bool
-  router_kwargs: tuple[tuple[str, Any], Ellipsis]
+  router_kwargs: tuple[tuple[str, Any], ...]
   router_kernel_shardings: typing.ShardingAxes
   tokens_shardings: typing.ShardingAxes
   model_axis_size: int
@@ -829,14 +829,14 @@ class SparseMoEwithExpert(BaseSparseMoE):
   """SparseMoE with expert as init args."""
 
   expert: nn.Module
-  rng_keys: tuple[str, Ellipsis]
+  rng_keys: tuple[str, ...]
 
 
 class SoftMoEwithExpert(BaseSoftMoE):
   """SoftMoE with expert as init args."""
 
   expert: nn.Module
-  rng_keys: tuple[str, Ellipsis]
+  rng_keys: tuple[str, ...]
 
 
 def _num_groups(num_tokens,

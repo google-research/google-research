@@ -31,14 +31,14 @@ from cisc.src.post_processing import aggregators
 
 
 def group_by_question_id(
-    df: pd.DataFrame,
+    df,
     confidence_cols=(
         'verbal_confidence',
         'logit_confidence',
         'response_probability',
         'binary_confidence',
     ),
-) -> pd.DataFrame:
+):
   """Groups the dataframe by question id."""
   for conf_col in confidence_cols:
     nan_cnt = df[conf_col].isna().sum()
@@ -58,10 +58,10 @@ def group_by_question_id(
 
 def run_eval_for_num_traces(
     df,
-    num_traces: int,
-    eval_func_configs: list[aggregators.AggregatorConfig],
+    num_traces,
+    eval_func_configs,
     bootstrap_num,
-) -> dict[str, list[float]]:
+):
   """Runs all the eval fuctions specified in in `eval_func_names` on the `df`.
 
   From each row, sample `bootstrap_num` samples of size `num_traces`, and run
@@ -116,7 +116,7 @@ def run_eval_for_num_traces(
   bootstrap_scores = {config.config_name(): [] for config in eval_func_configs}
 
   def run_eval(
-      metric_name: str, eval_func: Callable[[Any], Any], samples, label
+      metric_name, eval_func, samples, label
   ):
     answers = np.array([eval_func(s) for s in samples])
     bootstrap_scores[metric_name].append((answers == label).mean())
@@ -200,12 +200,12 @@ def run_eval_for_num_traces(
 
 
 def score(
-    df: pd.DataFrame,
-    eval_func_configs: list[aggregators.AggregatorConfig],
-    traces_lens: list[int],
-    num_bootstrap: int,
+    df,
+    eval_func_configs,
+    traces_lens,
+    num_bootstrap,
     return_per_question_scores=False,
-) -> dict[str, list[float] | list[list[float]]]:
+):
   """Runs a bunch of aggregators on the dataframe.
 
   Args:
@@ -243,7 +243,7 @@ def score(
   return stats
 
 
-def is_none_or_empty_string(x: Any):
+def is_none_or_empty_string(x):
   return (x is None) or (x == '') or pd.isna(x)
 
 
@@ -274,7 +274,7 @@ class _WQDVerdict(Enum):
 
 def _is_higher_confidence_better(
     answer1, confidence1, confidence2, golden_label
-) -> _WQDVerdict:
+):
   """Returns True if the higher confidence trace is better."""
   if np.isclose(confidence1, confidence2):
     return _WQDVerdict.TIE
@@ -284,11 +284,11 @@ def _is_higher_confidence_better(
 
 
 def _calc_wqd_eval_for_row(
-    row: pd.Series,
-    confidence_col_name: str,
-    num_bootstrap: int,
-    rnd: random.Random,
-) -> pd.Series:
+    row,
+    confidence_col_name,
+    num_bootstrap,
+    rnd,
+):
   """Calculates the two traces eval for a single row."""
 
   confidences = row[confidence_col_name]
@@ -338,8 +338,8 @@ class WQDEvalStats:
 
 
 def wqd_eval(
-    df: pd.DataFrame, confidence_col_name: str, num_bootstrap: int
-) -> WQDEvalStats:
+    df, confidence_col_name, num_bootstrap
+):
   """Samples pairs of traces and checks if higher confidence is better.
 
   First filters out all rows where both traces are correct or both are wrong.

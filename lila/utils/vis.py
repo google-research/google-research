@@ -234,11 +234,11 @@ class DisplayNormals(DisplayBase):
         Converts a normal map prediction tensor to an RGB visualization tensor.
 
         Args:
-            pred (torch.Tensor): Normal map tensor with shape (N, 3, H, W)
+            pred (torch.Tensor): Normal map tensor with shape (N, 3, H, W) 
                                  and values expected in the range [-1, 1].
 
         Returns:
-            torch.Tensor: RGB visualization tensor with shape (N, 3, H, W)
+            torch.Tensor: RGB visualization tensor with shape (N, 3, H, W) 
                           and values as torch.uint8 in the range [0, 255].
         """
         pred = F.normalize(pred, dim=1, p=2)
@@ -409,13 +409,13 @@ def flow_to_image(flow_uv, clip_flow=None, convert_to_bgr=False):
 def overlay_masks(images, masks, lut, alpha=0.5):
     """
     Overlays segmentation masks on images with transparency and white boundaries.
-
+    
     Args:
         images: Tensor [B, 3, H, W], float [0, 1].
         masks:  Tensor [B, H, W], integer indices.
         lut:    Tensor [256, 3], RGB colors.
         alpha:  Float, transparency of the mask (0=image only, 1=mask only).
-
+        
     Returns:
         Tensor [B, 3, H, W] with the visualization.
     """

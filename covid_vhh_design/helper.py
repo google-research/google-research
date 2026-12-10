@@ -53,7 +53,7 @@ class Bunch(collections.OrderedDict):
     pass
 
 
-def to_list(values: Any, keep_none: bool = False) -> list[Any]:
+def to_list(values, keep_none = False):
   """Converts `values` of any type to a `list`."""
   if (
       isinstance(values, collections.abc.Iterable)
@@ -68,8 +68,8 @@ def to_list(values: Any, keep_none: bool = False) -> list[Any]:
 
 
 def ordered_intersection(
-    ordered_values: Sequence[Any], values: Sequence[Any]
-) -> list[Any]:
+    ordered_values, values
+):
   """Returns the values in ordered_values that exist in values preserving order.
 
   Similar to set(ordered_values) & set(values), but preserves the order of
@@ -90,14 +90,14 @@ def ordered_intersection(
   return [value for value in ordered_values if value in set(values)]
 
 
-def tprint(value: Any, *args, **kwargs) -> None:
+def tprint(value, *args, **kwargs):
   """Calls `print` with `flush=True`."""
   if args:
     value %= args
   print(value, flush=True, **kwargs)
 
 
-def unique(values: Sequence[Any], sort: bool = False) -> Any:
+def unique(values, sort = False):
   """Returns a list of unique values.
 
   Args:
@@ -114,7 +114,7 @@ def unique(values: Sequence[Any], sort: bool = False) -> Any:
   return sorted(values) if sort else values
 
 
-def get_unique_value(values: Sequence[Any]) -> Any:
+def get_unique_value(values):
   """Returns the unique value of `values`.
 
   Expects `values` to be an iterable of a single unique values, which it
@@ -135,7 +135,7 @@ def get_unique_value(values: Sequence[Any]) -> Any:
   return unique_values[0]
 
 
-def infer_compression(path: str) -> str | None:
+def infer_compression(path):
   """Infers the Pandas compression given a file path (see docu pd.to_csv)."""
   ext = os.path.splitext(path)[1][1:]
   if ext == 'gz':
@@ -147,8 +147,8 @@ def infer_compression(path: str) -> str | None:
 
 
 def read_csv(
-    path: str, compression: str | None = 'infer', **kwargs
-) -> pd.DataFrame:
+    path, compression = 'infer', **kwargs
+):
   """Reads a `pd.DataFrame` from a (compressed) CSV file.
 
   Args:
@@ -170,10 +170,10 @@ def read_csv(
 
 
 def impute_inf(
-    df_or_series: DataFrameOrSeries,
+    df_or_series,
     imputation_fn,
-    fill_value: float = np.nan,
-) -> DataFrameOrSeries:
+    fill_value = np.nan,
+):
   """Replaces Inf values of a Series or DataFrame.
 
   Args:
@@ -200,22 +200,22 @@ def impute_inf(
     return series
 
 
-def max_impute_inf(df_or_series: DataFrameOrSeries) -> DataFrameOrSeries:
+def max_impute_inf(df_or_series):
   """Max imputes Inf values of a Series or DataFrame."""
   return impute_inf(df_or_series, np.max)
 
 
-def drop_inf_df(df: pd.DataFrame, column: str) -> pd.DataFrame:
+def drop_inf_df(df, column):
   """Drop rows with `inf` values in column."""
   return df.loc[~np.isinf(df.loc[:, column])]
 
 
 def map_values(
-    df_or_series: DataFrameOrSeries,
-    mapping: Mapping[Any, Any],
-    ignore_unmapped: bool = True,
+    df_or_series,
+    mapping,
+    ignore_unmapped = True,
     **kwargs,
-) -> DataFrameOrSeries:
+):
   """Maps `values` according the `mapping` dict or tuple."""
   mapping = dict(mapping)
   if ignore_unmapped:
@@ -225,8 +225,8 @@ def map_values(
 
 
 def map_columns(
-    df: pd.DataFrame, ignore_missing: bool = False, **column_mappings
-) -> pd.DataFrame:
+    df, ignore_missing = False, **column_mappings
+):
   """Replaces values of one or more columns.
 
   Args:
@@ -251,7 +251,7 @@ def map_columns(
   return df
 
 
-def safe_merge(df: pd.DataFrame, *args, **kwargs) -> pd.DataFrame:
+def safe_merge(df, *args, **kwargs):
   """Returns `df.merge(*args, **kargs)` and fails if the length changes."""
   merged = df.merge(*args, **kwargs)
   if len(merged) != len(df):

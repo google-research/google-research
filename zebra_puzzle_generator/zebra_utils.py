@@ -21,7 +21,7 @@ import random
 from typing import Any, Dict, List, Optional, Tuple
 
 
-def th(i: int) -> str:
+def th(i):
   """Turning a number i into i-th. Only works correctly for i < 100."""
   if i == 1:
     return '1st'
@@ -39,8 +39,8 @@ def th(i: int) -> str:
 
 
 def get_attr_num(
-    entity_tuple: Tuple[str, int, int],
-    num_numerical_attrs: int = 1) -> int:
+    entity_tuple,
+    num_numerical_attrs = 1):
   if entity_tuple[0] == 'c':
     return entity_tuple[1] + num_numerical_attrs
   else:
@@ -48,8 +48,8 @@ def get_attr_num(
 
 
 def convert_to_readable_entity(
-    attr: int, value: int, num_numerical_attrs: int = 1
-    ) -> Tuple[str, int, int]:
+    attr, value, num_numerical_attrs = 1
+    ):
   if attr < num_numerical_attrs:
     return ('n', attr, value)
   else:
@@ -57,11 +57,11 @@ def convert_to_readable_entity(
 
 
 def check_redundant(
-    clue_type: str,
-    lhs_list: List[Tuple[str, int, int]],
-    rhs_list: List[Tuple[str, int, int]],
-    answer_table: Optional[List[List[int | None]]] = None,
-    num_numerical_attrs: int = 1) -> bool:
+    clue_type,
+    lhs_list,
+    rhs_list,
+    answer_table = None,
+    num_numerical_attrs = 1):
   """Checks if all entities in clue are already grounded, rendering the clue redundant.
 
   Args:
@@ -877,11 +877,11 @@ class ZebraSolverStep:
   )
 
 
-def get_referring_phrase(attribute: Attribute, index: int) -> str:
+def get_referring_phrase(attribute, index):
   return attribute.referring_phrase_generator(attribute.values[index])
 
 
-def convert_list_to_string_of_positions(vals: List[int]) -> str:
+def convert_list_to_string_of_positions(vals):
   """Converts list of integer values to string of positions.
 
   Args:
@@ -905,9 +905,9 @@ def convert_list_to_string_of_positions(vals: List[int]) -> str:
 
 
 def is_relevant_to_deduction(
-    entity: Tuple[str, int, int],
-    position: int,
-    fills: List[Tuple[Tuple[str, int, int], int]]) -> bool:
+    entity,
+    position,
+    fills):
   """Compute whether a particular entity, position combination is relevant for a list of fills.
 
   Args:
@@ -933,7 +933,7 @@ def is_relevant_to_deduction(
 
 
 def new_fills_in_reasoning_block(
-    block: List[ZebraSolverStep]) -> List[Tuple[Tuple[str, int, int], int]]:
+    block):
   """Returns a list of newly filled cells by a reasoning block.
 
   Args:
@@ -1020,9 +1020,9 @@ class SymbolicToNaturalLanguageMapper:
 
   def __init__(
       self,
-      symbolic_puzzle: SymbolicZebraPuzzle,
-      symbolic_solution: List[List[ZebraSolverStep]],
-      ground_truth: SymbolicZebraGroundTruth):
+      symbolic_puzzle,
+      symbolic_solution,
+      ground_truth):
     self.symbolic_puzzle = symbolic_puzzle
     self.symbolic_solution = symbolic_solution
     self.ground_truth = ground_truth
@@ -1053,7 +1053,7 @@ class SymbolicToNaturalLanguageMapper:
       )
     self.attribute_map = attribute_map
 
-  def create_puzzle_preamble(self) -> str:
+  def create_puzzle_preamble(self):
     """Creates preamble for the puzzle question text.
 
     Returns:
@@ -1086,8 +1086,8 @@ class SymbolicToNaturalLanguageMapper:
     return preamble
 
   def map_symbolic_entity_to_text(
-      self, symbolic_entity: Tuple[str, int, int]
-  ) -> str:
+      self, symbolic_entity
+  ):
     if symbolic_entity[0] == 'c':
       attribute = self.attribute_map['categorical'][symbolic_entity[1]]
       return attribute.referring_phrase_generator(
@@ -1102,20 +1102,20 @@ class SymbolicToNaturalLanguageMapper:
 
   def get_comparatory_phrase(
       self,
-      numerical_attr: int,
-      comparator: str = '>') -> str:
+      numerical_attr,
+      comparator = '>'):
     attribute = self.attribute_map['numerical'][numerical_attr]
     return attribute.comparatory_phrases[comparator]
 
-  def get_neighbor_phrase(self, numerical_attr: int) -> str:
+  def get_neighbor_phrase(self, numerical_attr):
     attribute = self.attribute_map['numerical'][numerical_attr]
     return attribute.neighbor_phrase
 
-  def get_immediate_left_phrase(self, numerical_attr: int) -> str:
+  def get_immediate_left_phrase(self, numerical_attr):
     attribute = self.attribute_map['numerical'][numerical_attr]
     return attribute.immediate_left_phrase
 
-  def map_symbolic_clues(self) -> str:
+  def map_symbolic_clues(self):
     """Maps a list of symbolic clues to text.
 
     Returns:
@@ -1190,7 +1190,7 @@ class SymbolicToNaturalLanguageMapper:
           clues_text += clue_text
     return clues_text
 
-  def create_puzzle_question_and_answer(self) -> Tuple[str, str, str]:
+  def create_puzzle_question_and_answer(self):
     """Generate a numerical question based on final tabular solution of the puzzle.
 
     Returns:
@@ -1240,12 +1240,12 @@ class SymbolicToNaturalLanguageMapper:
     answer = f'${(self.symbolic_puzzle.n+1)*(fill2[1]+1) + fill1[1] + 1}$'
     return question, answer_with_cot, answer
 
-  def map_symbolic_puzzle(self) -> str:
+  def map_symbolic_puzzle(self):
     preamble = self.create_puzzle_preamble()
     clues_text = self.map_symbolic_clues()
     return preamble + clues_text
 
-  def get_attribute(self, j: int) -> Attribute:
+  def get_attribute(self, j):
     assert self.attribute_map is not None
     if j > 0:
       return self.attribute_map['categorical'][j-1]
@@ -1254,7 +1254,7 @@ class SymbolicToNaturalLanguageMapper:
 
   def get_grounding_preamble(
       self,
-      entity: Tuple[str, int, int], position: int) -> str:
+      entity, position):
     text = 'Since we know that '
     text += self.map_symbolic_entity_to_text(entity)
     text += ' is at the ' + th(position+1) + ' position'
@@ -1264,7 +1264,7 @@ class SymbolicToNaturalLanguageMapper:
 
   def get_answer_table_as_text(
       self,
-      answer_table: List[List[int | None]]) -> str:
+      answer_table):
     """Convert answer table to readable text format.
 
     Args:
@@ -1327,7 +1327,7 @@ class SymbolicToNaturalLanguageMapper:
       answer += '\n' + '-' * table_width + '\n'
     return answer
 
-  def map_symbolic_solution(self) -> str:
+  def map_symbolic_solution(self):
     """Map symbolic solution to readable text format.
 
     Returns:

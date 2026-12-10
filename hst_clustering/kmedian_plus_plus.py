@@ -139,13 +139,13 @@ def _private_optimize_obj(
     data, weights=None, max_num_points=None, privacy_params=None
 ):
   """Privately optimizes the k median objective.
-
+  
   Args:
     data: Data to find the optimal center.
     weights: Optional weights for each point in the dataset.
     max_num_points: Optional max number of points to use from the data.
     privacy_params: PrivacyPrams object.
-
+  
   Returns:
     A center and the objective value of the function.
   """

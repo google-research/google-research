@@ -302,11 +302,11 @@ class Phase:
   name: str
   role: Optional[str]
   scaffold: Optional[str]
-  sections: Tuple[int, Ellipsis]
+  sections: Tuple[int, ...]
   actions: Dict[str, Optional[str]]
   results: Dict[str, Optional[str]] = dataclasses.field(default_factory=dict)
-  predicates: Tuple[Tuple[str, Optional[str]], Ellipsis] = ()
-  turn_artifacts: Tuple[str, Ellipsis] = ()
+  predicates: Tuple[Tuple[str, Optional[str]], ...] = ()
+  turn_artifacts: Tuple[str, ...] = ()
 
 
 #: Where a node with no recorded phase begins. Uniform -- there is no fast path

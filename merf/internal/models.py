@@ -372,7 +372,7 @@ class PropMLP(nn.Module):
 
   net_depth: int = 1  # The depth of the first part of MLP.
   net_width: int = 64  # The width of the first part of MLP.
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
 
   @nn.compact
@@ -397,7 +397,7 @@ class DensityAndFeaturesMLP(nn.Module):
 
   net_depth: int = 1  # The depth of the first part of MLP.
   net_width: int = 64  # The width of the first part of MLP.
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
 
   @nn.compact
@@ -426,7 +426,7 @@ class DeferredMLP(nn.Module):
   net_depth: int = 2
   net_width: int = 16
   deg_enc: int = 4
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
 
   @nn.compact

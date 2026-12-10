@@ -524,9 +524,9 @@ class DownsampleStack(nn.Module):
 
   Attributes:
     config: Config. Fields in config:
-        # (deprecated) num_res_blocks: int. Number of ResNet blocks in the
+        # (deprecated) num_res_blocks: int. Number of ResNet blocks in the 
         # upsample stack.
-        num_res_blocks:
+        num_res_blocks: 
           Sequential[int]. Number of ResNet blocks in the upsample stack.
         attn_resolutions: Tuple[int]. At these resolutions an attention block is
             used.

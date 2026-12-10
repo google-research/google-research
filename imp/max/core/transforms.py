@@ -41,7 +41,7 @@ def remat(module,
           scanned = False,
           static_argnums = ()):
   """Maybe apply lifted jax.lax.remat to a Flax module.
-
+  
   Args:
     module: The to-be-rematted flax module.
     level: The checkpointing level.
@@ -87,7 +87,7 @@ def scan(
     rng_keys = (),
 ):
   """Scans a module with same config and returns the configurable stack.
-
+  
   jax.lax.scan and its lifted versions under Flax have strict assumptions.
   The (to-be-scanned) module should only accept an init followed by carry
   arguments: inputs, carry. It should also output the transformed init and its
@@ -108,7 +108,7 @@ def scan(
   This wrapper is generic enough to accommodate with most usecases. However, it
   assumes that the to-be-scanned module has this input structure:
   inputs, carry1, carry2, ... and user should call it with same order.
-
+  
   Args:
     module: The to-be-instantiated flax module.
     length: The number of layer instantiations.

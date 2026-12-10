@@ -54,7 +54,7 @@ class GridGraph(networkx_graph.NetworkXRoadGraph):
   min_node_gap: float = 3  # Distance between highways
 
   # Data contamination parameters
-  splits: tuple[float, Ellipsis] = (1, 0.0, 0.0)
+  splits: tuple[float, ...] = (1, 0.0, 0.0)
 
   def __init__(
       self,

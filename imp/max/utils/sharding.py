@@ -126,7 +126,7 @@ def shard_arrays_tree(arrays_tree,
                       enforce = False,
                       match_ranks = True):
   """Shards an array according to the sharding axes.
-
+  
   Note that leaves in `shardings_tree` must be one of the following:
   {None, jax.sharding.PartitionSpec, Sequence[str | None | Sequence[str]]}
   If an empty tuple is passed, it won't be considered as a "replication". If you

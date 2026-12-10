@@ -34,10 +34,10 @@ class RandomizedThreshold:
   predictions of the original classifier.
   """
 
-  def __init__(self, gamma: float = 1.0,
-               eps: float = 0.0,
-               rho: Optional[float] = None
-               ) -> None:
+  def __init__(self, gamma = 1.0,
+               eps = 0.0,
+               rho = None
+               ):
     """Instantiate object.
 
     Args:
@@ -66,14 +66,14 @@ class RandomizedThreshold:
     self.mus = []
 
   def fit(self,
-          y_orig: np.ndarray,
-          group_feature: np.ndarray,
-          sgd_steps: int = 10_000,
-          full_gradient_epochs: int = 1_000,
-          verbose: bool = True,
-          batch_size: int = 256,
-          ignore_warnings: bool = False
-          ) -> None:
+          y_orig,
+          group_feature,
+          sgd_steps = 10_000,
+          full_gradient_epochs = 1_000,
+          verbose = True,
+          batch_size = 256,
+          ignore_warnings = False
+          ):
     """Debias predictions w.r.t. the sensitive class in each demographic group.
 
     IMPORTANT: If this is used for postprocessing a classifier,
@@ -217,10 +217,10 @@ class RandomizedThreshold:
     self.mus = mus_final
 
   def predict(self,
-              y_orig: np.ndarray,
-              group_feature: np.ndarray,
-              ignore_warnings: bool = False
-              ) -> np.ndarray:
+              y_orig,
+              group_feature,
+              ignore_warnings = False
+              ):
     """Debiases the predictions.
 
     Given the original scores y, post-process them such that the predictions

@@ -591,12 +591,12 @@ def main(argv):
             f"FLAG_DATASET_NAME.value unsupported: `{FLAG_DATASET_NAME.value}`"
         )
 
-    make_training_dataset: Callable[Ellipsis, tf.data.Dataset] = functools.partial(
+    make_training_dataset: Callable[..., tf.data.Dataset] = functools.partial(
         call_lm_preproc,
         split="train",
         repeat=False,
     )
-    make_eval_dataset: Callable[Ellipsis, tf.data.Dataset] = functools.partial(
+    make_eval_dataset: Callable[..., tf.data.Dataset] = functools.partial(
         call_lm_preproc,
         split="eval",
         repeat=True,

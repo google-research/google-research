@@ -136,14 +136,8 @@ class NeRFSceneManager(pycolmap.SceneManager):
 
   def process(
       self,
-      load_points: bool = False,
-  ) -> Tuple[
-      Sequence[str],
-      np.ndarray,
-      np.ndarray,
-      Optional[Mapping[str, float]],
-      camera_utils.ProjectionType,
-  ]:
+      load_points = False,
+  ):
     """Applies NeRF-specific postprocessing to the loaded pose data.
 
     Args:
@@ -233,8 +227,8 @@ def flatten_data(images):
 
 
 def _compute_near_far_planes_from_config(
-    config: configs.Config, scene_metadata: Optional[dict[str, Any]]
-) -> tuple[float, float]:
+    config, scene_metadata
+):
   """Computes near and far planes based on the config settings."""
   near = config.near
   far = config.far
@@ -497,7 +491,7 @@ class Dataset(metaclass=abc.ABCMeta):
   """
 
   def __init__(
-      self, split: str, data_dir: str, config: configs.Config, **kwargs
+      self, split, data_dir, config, **kwargs
   ):
     super().__init__()
 
@@ -645,7 +639,7 @@ class Dataset(metaclass=abc.ABCMeta):
   # Would be nice to use `@functools.cached_property` is it was supported by
   # CiderV language service
   @property
-  def data_path(self) -> epath.Path:
+  def data_path(self):
     """pathlib-like version of `data_dir`."""
     return epath.Path(self.data_dir)
 
@@ -673,12 +667,12 @@ class Dataset(metaclass=abc.ABCMeta):
 
   def _make_ray_batch(
       self,
-      pix_x_int: np.ndarray,
-      pix_y_int: np.ndarray,
-      cam_idx: Union[np.ndarray, np.int32],
-      lossmult: Optional[np.ndarray] = None,
-      rgb: Optional[np.ndarray] = None,
-  ) -> utils.Batch:
+      pix_x_int,
+      pix_y_int,
+      cam_idx,
+      lossmult = None,
+      rgb = None,
+  ):
     """Creates ray data batch from pixel coordinates and camera indices.
 
     All arguments must have broadcastable shapes. If the arguments together
@@ -698,7 +692,7 @@ class Dataset(metaclass=abc.ABCMeta):
       This is the batch provided for one NeRF train or test iteration.
     """
 
-    broadcast_scalar = lambda x: np.broadcast_to(x, pix_x_int.shape)[..., None]
+    broadcast_scalar = lambda x: np.broadcast_to(x, pix_x_int.shape)[Ellipsis, None]
     ray_kwargs = {
         'lossmult': broadcast_scalar(1.0) if lossmult is None else lossmult,
         'near': broadcast_scalar(self.near),
@@ -774,7 +768,7 @@ class Dataset(metaclass=abc.ABCMeta):
       batch['masks'] = self.mask_images[cam_idx, pix_y_int, pix_x_int]
     return utils.Batch(**batch)
 
-  def _next_train(self) -> utils.Batch:
+  def _next_train(self):
     """Sample next training batch (random rays)."""
     if self._flattened:
       # In the case where all images have been flattened into an array of pixels
@@ -782,9 +776,9 @@ class Dataset(metaclass=abc.ABCMeta):
       n_pixels = self.indices_flattened.shape[0]
       metaindices = np.random.randint(0, n_pixels, (self._batch_size,))
       indices_flattened = self.indices_flattened[metaindices]
-      cam_idx = indices_flattened[..., 0]
-      pix_x_int = indices_flattened[..., 1]
-      pix_y_int = indices_flattened[..., 2]
+      cam_idx = indices_flattened[Ellipsis, 0]
+      pix_x_int = indices_flattened[Ellipsis, 1]
+      pix_y_int = indices_flattened[Ellipsis, 2]
       rgb = self.images_flattened[metaindices]
 
     else:
@@ -830,23 +824,23 @@ class Dataset(metaclass=abc.ABCMeta):
 
   def generate_flattened_ray_batch(
       self, cam_idx, n_samples=10000
-  ) -> utils.Batch:
+  ):
     """Generate flattened ray batch for a specified camera in the dataset."""
     images_flattened, indices_flattened = flatten_data(
         self.images[cam_idx][None]
     )
     n_pixels = images_flattened.shape[0]
     mask_indices = np.random.randint(0, n_pixels, (n_samples,))
-    cam_idx = indices_flattened[..., 0][mask_indices]
-    pix_x_int = indices_flattened[..., 1][mask_indices]
-    pix_y_int = indices_flattened[..., 2][mask_indices]
+    cam_idx = indices_flattened[Ellipsis, 0][mask_indices]
+    pix_x_int = indices_flattened[Ellipsis, 1][mask_indices]
+    pix_y_int = indices_flattened[Ellipsis, 2][mask_indices]
     rgb = images_flattened[mask_indices]
 
     return self._make_ray_batch(
         pix_x_int, pix_y_int, cam_idx, lossmult=None, rgb=rgb
     )
 
-  def generate_ray_batch(self, cam_idx: int) -> utils.Batch:
+  def generate_ray_batch(self, cam_idx):
     """Generate ray batch for a specified camera in the dataset."""
     # Generate rays for all pixels in the image.
     if self._flattened and not self.render_path:
@@ -862,8 +856,8 @@ class Dataset(metaclass=abc.ABCMeta):
       return self._make_ray_batch(pix_x_int, pix_y_int, cam_idx)  # pytype: disable=wrong-arg-types  # numpy-scalars
 
   def get_train_cameras(
-      self, config: configs.Config, return_jax_cameras: bool = False
-  ) -> tuple[chex.Array, chex.Array, Any, Any, Any] | camera_lib.Camera:
+      self, config, return_jax_cameras = False
+  ):
     """Returns cameras to be used for training.
 
     Args:
@@ -903,8 +897,8 @@ class Dataset(metaclass=abc.ABCMeta):
     return cameras
 
   def _get_perturbed_cameras(
-      self, config: configs.Config
-  ) -> tuple[chex.Array, chex.Array, Any, Any, Any]:
+      self, config
+  ):
     """Returns perturbed cameras."""
     rng = jax.random.PRNGKey(0)
     perturbed_cameras = maya_camera_utils.perturb_cameras(
@@ -931,7 +925,7 @@ class Dataset(metaclass=abc.ABCMeta):
 
   def _get_identity_cameras(
       self,
-  ) -> tuple[chex.Array, chex.Array, Any, Any, Any]:
+  ):
     """Returns a set of cameras that are the identity."""
     pixtocams, poses = self.cameras[:2]
     poses = np.broadcast_to(np.eye(3, 4)[None], poses.shape).copy()
@@ -983,7 +977,7 @@ class RayBatcher(threading.Thread):
   daemon.
   """
 
-  def __init__(self, dataset: Dataset):
+  def __init__(self, dataset):
     super().__init__()
 
     self._queue = queue.Queue(3)  # Set prefetch buffer to 3 batches.
@@ -1018,7 +1012,7 @@ class RayBatcher(threading.Thread):
       # Do NOT move test `rays` to device, since it may be very large.
       return x
 
-  def _next_test(self) -> utils.Batch:
+  def _next_test(self):
     """Sample next test batch (one full image)."""
     # Use the next camera index.
     cam_idx = self._test_camera_idx
@@ -1078,11 +1072,11 @@ class Blender(Dataset):
         image = get_img('.png') / 255.0
 
       if self._load_disps:
-        disp_image = get_img('_disp.tiff', is_16bit=True)[..., :1] / 65535.0
+        disp_image = get_img('_disp.tiff', is_16bit=True)[Ellipsis, :1] / 65535.0
       else:
         disp_image = None
       if self._load_normals:
-        normal_image = get_img('_normal.png')[..., :3] * 2.0 / 255.0 - 1.0
+        normal_image = get_img('_normal.png')[Ellipsis, :3] * 2.0 / 255.0 - 1.0
       else:
         normal_image = None
 
@@ -1110,9 +1104,9 @@ class Blender(Dataset):
       self.disp_images = np.stack(disp_images, axis=0)
     if self._load_normals:
       self.normal_images = np.stack(normal_images, axis=0)
-      self.alphas = self.images[..., -1]
+      self.alphas = self.images[Ellipsis, -1]
 
-    rgb, alpha = self.images[..., :3], self.images[..., -1:]
+    rgb, alpha = self.images[Ellipsis, :3], self.images[Ellipsis, -1:]
     self.images = rgb * alpha + (1.0 - alpha)  # Use a white background.
     self.height, self.width = self.images[0].shape[:2]
     self.camtoworlds = camtoworlds
@@ -1131,7 +1125,7 @@ class Blender(Dataset):
 class LLFF(Dataset):
   """LLFF Dataset."""
 
-  def _load_renderings(self, config: configs.Config):
+  def _load_renderings(self, config):
     """Load images from disk."""
     if config.image_subdir is None:
       image_subdir = 'images'
@@ -1231,7 +1225,7 @@ class LLFF(Dataset):
 
       images = load_indexed_images(image_dir)
       # A lot of the code assumes 3 channels so drop any alphas.
-      images = [z[..., :3] / 255.0 for z in images]
+      images = [z[Ellipsis, :3] / 255.0 for z in images]
       print(f'*** Loaded {len(images)} images from disk')
 
       if (
@@ -1497,11 +1491,11 @@ class LLFF(Dataset):
 
   def _split_indices_with_spline_keyframes(
       self,
-      config: configs.Config,
-      all_indices: np.ndarray,
-      test_indices: np.ndarray,
-      all_image_names: List[str],
-  ) -> Tuple[np.ndarray, np.ndarray]:
+      config,
+      all_indices,
+      test_indices,
+      all_image_names,
+  ):
     """Constructs train, test split indices when spline keyframes are present.
 
     When using keyframe-based spline paths, we want to avoid training on
@@ -1601,7 +1595,7 @@ class TanksAndTemplesNerfPP(Dataset):
 
     self.camtoworlds = poses
     self.focal = intrinsics[0, 0, 0]
-    self.pixtocams = np.linalg.inv(intrinsics)[..., :3, :3]
+    self.pixtocams = np.linalg.inv(intrinsics)[Ellipsis, :3, :3]
 
 
 class TanksAndTemplesFVS(Dataset):
@@ -1632,7 +1626,7 @@ class TanksAndTemplesFVS(Dataset):
     intrinsics, rot, trans = (np.load(open_fn(f'{n}.npy')) for n in names)
 
     # Convert poses from colmap world-to-cam into our cam-to-world.
-    w2c = np.concatenate([rot, trans[..., None]], axis=-1)
+    w2c = np.concatenate([rot, trans[Ellipsis, None]], axis=-1)
     c2w_colmap = np.linalg.inv(camera_utils.pad_poses(w2c))[:, :3, :4]
     c2w = c2w_colmap @ np.diag(np.array([1, -1, -1, 1]))
 
@@ -1641,11 +1635,11 @@ class TanksAndTemplesFVS(Dataset):
     self.poses = poses
 
     # A lot of the code assumes 3 channels so drop any alphas.
-    self.images = images[..., :3]
+    self.images = images[Ellipsis, :3]
     self.height, self.width = self.images[0].shape[:2]
     self.camtoworlds = poses
     self.focal = intrinsics[0, 0, 0]
-    self.pixtocams = np.linalg.inv(intrinsics)[..., :3, :3]
+    self.pixtocams = np.linalg.inv(intrinsics)[Ellipsis, :3, :3]
 
     if render_only:
       render_path = camera_utils.generate_ellipse_path(
@@ -1667,7 +1661,7 @@ class TanksAndTemplesFVS(Dataset):
           ],
       }[self.split]
 
-      self.images = self.images[indices][..., :3]
+      self.images = self.images[indices][Ellipsis, :3]
       self.camtoworlds = self.camtoworlds[indices]
 
 
@@ -1839,7 +1833,7 @@ class PixelRig(Dataset):
       self.camtoworlds = poses
       self.pixtocams = np.stack(pixtocams, axis=0)
     self.images = np.stack(images, axis=0)
-    self.images = self.images[..., :3]
+    self.images = self.images[Ellipsis, :3]
     self.height, self.width = self.images[0].shape[:2]
 
     # Create projection matrix to use for NDC space.
@@ -1910,7 +1904,7 @@ class RTMV(Dataset):
       focal = float(camera_data['intrinsics']['fx']) / config.factor
 
     self.images = np.stack(images, axis=0)
-    rgb, alpha = self.images[..., :3], self.images[..., -1:]
+    rgb, alpha = self.images[Ellipsis, :3], self.images[Ellipsis, -1:]
     self.images = rgb * alpha + (1.0 - alpha)  # Use a white background.
     self.focal = focal
     pixtocams = camera_utils.get_pixtocam(self.focal, self.width, self.height)
@@ -2004,7 +1998,7 @@ class Aerial(Dataset):
     pixtocams = pixtocams[indices]
 
     self.images = np.stack(images, axis=0)
-    self.images = self.images[..., :3]
+    self.images = self.images[Ellipsis, :3]
     self.pixtocams = pixtocams.astype(np.float32)
     self.camtoworlds = poses
     self.height, self.width = images.shape[1:3]
@@ -2072,7 +2066,7 @@ class Maya(Dataset):
         images.append(image)
 
     self.images = np.stack(images)
-    rgb, alpha = self.images[..., :3], self.images[..., -1:]
+    rgb, alpha = self.images[Ellipsis, :3], self.images[Ellipsis, -1:]
     self.images = rgb * alpha + (1.0 - alpha)  # Use a white background.
 
     model_path = gpath.GPath(data_dir, 'model.pb')
@@ -2081,8 +2075,8 @@ class Maya(Dataset):
       model = model_pb2.ModelProto.FromString(f.read())
 
     def _convert_to_jax_cameras(
-        cameras: Sequence[vision_sfm.Camera],
-    ) -> camera_lib.Camera:
+        cameras,
+    ):
       """Converts a sequence of vsfm Cameras to a diffren jax Camera."""
       return misc_utils.tree_collate(
           [camera_io.from_sfm_camera(c) for c in cameras]

@@ -98,7 +98,7 @@ def boosted_adassp(
     gradient_clip_norm: Clipping norm for gradients.
     epsilon: The output will satisfy (epsilon, delta)-DP.
     delta: The output will satisfy (epsilon, delta)-DP.
-
+    
   Returns:
     An array of coefficients for a regression model computed using
     BoostedAdaSSP. See Algorithm 1 of https://arxiv.org/pdf/2303.03451.pdf for

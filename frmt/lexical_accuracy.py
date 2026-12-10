@@ -113,7 +113,7 @@ _PORTUGUESE_TERMS = immutabledict({
 _StrOrPurePath = Union[str, pathlib.PurePath]
 
 
-def _open_file(path: _StrOrPurePath, mode: str = "r") -> IO[str]:
+def _open_file(path, mode = "r"):
   return open(path, mode)  # pylint: disable=unreachable
 
 
@@ -131,7 +131,7 @@ class ZhScript(enum.Enum):
   TRADITIONAL = 2
 
 
-def _count_term_hits_with_regex(text: str, term: str) -> int:
+def _count_term_hits_with_regex(text, term):
   # Avoids overtriggering when term happens to be a substring in unrelated
   # words.
   pattern = r"\b" + term + r"\b"
@@ -139,17 +139,17 @@ def _count_term_hits_with_regex(text: str, term: str) -> int:
 
 
 def _score_terms(
-    corpus: Sequence[str],
-    matched_terms: Iterable[str],
-    mismatched_terms: Iterable[str],
-    per_example_cap: int = 1,
-    use_regex: bool = True,
-) -> TermCount:
+    corpus,
+    matched_terms,
+    mismatched_terms,
+    per_example_cap = 1,
+    use_regex = True,
+):
   """Scores term by counting number of non-overlapping substring occurrences."""
   matched_total = 0
   mismatched_total = 0
 
-  def _count(sentence: str, term: str) -> int:
+  def _count(sentence, term):
     if use_regex:
       return _count_term_hits_with_regex(sentence, term)
     else:
@@ -181,10 +181,10 @@ def _score_terms(
 
 
 def score_corpus(
-    corpus: Iterable[str],
-    terms: Mapping[str, Tuple[Iterable[str], Iterable[str]]],
-    use_regex: bool = True,
-) -> TermCounts:
+    corpus,
+    terms,
+    use_regex = True,
+):
   r"""Counts occurrences of matching and non-matching terms in corpus.
 
   Args:
@@ -211,8 +211,8 @@ def score_corpus(
   }
 
 
-def score_pt(corpus_br: Iterable[str],
-             corpus_pt: Iterable[str]) -> Tuple[TermCounts, TermCounts]:
+def score_pt(corpus_br,
+             corpus_pt):
   """Calls score_corpus using the hardcoded list of Portuguese terms."""
   # _PORTUGUESE_TERMS is already organized as (match, mismatch)-pairs for pt-BR,
   # but needs to be converted from strings to lists of strings
@@ -232,9 +232,9 @@ def score_pt(corpus_br: Iterable[str],
   return counts_br, counts_pt
 
 
-def score_zh(corpus_cn: Iterable[str], corpus_tw: Iterable[str],
-             script_cn: Optional[ZhScript],
-             script_tw: Optional[ZhScript]) -> Tuple[TermCounts, TermCounts]:
+def score_zh(corpus_cn, corpus_tw,
+             script_cn,
+             script_tw):
   """Calls score_corpus using the hardcoded list of Chinese terms."""
   # Reformat the Chinese term dictionary into (match, mismatch)-pairs for each
   # corpus, based on the script of the corpus.
@@ -261,7 +261,7 @@ def score_zh(corpus_cn: Iterable[str], corpus_tw: Iterable[str],
   return counts_cn, counts_tw
 
 
-def compute_summary(results: Sequence[TermCounts]) -> float:
+def compute_summary(results):
   """Returns the matched-fraction when summing over the results."""
   tally_matched = 0
   tally_mismatched = 0
@@ -277,8 +277,8 @@ def compute_summary(results: Sequence[TermCounts]) -> float:
   return tally_matched / (tally_matched + tally_mismatched)
 
 
-def _to_csv(corpus_results: Sequence[TermCounts], lang_codes: Sequence[str],
-            path: str) -> None:
+def _to_csv(corpus_results, lang_codes,
+            path):
   """Outputs results to CSV, assuming parallel corpus_results & lang_codes."""
   assert len(corpus_results) == len(lang_codes), (corpus_results, lang_codes)
   fieldnames = ["source_word"]
@@ -300,15 +300,15 @@ def _to_csv(corpus_results: Sequence[TermCounts], lang_codes: Sequence[str],
     writer.writerows(rows.values())
 
 
-def _maybe_read_lines(file_path: Optional[str]) -> Optional[Sequence[str]]:
+def _maybe_read_lines(file_path):
   if file_path is None:
     return None
   with _open_file(file_path) as file:
     return file.readlines()
 
 
-def _output(summary_metric: float, term_counts: Tuple[TermCounts, TermCounts],
-            lang_codes: Tuple[str, str], output_path: Optional[str]) -> None:
+def _output(summary_metric, term_counts,
+            lang_codes, output_path):
   if output_path is not None:
     _to_csv(term_counts, lang_codes, f"{output_path}_terms.csv")
     with _open_file(f"{output_path}_lex_acc.txt", mode="wt") as out:
@@ -316,9 +316,9 @@ def _output(summary_metric: float, term_counts: Tuple[TermCounts, TermCounts],
 
 
 def run_pt_eval(
-    corpus_br: Sequence[str],
-    corpus_pt: Sequence[str],
-) -> Tuple[float, Tuple[TermCounts, TermCounts]]:
+    corpus_br,
+    corpus_pt,
+):
   """Runs lexical accuracy evaluation on Portuguese.
 
   Includes lowercasing the input corpora.
@@ -344,10 +344,10 @@ def run_pt_eval(
 
 
 def run_pt_eval_from_files(
-    corpus_br_path: str,
-    corpus_pt_path: str,
-    output_path: Optional[str],
-) -> Tuple[float, Tuple[TermCounts, TermCounts]]:
+    corpus_br_path,
+    corpus_pt_path,
+    output_path,
+):
   """Runs lexical accuracy evaluation on Portuguese from files."""
   with _open_file(corpus_br_path) as file:
     corpus_br = file.readlines()
@@ -366,11 +366,11 @@ def run_pt_eval_from_files(
 
 
 def run_zh_eval(
-    corpus_cn: Sequence[str],
-    corpus_tw: Sequence[str],
-    script_cn: Optional[ZhScript],
-    script_tw: Optional[ZhScript],
-) -> Tuple[float, Tuple[TermCounts, TermCounts]]:
+    corpus_cn,
+    corpus_tw,
+    script_cn,
+    script_tw,
+):
   """Runs lexical accuracy evaluation on Chinese.
 
   Includes normalizing away spaces in the input corpora.
@@ -404,12 +404,12 @@ def run_zh_eval(
 
 
 def run_zh_eval_from_files(
-    corpus_cn_path: str,
-    corpus_tw_path: str,
-    script_cn: Optional[ZhScript],
-    script_tw: Optional[ZhScript],
-    output_path: Optional[str],
-) -> Tuple[float, Tuple[TermCounts, TermCounts]]:
+    corpus_cn_path,
+    corpus_tw_path,
+    script_cn,
+    script_tw,
+    output_path,
+):
   """Runs lexical accuracy evaluation on Chinese using file paths."""
   with _open_file(corpus_cn_path) as file:
     corpus_cn = file.readlines()

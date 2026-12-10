@@ -45,7 +45,7 @@ class DenseStack(nn.Module):
   features: int = 4096
   output_channels: int = 512
   num_layers: int = 1
-  activation: Callable[Ellipsis, Any] = nn.relu
+  activation: Callable[..., Any] = nn.relu
   last_layer_init_scale: Optional[float] = None
   dtype: Dtype = jnp.float32
 
@@ -144,7 +144,7 @@ class ResidualStack(nn.Module):
   num_blocks: int
   filters: int
   groupnorm: Optional[int] = None
-  kernel_dilations: tuple[int, Ellipsis] = (1, 2, 4, 8, 16, 32, 64, 128, 256, 512)
+  kernel_dilations: tuple[int, ...] = (1, 2, 4, 8, 16, 32, 64, 128, 256, 512)
   remat: bool = False
   dtype: Dtype = jnp.float32
   extra_resnet_block_kwargs: Optional[dict[str, Any]] = None

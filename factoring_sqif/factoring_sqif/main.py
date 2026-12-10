@@ -117,7 +117,7 @@ class SchnorrFactoringConfig:
 
   @classmethod
   def from_arxiv_paper_defaults(
-      cls, N: int, c: int, seed: int, lattice_parameter: int = 1
+      cls, N, c, seed, lattice_parameter = 1
   ):
     n = number_theory.integer_to_lattice_dimension(N, c=lattice_parameter)
     linear_eq_system_dimension = 1 + 2 * n**2
@@ -141,12 +141,12 @@ class SchnorrFactoringResult:
 
 
 def solve(
-    config: SchnorrFactoringConfig,
+    config,
     *,
-    method: str = 'bruteforce',
-    qaoa_depth: int = 1,
-    num_samples: int = 1 << 15,
-) -> SchnorrFactoringResult:
+    method = 'bruteforce',
+    qaoa_depth = 1,
+    num_samples = 1 << 15,
+):
   logging.info(f'{config}')
   num_samples = min(num_samples, 2**config.lattice_dimension)
   # Algorithm
@@ -252,7 +252,7 @@ def solve(
   )
 
 
-def n_bit_integer(bits: int, seed: int) -> int:
+def n_bit_integer(bits, seed):
   from sage.arith import misc
   from sage.misc.randstate import set_random_seed
 

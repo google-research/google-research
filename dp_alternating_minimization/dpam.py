@@ -49,16 +49,16 @@ class Sanitizer:
 
   def __init__(
       self,
-      budget: Optional[float] = None,
-      method: str = "adaptive_weights",
-      item_frac: float = 1,
-      center: bool = False,
-      center_users: bool = False,
-      count_stddev: float = 0,
-      count_sample: Optional[int] = None,
-      weight_exponent: float = 0,
-      exact_split: bool = False,
-      random_seed: Optional[int] = None):
+      budget = None,
+      method = "adaptive_weights",
+      item_frac = 1,
+      center = False,
+      center_users = False,
+      count_stddev = 0,
+      count_sample = None,
+      weight_exponent = 0,
+      exact_split = False,
+      random_seed = None):
     """Initializes a Sanitizer.
 
     Args:
@@ -100,8 +100,8 @@ class Sanitizer:
     self.exact_split = exact_split
 
   def preprocess_data(self,
-                      dataset: "Dataset",
-                      value_key: str) -> Tuple[InputMatrix, np.ndarray]:
+                      dataset,
+                      value_key):
     """Preprocesses the data.
 
     All steps below are optional. By default, no filtering and no sampling is
@@ -222,7 +222,7 @@ class Sanitizer:
           scale=self.count_stddev, size=num_items)
     return np.maximum(1, counts)
 
-  def get_dp_event_noisy_count(self) -> dp_accounting.DpEvent:
+  def get_dp_event_noisy_count(self):
     """Gets DpEvent for noisy count."""
     if not (self.budget and self.count_sample):
       return dp_accounting.NonPrivateDpEvent()
@@ -257,11 +257,11 @@ class DPALSOptimizer:
 
   def __init__(
       self,
-      budget: float = 0,
-      max_norm: Optional[float] = None,
-      s0: float = 0,
-      s1: float = 0,
-      s2: float = 0):
+      budget = 0,
+      max_norm = None,
+      s0 = 0,
+      s1 = 0,
+      s2 = 0):
     """Initializes a DPALSOptimizer.
 
     Args:
@@ -275,7 +275,7 @@ class DPALSOptimizer:
     self.max_norm = max_norm
     self.sigmas = [s0, s1, s2]
 
-  def clip(self, embeddings: tf.Tensor) -> tf.Tensor:
+  def clip(self, embeddings):
     if not self.max_norm:
       return embeddings
     return tf.clip_by_norm(embeddings, self.max_norm, axes=[1])
@@ -295,7 +295,7 @@ class DPALSOptimizer:
     rhs = self._noisy(rhs, self.sigmas[2] * max_norm)
     return lhs, rhs
 
-  def apply_noise_gramian(self, gram: tf.Tensor) -> tf.Tensor:
+  def apply_noise_gramian(self, gram):
     """Applies noise to the global Gramian."""
     if not self.max_norm:
       return gram
@@ -304,13 +304,13 @@ class DPALSOptimizer:
 
   @tf.function(reduce_retracing=True)
   def solve(self,
-            input_batch: InputBatch,
-            variable: tf.Variable,
-            embeddings: tf.Tensor,
-            gramian: tf.Tensor,
-            reg: float,
-            unobserved_weight: float,
-            private: bool) -> tf.Tensor:
+            input_batch,
+            variable,
+            embeddings,
+            gramian,
+            reg,
+            unobserved_weight,
+            private):
     """Computes the private least squares solution.
 
     Args:
@@ -337,7 +337,7 @@ class DPALSOptimizer:
     update_indices = input_batch["update_indices"]
     return variable.scatter_update(tf.IndexedSlices(solution, update_indices))
 
-  def get_dp_event_training(self) -> dp_accounting.DpEvent:
+  def get_dp_event_training(self):
     """Gets DpEvent for DP training."""
     # The accounting is done as follows: whenever we compute a statistic with
     # L2 sensitivity k and add Gaussian noise of scale σ, the procedure is
@@ -368,9 +368,9 @@ class DPALSAccountant:
 
   def __init__(
       self,
-      sanitizer: Sanitizer,
-      optimizer: DPALSOptimizer,
-      steps: int,
+      sanitizer,
+      optimizer,
+      steps,
   ):
     """Initializes the DPALSAccountant.
 
@@ -385,9 +385,9 @@ class DPALSAccountant:
 
   def compute_epsilon(
       self,
-      target_delta: float,
-      orders: Optional[Sequence[float]] = None,
-  ) -> float:
+      target_delta,
+      orders = None,
+  ):
     """Computes epsilon."""
     orders = orders or _DEFAULT_RDP_ORDERS
     accountant = dp_accounting.rdp.RdpAccountant(orders)
@@ -404,10 +404,10 @@ class DPALSAccountant:
 
   def set_sigmas(
       self,
-      target_epsilon: float,
-      target_delta: float,
-      sigma_ratio0: float = 1,
-      sigma_ratio1: float = 1):
+      target_epsilon,
+      target_delta,
+      sigma_ratio0 = 1,
+      sigma_ratio1 = 1):
     """Sets sigmas to get the target (epsilon, delta).
 
     Args:
@@ -445,12 +445,12 @@ class DPAMAccountant:
   """Provides privacy accounting for DPAM."""
 
   def __init__(self,
-               sanitizer: Sanitizer,
-               steps: int,
-               num_users_per_batch: int,
-               num_users: int,
-               gradient_accumulation_steps: int,
-               noise_multiplier: float = 0.0):
+               sanitizer,
+               steps,
+               num_users_per_batch,
+               num_users,
+               gradient_accumulation_steps,
+               noise_multiplier = 0.0):
     """Initializes the DPAM sanitizer.
 
     Args:
@@ -475,7 +475,7 @@ class DPAMAccountant:
           f"({num_users})")
     self.sampling_probability = logical_batch_size / num_users
 
-  def get_dp_event_training(self) -> dp_accounting.DpEvent:
+  def get_dp_event_training(self):
     """Gets DpEvent for DP training."""
     if self.steps == 0:
       return dp_accounting.NoOpDpEvent()
@@ -489,10 +489,10 @@ class DPAMAccountant:
 
   def compute_epsilon(
       self,
-      target_delta: float,
-      account_for_count: bool = True,
-      orders: Optional[Sequence[float]] = None,
-  ) -> float:
+      target_delta,
+      account_for_count = True,
+      orders = None,
+  ):
     """Computes epsilon for the DPAM algorithm.
 
     Args:
@@ -518,7 +518,7 @@ class DPAMAccountant:
       print("Consider increasing the range of order.")
     return eps
 
-  def set_noise_multiplier(self, target_epsilon: float, target_delta: float):
+  def set_noise_multiplier(self, target_epsilon, target_delta):
     """Sets the noise multiplier to get the target (epsilon, delta)."""
     s_lower = 1e-4
     s_upper = 1e4
@@ -561,7 +561,7 @@ class SparseMatrix:
   sp_data_sampled_transposed: Any = None
 
   @property
-  def num_users(self) -> int:
+  def num_users(self):
     num_users = max(self.data.uid) + 1
     if self.history is not None:
       num_users = max(num_users, max(self.history.uid) + 1)
@@ -573,12 +573,12 @@ class Dataset:
 
   def __init__(
       self,
-      num_users: int,
-      num_items: int,
-      metadata_df: pd.DataFrame,
-      train: SparseMatrix,
-      validation: SparseMatrix,
-      test: SparseMatrix):
+      num_users,
+      num_items,
+      metadata_df,
+      train,
+      validation,
+      test):
     self.num_users = num_users
     self.num_items = num_items
     self.num_frequent_items = num_items
@@ -601,22 +601,22 @@ class Dataset:
     return counts
 
   @property
-  def item_counts_train(self) -> np.ndarray:
+  def item_counts_train(self):
     # The item counts are recomputed because items may be reindexed.
     return self._count_nnz(self.train.data, "sid", self.num_items)
 
   @property
-  def item_counts_valid(self) -> np.ndarray:
+  def item_counts_valid(self):
     return self._count_nnz(self.validation.data, "sid", self.num_items)
 
   @property
-  def item_counts_test(self) -> np.ndarray:
+  def item_counts_test(self):
     return self._count_nnz(self.test.data, "sid", self.num_items)
 
   def preprocess(
       self,
-      sanitizer: Optional[Sanitizer] = None,
-      binarize: bool = False):
+      sanitizer = None,
+      binarize = False):
     """Pre-processes the data using a Sanitizer.
 
     Creates the following InputMatrix objects (all contain frequent items only):
@@ -665,7 +665,7 @@ class Dataset:
     if self.test.history is not None:
       self.test.history = fn(self.test.history)
 
-  def remove_global_bias(self, global_bias: float):
+  def remove_global_bias(self, global_bias):
     if "rating" not in self.train.data:
       raise ValueError("Cannot center the data if it has no ratings.")
     print(f"Removing the global bias: {global_bias:.2f}", flush=True)
@@ -675,7 +675,7 @@ class Dataset:
       return new_df
     self._update_all(remove_bias)
 
-  def reindex_items(self, num_frequent_items: int, sorted_ids: np.ndarray):
+  def reindex_items(self, num_frequent_items, sorted_ids):
     """Split items into frequent/rare items."""
     self.num_frequent_items = num_frequent_items
     index_map = np.zeros(self.num_items, dtype=np.int32)
@@ -691,17 +691,17 @@ class Dataset:
     if self.metadata_df is not None:
       self.metadata_df = map_ids(self.metadata_df)
 
-  def get_frequent(self, df: pd.DataFrame) -> pd.DataFrame:
+  def get_frequent(self, df):
     return df[df.sid < self.num_frequent_items]
 
-  def get_rare(self, df: pd.DataFrame) -> pd.DataFrame:
+  def get_rare(self, df):
     return df[df.sid >= self.num_frequent_items]
 
   def set_reg_weights(
       self,
-      row_reg_exponent: float,
-      col_reg_exponent: float,
-      apply_in_eval: bool = True):
+      row_reg_exponent,
+      col_reg_exponent,
+      apply_in_eval = True):
     """Sets weights for frequency-based regularization.
 
     Args:
@@ -728,11 +728,11 @@ class EvalMetrics:
   """Computes evaluation metrics."""
 
   def __init__(self,
-               name: str,
-               model: "_TwoTowerModel",
-               matrix: SparseMatrix,
-               eval_batch_size: Optional[int],
-               recall_positions: Sequence[int]):
+               name,
+               model,
+               matrix,
+               eval_batch_size,
+               recall_positions):
     """Computes eval metrics from a dataset.
 
     Compute user embeddings by projecting, using the history (only uses frequent
@@ -767,7 +767,7 @@ class EvalMetrics:
       user_avg_ratings[means.index] = means["rating"]
       self.user_avg_ratings = tf.cast(user_avg_ratings, tf.float32)
 
-  def sparse_predictions(self) -> tf.Tensor:
+  def sparse_predictions(self):
     """Computes predictions at the positions of matrix.data (used for RMSE)."""
     row_embeddings = self.model.row_embeddings
     if self.do_project:
@@ -776,7 +776,7 @@ class EvalMetrics:
         tf.matmul(row_embeddings, self.model.col_embeddings, transpose_b=True),
         self.matrix.sp_labels.indices)
 
-  def predictions(self) -> tf.Tensor:
+  def predictions(self):
     """Computes the full prediction matrix (used for Recall)."""
     row_embeddings = self.model.row_embeddings
     if self.do_project:
@@ -791,7 +791,7 @@ class EvalMetrics:
       preds = preds - 1000000*tf.sparse.to_dense(hist_indicator)
     return preds
 
-  def metrics(self) -> Dict[str, tf.Tensor]:
+  def metrics(self):
     """Returns a dict of metrics.
 
     Note: combining all metrics in one function avoids recomputing the
@@ -827,7 +827,7 @@ class EvalMetrics:
         metrics[f"{name}_R@{k}"] = _recall(recall_labels, recall_preds, k)
     return metrics
 
-  def rmse_per_item(self, user_avg: bool = True) -> tf.Tensor:
+  def rmse_per_item(self, user_avg = True):
     preds = self.sparse_predictions()
     labels = self.matrix.sp_labels.to_sparse_tensor()
     if user_avg and self.user_avg_ratings is not None:
@@ -839,13 +839,13 @@ class EvalMetrics:
           tf.gather(self.user_avg_ratings, user_indices))
     return _rmse(labels, preds, axis=0)
 
-  def _item_count(self, data) -> np.ndarray:
+  def _item_count(self, data):
     count_df = data.groupby("sid")["sid"].count()
     counts = np.zeros([self.num_items])
     counts[count_df.index] = count_df.values
     return counts
 
-  def _get_buckets(self, num_buckets, item_frac=1.0) -> Sequence[_Bucket]:
+  def _get_buckets(self, num_buckets, item_frac=1.0):
     """Returns item buckets, based on the training data counts.
 
     Args:
@@ -873,9 +873,9 @@ class EvalMetrics:
     return buckets
 
   def sliced_recall(self,
-                    k: int,
-                    num_buckets: int,
-                    item_frac: float = 1.0) -> Sequence[float]:
+                    k,
+                    num_buckets,
+                    item_frac = 1.0):
     """Computes sliced Recall per item."""
     buckets = self._get_buckets(num_buckets, item_frac)
     preds = self.predictions()
@@ -885,9 +885,9 @@ class EvalMetrics:
         buckets=buckets)
 
   def sliced_rmse(self,
-                  num_buckets: int,
-                  item_frac: float = 1.0,
-                  user_avg: bool = True) -> Sequence[float]:
+                  num_buckets,
+                  item_frac = 1.0,
+                  user_avg = True):
     """Returns sliced RMSE per item.
 
     Args:
@@ -913,15 +913,15 @@ class _TwoTowerModel(abc.ABC):
 
   def __init__(
       self,
-      dataset: Dataset,
-      embedding_dim: int,
-      init_stddev: float = 0.1,
-      binarize: bool = False,
-      sanitizer: Optional[Sanitizer] = None,
-      eval_batch_size: Optional[int] = None,
-      row_reg_exponent: float = 0,
-      col_reg_exponent: float = 0,
-      recall_positions: Optional[list[int]] = None):
+      dataset,
+      embedding_dim,
+      init_stddev = 0.1,
+      binarize = False,
+      sanitizer = None,
+      eval_batch_size = None,
+      row_reg_exponent = 0,
+      col_reg_exponent = 0,
+      recall_positions = None):
     """Creates a _TwoTowerModel.
 
     Provides a set of evaluation metrics (RMSE, Recall with and without slicing)
@@ -992,7 +992,7 @@ class _TwoTowerModel(abc.ABC):
     self._metrics_vals = None
 
   @property
-  def col_embeddings(self) -> tf.Tensor:
+  def col_embeddings(self):
     num_rare = self.num_items - self.num_frequent_items
     return tf.concat(
         [self.col_embeddings_freq, tf.zeros([num_rare, self.embedding_dim])],
@@ -1000,14 +1000,14 @@ class _TwoTowerModel(abc.ABC):
 
   @tf.function(reduce_retracing=True)
   def _wals_projection_batch(
-      self, batch: InputBatch, col_gramian: tf.Tensor) -> tf.Tensor:
+      self, batch, col_gramian):
     """Compute the WALS projection for one batch."""
     lhs, rhs = _get_lhs_rhs(batch, self.col_embeddings)
     lhs = lhs + self._unobserved_weight*tf.expand_dims(col_gramian, 0)
     lhs = lhs + self._row_reg*_reg_tensor(batch, self.embedding_dim)  # pyrefly: ignore[unsupported-operation]
     return tf.squeeze(tf.linalg.solve(lhs, rhs), [2])
 
-  def wals_projection(self, input_matrix: tf.data.Dataset) -> tf.Tensor:
+  def wals_projection(self, input_matrix):
     """Returns the WALS projection for a set of users.
 
     Args:
@@ -1024,9 +1024,9 @@ class _TwoTowerModel(abc.ABC):
 
   def metrics_dict(
       self,
-      train_metrics: bool = False,
-      validation_metrics: bool = True,
-      test_metrics: bool = True) -> Dict[str, tf.Tensor]:
+      train_metrics = False,
+      validation_metrics = True,
+      test_metrics = True):
     """Returns a dictionary of metrics."""
     metrics = collections.OrderedDict()
     if train_metrics:
@@ -1038,7 +1038,7 @@ class _TwoTowerModel(abc.ABC):
     return metrics
 
   @property
-  def metrics(self) -> Dict[str, float]:
+  def metrics(self):
     return {k: v.numpy() for k, v in self.metrics_dict().items()}
 
   def _update_metrics_and_plots(self, plot_metrics, metrics_axs):
@@ -1074,10 +1074,10 @@ class _TwoTowerModel(abc.ABC):
     raise NotImplementedError()
 
   def train(self,
-            num_steps: int,
-            compute_metrics: bool = True,
-            plot_metrics: Optional[Sequence[str]] = None,
-            num_eval_points: Optional[int] = None,
+            num_steps,
+            compute_metrics = True,
+            plot_metrics = None,
+            num_eval_points = None,
             **kwargs):
     """Trains the model.
 
@@ -1126,19 +1126,19 @@ class DPALSModel(_TwoTowerModel):
 
   def __init__(
       self,
-      dataset: Dataset,
-      embedding_dim: int,
-      unobserved_weight: float,
-      init_stddev: float,
-      binarize: bool = False,
-      regularization_weight: float = 1.,
-      row_reg_exponent: float = 0,
-      col_reg_exponent: float = 0,
-      sanitizer: Optional[Sanitizer] = None,
-      optimizer: Optional[DPALSOptimizer] = None,
-      batch_size: Optional[int] = None,
-      recall_positions: Optional[Sequence[int]] = None,
-      random_seed: Optional[int] = None):
+      dataset,
+      embedding_dim,
+      unobserved_weight,
+      init_stddev,
+      binarize = False,
+      regularization_weight = 1.,
+      row_reg_exponent = 0,
+      col_reg_exponent = 0,
+      sanitizer = None,
+      optimizer = None,
+      batch_size = None,
+      recall_positions = None,
+      random_seed = None):
     """Initializes a DPALSModel.
 
     Args:
@@ -1220,8 +1220,8 @@ class _ItemTower(tf.keras.Model):
 
   def __init__(
       self,
-      row_embeddings: tf.Variable,
-      encoder: tf.keras.Model):
+      row_embeddings,
+      encoder):
     """Initializes an _ItemTower.
 
     The output of the tower (result of the call() method) is the dot product
@@ -1238,7 +1238,7 @@ class _ItemTower(tf.keras.Model):
     self._row_embeddings = row_embeddings
     self._encoder = encoder
 
-  def call(self, features: InputBatch) -> tf.Tensor:  # pyrefly: ignore[bad-override]
+  def call(self, features):  # pyrefly: ignore[bad-override]
     """Returns the predictions."""
     row_emb = tf.nn.embedding_lookup(self._row_embeddings, features["uid"])
     col_emb = self._encoder.call(features)
@@ -1246,7 +1246,7 @@ class _ItemTower(tf.keras.Model):
     return preds
 
   @tf.function(reduce_retracing=True)
-  def train_step(self, data: tuple[InputBatch, tf.Tensor, tf.Tensor]):
+  def train_step(self, data):
     features, labels, weights = data
     with tf.GradientTape() as tape:
       predictions = self.call(features)
@@ -1278,16 +1278,16 @@ class AMModel(_TwoTowerModel):
 
   def __init__(
       self,
-      dataset: Dataset,
-      embedding_dim: int,
-      unobserved_weight: float,
-      init_stddev: float,
-      binarize: bool = False,
-      regularization_weight: float = 1.,
-      row_reg_exponent: Optional[float] = None,
-      sanitizer: Optional[Sanitizer] = None,
-      recall_positions: Optional[Sequence[int]] = None,
-      random_seed: Optional[int] = None):
+      dataset,
+      embedding_dim,
+      unobserved_weight,
+      init_stddev,
+      binarize = False,
+      regularization_weight = 1.,
+      row_reg_exponent = None,
+      sanitizer = None,
+      recall_positions = None,
+      random_seed = None):
     """Initializes an AMModel.
 
     Args:
@@ -1326,12 +1326,12 @@ class AMModel(_TwoTowerModel):
 
   def compile_item_tower(
       self,
-      item_encoder: Optional[tf.keras.Model] = None,
-      item_tower: Optional[_ItemTower] = None,
-      item_batch_size: Optional[int] = None,
-      num_users_per_batch: Optional[int] = None,
-      num_examples_per_user: Optional[int] = None,
-      optimizer: Optional[tf.keras.optimizers.Optimizer] = None,
+      item_encoder = None,
+      item_tower = None,
+      item_batch_size = None,
+      num_users_per_batch = None,
+      num_examples_per_user = None,
+      optimizer = None,
       ):
     """Configures and compiles the item tower.
 
@@ -1388,7 +1388,7 @@ class AMModel(_TwoTowerModel):
     col_emb = encoder.trainable_variables[0]
     self.col_embeddings_freq.assign(col_emb)
 
-  def train_step(self, inner_steps: Optional[int] = None):  # pyrefly: ignore[bad-override]
+  def train_step(self, inner_steps = None):  # pyrefly: ignore[bad-override]
     """Runs one outer step of training.
 
     Args:
@@ -1412,7 +1412,7 @@ class AMModel(_TwoTowerModel):
     self.cache_item_embeddings()
 
   @tf.function(reduce_retracing=True)
-  def _row_solve(self, input_matrix: InputBatch):
+  def _row_solve(self, input_matrix):
     """Creates the ops for updating the user embeddings."""
     gramian = self._col_gramian
     # Compute LHS and RHS.
@@ -1427,10 +1427,10 @@ class AMModel(_TwoTowerModel):
         tf.IndexedSlices(solution, update_indices))
 
 
-def _compute_adaptive_weights(sp_data: tf.SparseTensor,
-                              item_counts: np.ndarray,
-                              exponent: float,
-                              budget: float) -> tf.Tensor:
+def _compute_adaptive_weights(sp_data,
+                              item_counts,
+                              exponent,
+                              budget):
   """Computes weights for the adaptive clipping method given a per-user budget.
 
   If the user has items indexed by i, then this computes weights cᵢ such that cᵢ
@@ -1454,10 +1454,10 @@ def _compute_adaptive_weights(sp_data: tf.SparseTensor,
   return tf.sqrt(sq_weights)
 
 
-def _sliced_recall(labels: pd.DataFrame,
-                   preds: tf.Tensor,
-                   k: int,
-                   buckets: Sequence[_Bucket]) -> Sequence[float]:
+def _sliced_recall(labels,
+                   preds,
+                   k,
+                   buckets):
   """Returns the recall per bucket.
 
   Args:
@@ -1484,9 +1484,9 @@ def _sliced_recall(labels: pd.DataFrame,
   return recalls
 
 
-def _rmse(labels: tf.SparseTensor,
-          pred_vals: tf.Tensor,
-          axis: Optional[int] = None) -> tf.Tensor:
+def _rmse(labels,
+          pred_vals,
+          axis = None):
   """Returns the RMSE.
 
   Args:
@@ -1501,10 +1501,10 @@ def _rmse(labels: tf.SparseTensor,
   return tf.sqrt(tf.sparse.reduce_sum(losses, axis)/counts)
 
 
-def _recall(labels: tf.SparseTensor,
-            preds: tf.Tensor,
-            k: int,
-            per_user: bool = False) -> tf.Tensor:
+def _recall(labels,
+            preds,
+            k,
+            per_user = False):
   """Returns the recall at k given predictions and sparse labels.
 
   Args:
@@ -1527,7 +1527,7 @@ def _recall(labels: tf.SparseTensor,
   return nan_mean(true_pos/all_pos)
 
 
-def _compute_weights(counts: np.ndarray, exponent: float) -> np.ndarray:
+def _compute_weights(counts, exponent):
   """Computes weights from counts.
 
   Args:
@@ -1543,7 +1543,7 @@ def _compute_weights(counts: np.ndarray, exponent: float) -> np.ndarray:
   return weights / mean
 
 
-def _project_psd(x: tf.Tensor, rank: int) -> tf.Tensor:
+def _project_psd(x, rank):
   """Projects a tensor on the cone of PSD matrices.
 
   Args:
@@ -1568,9 +1568,9 @@ def _project_psd(x: tf.Tensor, rank: int) -> tf.Tensor:
 
 
 def _get_lhs_rhs(
-    input_batch: InputBatch,
-    factors: tf.Tensor,
-) -> Tuple[tf.Tensor, tf.Tensor]:
+    input_batch,
+    factors,
+):
   """Computes noiseless sufficient statistics."""
   with tf.device("/device:cpu:0"):
     # Use shifted indices to [0, batch_size) to use less memory.
@@ -1599,9 +1599,9 @@ def _get_lhs_rhs(
 
 
 def _reg_tensor(
-    input_batch: InputBatch,
-    embedding_dim: int,
-) -> tf.Tensor:
+    input_batch,
+    embedding_dim,
+):
   """Returns a regularization tensor, to be added to the LHS or RHS.
 
   Args:

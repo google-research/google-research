@@ -116,7 +116,7 @@ class Embed(nn.Module):
     lookup_dot_general: the function with which the SPMD-friendly lookup is
       performed.
     precision: numerical precision of the jax ops.
-    embedding: a field to give access to the underlying embedding in some
+    embedding: a field to give access to the underlying embedding in some 
       downstream applications (e.g. reverse lookup for logit reconstruction).
   """
   num_embeddings: int

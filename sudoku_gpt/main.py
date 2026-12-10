@@ -50,10 +50,10 @@ def get_config():
     othello: For othello game
     sudoku: Sudoku game but fixed order (order: row-wise left to right)
     ordered-sudoku: Sudoku game data with the order of solver
-    ordered-sudoku-wo-random-guessing-w-candidates-train-test: Uses sudoku games
-              that can be solved with 7 human logics. It has train-test split.
-              Does not contain examples with random guessing. Has penciling
-              candidates for 10 locations and strategies used for each of the
+    ordered-sudoku-wo-random-guessing-w-candidates-train-test: Uses sudoku games 
+              that can be solved with 7 human logics. It has train-test split. 
+              Does not contain examples with random guessing. Has penciling 
+              candidates for 10 locations and strategies used for each of the 
               move.
   Returns:
     A ConfigDict object.

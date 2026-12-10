@@ -51,7 +51,7 @@ def build_circuit(
 
   Args:
     deg: Degrees of freedom.
-    omega:
+    omega: 
     circuit_type: Type of circuit.
     qubits: List of qubits.
     two_qubit_gate: cirq.Gate,

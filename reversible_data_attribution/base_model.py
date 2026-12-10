@@ -294,7 +294,7 @@ class AttributionBaseModel:
         self._optimizer.zero_grad()
         y_hat = self._model(x_batch)
         loss = self._loss_fn(y_hat, y_batch)
-        grads: tuple[torch.Tensor, Ellipsis] = torch.autograd.grad(
+        grads: tuple[torch.Tensor, ...] = torch.autograd.grad(
             loss, list(self._model.parameters()), create_graph=False
         )
 
@@ -761,7 +761,7 @@ class AttributionBaseModel:
         model.zero_grad(set_to_none=True)
         y_hat = model(x_batch)
         loss = self._loss_fn(y_hat, y_batch)
-        grads: tuple[torch.Tensor, Ellipsis] = torch.autograd.grad(
+        grads: tuple[torch.Tensor, ...] = torch.autograd.grad(
             loss, list(model.parameters()), create_graph=False
         )
         for p, g in zip(model.parameters(), grads):

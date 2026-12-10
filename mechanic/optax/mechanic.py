@@ -81,7 +81,7 @@ def mechanize(
   the updates (also know as learning rate or step size) to apply on a per
   iteration basis.
 
-  Note that Mechanic does NOT eschew a need for a learning rate schedule,
+  Note that Mechanic does NOT eschew a need for a learning rate schedule, 
   you are free to apply a learning rate schedule with base learning rate set to
   1.0 (or any other constant) and Mechanic will learn the right scale factor
   automatically.

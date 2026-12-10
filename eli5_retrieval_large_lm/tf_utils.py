@@ -138,7 +138,7 @@ def process_strat_output(
     utils.check_equal(output.shape, current_batch_size)
   elif (isinstance(strategy_outputs, tuple) and
         isinstance(strategy_outputs[0], values.PerReplica)):
-    strategy_outputs: Tuple[values.PerReplica, Ellipsis]
+    strategy_outputs: Tuple[values.PerReplica, ...]
     output = []
     for indiv_val in strategy_outputs:
       output.append(deal_w_entry(indiv_val))

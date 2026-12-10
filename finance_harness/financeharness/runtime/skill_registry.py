@@ -41,8 +41,8 @@ class SkillSpec:
   name: str
   description: str
   body: str
-  tags: tuple[str, Ellipsis] = field(default_factory=tuple)
-  requires_tools: tuple[str, Ellipsis] = field(default_factory=tuple)
+  tags: tuple[str, ...] = field(default_factory=tuple)
+  requires_tools: tuple[str, ...] = field(default_factory=tuple)
   source_path: str | None = None
 
   def __post_init__(self):

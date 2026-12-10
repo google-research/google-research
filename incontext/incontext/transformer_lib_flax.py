@@ -182,7 +182,7 @@ class TransformerConfig:
   norm_first: bool = False
   disable_layer_norms: bool = False
   final_layer_norm: bool = False
-  activation_fn: Callable[Ellipsis, Array] = functools.partial(
+  activation_fn: Callable[..., Array] = functools.partial(
       nn.gelu, approximate=True)
 
 

@@ -70,11 +70,11 @@ def merge_batch_stats(replicated_state):
 
 
 def create_train_state(
-    config: ml_collections.ConfigDict,
-    geom_data: Any,
-    key: np.ndarray,
-    num_multi_steps: int,
-) -> Tuple[nn.Module, nn.Module, nn.Module, Any, TrainState]:
+    config,
+    geom_data,
+    key,
+    num_multi_steps,
+):
   """Create train state."""
   param_key, en_key, dec_key, state_key = jax.random.split(key, 4)
 
@@ -187,7 +187,7 @@ class Metrics(metrics.Collection):
   max_updates: metrics.Average.from_output('max_updates')  # pyrefly: ignore[invalid-annotation]
 
 
-def encode_signal(encoder: nn.Module, params: Any, enc_data: Any):
+def encode_signal(encoder, params, enc_data):
   """Encode signal."""
   ring_logs = enc_data[0]
   ring_vals = enc_data[1]
@@ -196,14 +196,14 @@ def encode_signal(encoder: nn.Module, params: Any, enc_data: Any):
 
 
 def train_step(
-    model: nn.Module,
-    optimizer: optax.GradientTransformation,
-    geom_data: Any,
-    state: TrainState,
-    zt: Array,
-    epst: Array,
-    t: Any,
-) -> Tuple[TrainState, metrics.Collection]:
+    model,
+    optimizer,
+    geom_data,
+    state,
+    zt,
+    epst,
+    t,
+):
   """Perform a single training step.
 
   Args:
@@ -270,14 +270,14 @@ def train_step(
 
 
 def train_step_z0(
-    model: nn.Module,
-    optimizer: optax.GradientTransformation,
-    geom_data: Any,
-    state: TrainState,
-    zt: Array,
-    z0: Array,
-    t: Any,
-) -> Tuple[TrainState, metrics.Collection]:
+    model,
+    optimizer,
+    geom_data,
+    state,
+    zt,
+    z0,
+    t,
+):
   """Perform a single training step.
 
   Args:
@@ -348,12 +348,12 @@ def train_step_z0(
 
 
 def predict(
-    model: nn.Module,
-    geom_data: Any,  # Tuple[Array, ...],
-    params: Any,
-    zt: Array,
-    t: int,
-) -> Array:
+    model,
+    geom_data,  # Tuple[Array, ...],
+    params,
+    zt,
+    t,
+):
   """Predict the noise at a single timestep.
 
   Args:
@@ -377,15 +377,15 @@ def predict(
 
 
 def sample_latents(
-    model: nn.Module,
-    geom_data: Any,
-    params: Any,
-    key: np.ndarray,
-    shape: Tuple[int, ...],
-    timestep: int,
-    sigma: float = 1.0,
-    schedule: Any = 'linear',
-    inpaint_data: Any = None,
+    model,
+    geom_data,
+    params,
+    key,
+    shape,
+    timestep,
+    sigma = 1.0,
+    schedule = 'linear',
+    inpaint_data = None,
 ):
   """Predict the noise at a single timestep.
 
@@ -417,7 +417,7 @@ def sample_latents(
   zt = sigma * jax.random.normal(init_key, shape)
   for t in range(timestep, 0, -1):
     time_vec = t * jnp.ones(zt.shape[0], dtype=jnp.float32)
-    zt_c = jax.lax.complex(zt[..., 0], zt[..., 1])
+    zt_c = jax.lax.complex(zt[Ellipsis, 0], zt[Ellipsis, 1])
     epst = p_predict_noise(
         params=params, geom_data=geom_data, zt=zt_c, t=time_vec
     )
@@ -426,7 +426,7 @@ def sample_latents(
     if t <= 1:
       noise = 0.0 * noise
     epst = jnp.concatenate(
-        (jnp.real(epst)[..., None], jnp.imag(epst)[..., None]), axis=-1
+        (jnp.real(epst)[Ellipsis, None], jnp.imag(epst)[Ellipsis, None]), axis=-1
     )
     zt = df.predict_prev(
         beta[t - 1],
@@ -448,19 +448,19 @@ def sample_latents(
           sigma,
       )
 
-  return jax.lax.complex(zt[..., 0], zt[..., 1]), key
+  return jax.lax.complex(zt[Ellipsis, 0], zt[Ellipsis, 1]), key
 
 
 def sample_latents_z0(
-    model: nn.Module,
-    geom_data: Any,
-    params: Any,
-    key: np.ndarray,
-    shape: Tuple[int, ...],
-    timestep: int,
-    sigma: float = 1.0,
-    schedule: Any = 'linear',
-    inpaint_data: Any = None,
+    model,
+    geom_data,
+    params,
+    key,
+    shape,
+    timestep,
+    sigma = 1.0,
+    schedule = 'linear',
+    inpaint_data = None,
 ):
   """Predict the noise at a single timestep.
 
@@ -492,14 +492,14 @@ def sample_latents_z0(
   zt = sigma * jax.random.normal(init_key, shape)
   for t in range(timestep, 0, -1):
     time_vec = t * jnp.ones(zt.shape[0], dtype=jnp.int32)
-    zt_c = jax.lax.complex(zt[..., 0], zt[..., 1])
+    zt_c = jax.lax.complex(zt[Ellipsis, 0], zt[Ellipsis, 1])
     z0_c = p_predict(params=params, geom_data=geom_data, zt=zt_c, t=time_vec)
     key, noise_key = jax.random.split(key)
     noise = sigma * jax.random.normal(noise_key, zt.shape)
     if t <= 1:
       noise = 0.0 * noise
     z0 = jnp.concatenate(
-        (jnp.real(z0_c)[..., None], jnp.imag(z0_c)[..., None]), axis=-1
+        (jnp.real(z0_c)[Ellipsis, None], jnp.imag(z0_c)[Ellipsis, None]), axis=-1
     )
     zt = df.predict_prev_from_z0(
         beta[t - 1],
@@ -520,16 +520,16 @@ def sample_latents_z0(
           key,
           sigma,
       )
-  return jax.lax.complex(zt[..., 0], zt[..., 1]), key
+  return jax.lax.complex(zt[Ellipsis, 0], zt[Ellipsis, 1]), key
 
 
-def decode_latents(decoder: nn.Module, params: Any, geom_data: Any):
+def decode_latents(decoder, params, geom_data):
   """Decode."""
   return decoder.apply({'params': params}, *geom_data)
 
 
 def reconstruct(
-    p_decode_latents: Any, decoder_data: Any, latents: Array) -> Array:
+    p_decode_latents, decoder_data, latents):
   """Reconstruct."""
   # vert_inds = decoder_data[0]
   pix_tris = decoder_data[1]
@@ -557,14 +557,14 @@ def reconstruct(
     geom_data = (
         latents,
         pix_tris[:, p_splits[l]],
-        pix_logs[:, p_splits[l], ...],
+        pix_logs[:, p_splits[l], Ellipsis],
     )
     pix_r = p_decode_latents(geom_data=geom_data)
 
     pix_recon[:, p_splits[l], :] = np.asarray(pix_r)
 
   pix_recon = np.reshape(pix_recon, (pix_recon.shape[0], -1, 3, 3))
-  pix_recon = np.sum(pix_recon * pix_bary[..., None], axis=2)
+  pix_recon = np.sum(pix_recon * pix_bary[Ellipsis, None], axis=2)
 
   pix_recon = np.clip(255.0 * np.asarray(pix_recon), 0, 255)
   pix_recon = pix_recon.astype(np.uint8)
@@ -574,11 +574,11 @@ def reconstruct(
   tr = np.zeros((latents.shape[0], h, w, 3), dtype=np.uint8)
 
   for l in range(latents.shape[0]):
-    tr[l, data_i[l, :], data_j[l, :], :] = pix_recon[l, ...]
+    tr[l, data_i[l, :], data_j[l, :], :] = pix_recon[l, Ellipsis]
   return tr  # pyrefly: ignore[bad-return]
 
 
-def visualize_labels(decoder_data: Any, labels: Array) -> Array:
+def visualize_labels(decoder_data, labels):
   """Visualize labels."""
 
   colors = [
@@ -610,7 +610,7 @@ def visualize_labels(decoder_data: Any, labels: Array) -> Array:
   tex_dim = decoder_data[7]
 
   compose_fn = input_pipeline.compose_labels
-  pix_labels = jax.vmap(compose_fn, (0, 0), 0)(labels, pix_tris)[..., 0]
+  pix_labels = jax.vmap(compose_fn, (0, 0), 0)(labels, pix_tris)[Ellipsis, 0]
   pix_colors = colors[pix_labels]
 
   h = int(tex_dim[0, 0])
@@ -618,11 +618,11 @@ def visualize_labels(decoder_data: Any, labels: Array) -> Array:
   tr = np.zeros((labels.shape[0], h, w, 3), dtype=np.uint8)
 
   for l in range(labels.shape[0]):
-    tr[l, data_i[l, :], data_j[l, :], :] = pix_colors[l, ...]
+    tr[l, data_i[l, :], data_j[l, :], :] = pix_colors[l, Ellipsis]
   return tr  # pyrefly: ignore[bad-return]
 
 
-def get_rng(seed: Union[None, int, Tuple[int, int]]) -> np.ndarray:
+def get_rng(seed):
   """Returns a JAX RNGKey."""
   if seed is None:
     # Case 1: No random seed given, use XManager ID.
@@ -659,7 +659,7 @@ def ema(avg_params, new_params, decay, step):
   return new_avg
 
 
-def train_and_evaluate(config: ml_collections.ConfigDict, workdir: str):
+def train_and_evaluate(config, workdir):
   """Runs a training and evaluation loop.
 
   Args:
@@ -821,7 +821,7 @@ def train_and_evaluate(config: ml_collections.ConfigDict, workdir: str):
 
     for l in range(num_test_samples // bs):
       gtest_batch = next(gtest_iter)
-      gtest_nodes[(l * bs) : (l + 1) * bs, ...] = np.asarray(
+      gtest_nodes[(l * bs) : (l + 1) * bs, Ellipsis] = np.asarray(
           input_pipeline.get_nodes(gtest_batch)
       )
 
@@ -832,11 +832,11 @@ def train_and_evaluate(config: ml_collections.ConfigDict, workdir: str):
         for s in range(num_splits):
           l_mean, _ = p_encode(
               enc_data=(
-                  ring_logs[:, node_inds[s], ...],
-                  ring_vals[:, node_inds[s], ...],
+                  ring_logs[:, node_inds[s], Ellipsis],
+                  ring_vals[:, node_inds[s], Ellipsis],
               )
           )
-          gtest_latents[(l * bs) : (l + 1) * bs, node_inds[s], ...] = (  # pyrefly: ignore[unbound-name]
+          gtest_latents[(l * bs) : (l + 1) * bs, node_inds[s], Ellipsis] = (  # pyrefly: ignore[unbound-name]
               np.asarray(l_mean)
           )
 
@@ -850,14 +850,14 @@ def train_and_evaluate(config: ml_collections.ConfigDict, workdir: str):
     for s in range(num_splits):
       l_mean, _ = p_encode(
           enc_data=(
-              ring_logs[:, node_inds[s], ...],
-              ring_vals[:, node_inds[s], ...],
+              ring_logs[:, node_inds[s], Ellipsis],
+              ring_vals[:, node_inds[s], Ellipsis],
           )
       )
-      latents[(l * bs) : (l + 1) * bs, node_inds[s], ...] = np.asarray(l_mean)
+      latents[(l * bs) : (l + 1) * bs, node_inds[s], Ellipsis] = np.asarray(l_mean)
 
     if config.obj_labels or config.spec:
-      geom_nodes[(l * bs) : (l + 1) * bs, ...] = np.asarray(  # pyrefly: ignore[unbound-name]
+      geom_nodes[(l * bs) : (l + 1) * bs, Ellipsis] = np.asarray(  # pyrefly: ignore[unbound-name]
           input_pipeline.get_nodes(geom_batch)
       )
 
@@ -994,12 +994,12 @@ def train_and_evaluate(config: ml_collections.ConfigDict, workdir: str):
       p_decode_latents=p_decode, decoder_data=recon_data, latents=latents_batch
   )
   init_images = {}
-  init_images['Init recon'] = init_recon[0, ...]
+  init_images['Init recon'] = init_recon[0, Ellipsis]
   writer.write_images(1, init_images)
   if config.obj_labels:
     label_viz = visualize_labels(decoder_data=recon_data, labels=labels_batch)  # pyrefly: ignore[unbound-name]
     label_im = {}
-    label_im['Labels'] = label_viz[0, ...]
+    label_im['Labels'] = label_viz[0, Ellipsis]
     writer.write_images(1, label_im)
 
   with metric_writers.ensure_flushes(writer):
@@ -1148,7 +1148,7 @@ def train_and_evaluate(config: ml_collections.ConfigDict, workdir: str):
             logging.info('Reconstruction complete.')
             gen_images = {}
             for k in range(batch_dim):
-              gen_images['Sample_{}'.format(k)] = gen_tex[k, ...]
+              gen_images['Sample_{}'.format(k)] = gen_tex[k, Ellipsis]
 
             writer.write_images(step, gen_images)
 
@@ -1236,13 +1236,13 @@ def train_and_evaluate(config: ml_collections.ConfigDict, workdir: str):
           logging.info('Reconstruction complete.')
           gen_images = {}
           for k in range(batch_dim):
-            gen_images['Sample_{}'.format(k)] = gen_tex[k, ...]
+            gen_images['Sample_{}'.format(k)] = gen_tex[k, Ellipsis]
 
             if config.sample_save_dir:
               gen_im_file = config.sample_save_dir + '{}.jpg'.format(im_count)
               gen_png_file = config.sample_save_dir + '{}.png'.format(im_count)
               im_count = im_count + 1
-              mio.save_png(gen_tex[k, ...], gen_im_file)
-              mio.save_png(gen_tex[k, ...], gen_png_file)
+              mio.save_png(gen_tex[k, Ellipsis], gen_im_file)
+              mio.save_png(gen_tex[k, Ellipsis], gen_png_file)
 
           writer.write_images(step, gen_images)

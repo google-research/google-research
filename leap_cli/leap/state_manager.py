@@ -189,14 +189,14 @@ except (ImportError, ModuleNotFoundError):
   _HAS_ABSL = False
 
 
-def _node_id_from_code_file(code_file: Optional[str]) -> str:
+def _node_id_from_code_file(code_file):
   """Infers the node id from a scaffold path of the form nodes/<node_id>/<file>."""
   if not code_file:
     return ""
   return os.path.basename(os.path.dirname(os.path.abspath(code_file)))
 
 
-def _matches_declared(kernel_name: str, declared_name: str) -> bool:
+def _matches_declared(kernel_name, declared_name):
   """Whether a name the kernel printed is the subgoal the agent declared.
 
   Lean prints resolved names. A problem statement that opens a `namespace` and
@@ -214,7 +214,7 @@ def _matches_declared(kernel_name: str, declared_name: str) -> bool:
   )
 
 
-def _extract_scaffold_sections(code: str) -> Dict[str, Any]:
+def _extract_scaffold_sections(code):
   """Extracts structured sections from a Lean 4 scaffold file."""
   defs_match = re.search(
       r"--\s*\[START_DEFINITIONS\]([\s\S]*?)--\s*\[END_DEFINITIONS\]", code
@@ -250,7 +250,7 @@ _PATH_THREAD_LOCKS: Dict[str, threading.RLock] = {}
 _GLOBAL_LOCK = threading.Lock()
 
 
-def _get_path_thread_lock(filepath: str) -> threading.RLock:
+def _get_path_thread_lock(filepath):
   """Returns a shared in-memory reentrant lock for a state file path."""
   abs_path = os.path.abspath(filepath)
   with _GLOBAL_LOCK:
@@ -413,7 +413,7 @@ class StorageClient:
   rendered SVG if one exists, and the assembled `_current_proof.lean`.
   """
 
-  def sync_file(self, src_path: str, dest_dir: str) -> None:
+  def sync_file(self, src_path, dest_dir):
     """Atomically copies a local file into `dest_dir`."""
     os.makedirs(dest_dir, exist_ok=True)
     dest = os.path.join(dest_dir, os.path.basename(src_path))
@@ -427,7 +427,7 @@ class RecordMessages:
   """Centralized message formatting to instruct subagents on their next actions."""
 
   @staticmethod
-  def missing_node(node_id: str) -> str:
+  def missing_node(node_id):
     return (
         f"Node '{node_id}' not found in graph.\nACTION REQUIRED: The node_id is"
         " incorrect. Check the task description or graph state. If you cannot"
@@ -436,7 +436,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def orphaned_node(node_id: str) -> str:
+  def orphaned_node(node_id):
     return (
         f"Node '{node_id}' is no longer actively reachable from root. Claim"
         " safely released.\nACTION REQUIRED: Your task on this node is"
@@ -444,7 +444,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def bad_filename(expected: str, actual: str) -> str:
+  def bad_filename(expected, actual):
     return (
         f"Invalid file target. Expected path ending strictly in '*{expected}'."
         f" Found: '{actual}'.\nACTION REQUIRED: Do not rename scaffold files."
@@ -452,7 +452,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def empty_submission(is_decomp: bool) -> str:
+  def empty_submission(is_decomp):
     if is_decomp:
       return (
           "Rejected: The proof glue tactics block is empty.\nACTION REQUIRED:"
@@ -467,7 +467,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def contains_placeholder(is_decomp: bool) -> str:
+  def contains_placeholder(is_decomp):
     if is_decomp:
       return (
           "Rejected: The proof glue tactics contain 'sorry' or 'admit'"
@@ -486,7 +486,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def axioms_unverified(target_name: str) -> str:
+  def axioms_unverified(target_name):
     return (
         "AXIOM_CHECK_FAILED: The Lean verifier compiled your submission, but"
         f" the axiom dependencies of '{target_name}' could not be read back."
@@ -499,7 +499,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def disallowed_axioms(found: list, allowed: list) -> str:
+  def disallowed_axioms(found, allowed):
     if "sorryAx" in found:
       return (
           "Rejected: The kernel reports this proof still depends on 'sorryAx',"
@@ -518,7 +518,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def disproof_target_unused(node_id: str, target: str) -> str:
+  def disproof_target_unused(node_id, target):
     """The other side of the disproof axiom check, and the important one.
 
     A disproof that does not depend on the target derived `False` from the
@@ -538,7 +538,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def unauthorized_axiom() -> str:
+  def unauthorized_axiom():
     return (
         "Rejected: The proof contains unauthorized 'axiom'"
         " declarations.\nACTION REQUIRED: You must prove the theorem using"
@@ -546,7 +546,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def placeholder_in_definitions() -> str:
+  def placeholder_in_definitions():
     return (
         "Rejected: The '-- [START_DEFINITIONS]' block contains 'sorry' or"
         " 'admit'.\nACTION REQUIRED: Definitions and helper declarations must"
@@ -556,7 +556,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def unclosed_region(region: str) -> str:
+  def unclosed_region(region):
     return (
         f"Rejected: the scaffold has '-- [START_{region}]' but no matching"
         f" '-- [END_{region}]'.\nEverything after the opening tag is invisible"
@@ -568,7 +568,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def subgoals_unrecognized() -> str:
+  def subgoals_unrecognized():
     return (
         "Rejected: '-- [START_SUBGOALS]' has content, but none of it is a"
         " subgoal declaration, so the submission was about to be read as a"
@@ -583,7 +583,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def placeholder_in_disproof() -> str:
+  def placeholder_in_disproof():
     return (
         "Rejected: the disproof contains 'sorry' or 'admit'.\nA refutation has"
         " to derive `False` outright. This scaffold has no subgoal block, so"
@@ -594,7 +594,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def decomp_no_subgoals_declared() -> str:
+  def decomp_no_subgoals_declared():
     return (
         "Rejected decomposition: No subgoal lemmas were found in '--"
         " [START_SUBGOALS]'.\nACTION REQUIRED: A decomposition must introduce"
@@ -606,7 +606,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def decomp_no_subgoals_used(declared: list) -> str:
+  def decomp_no_subgoals_used(declared):
     return (
         f"Rejected decomposition: You declared subgoals {declared}, but the"
         " glue proof in '-- [START_PROOF]' does not use any of them.\nACTION"
@@ -618,7 +618,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def decomp_duplicate_failed_strategy(deps: list) -> str:
+  def decomp_duplicate_failed_strategy(deps):
     return (
         "Rejected decomposition: The proposed subgoals perfectly match a"
         f" previously failed AND-node {deps}.\nACTION REQUIRED: You must devise"
@@ -627,14 +627,14 @@ class RecordMessages:
     )
 
   @staticmethod
-  def decomp_active_node_duplicate(parent_id: str) -> str:
+  def decomp_active_node_duplicate(parent_id):
     return (
         "Subgoals perfectly match the existing active decomposition for"
         f" '{parent_id}'. Claim yielded safely without errors."
     )
 
   @staticmethod
-  def decomp_active_collision(parent_id: str) -> str:
+  def decomp_active_collision(parent_id):
     return (
         f"Rejected decomposition: Node '{parent_id}' already has an active"
         " living AND-node being solved.\nACTION REQUIRED: Terminate your"
@@ -642,7 +642,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def global_regression_failed(compiler_error: str) -> str:
+  def global_regression_failed(compiler_error):
     # Deliberately does not claim a naming collision. Those are caught earlier:
     # the local scaffold already elaborates new declarations against the full
     # header, and add_proposed_subgoals rejects node-level duplicates. What is
@@ -661,7 +661,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def infra_failure(stage: str, detail: str, remaining: int) -> str:
+  def infra_failure(stage, detail, remaining):
     return (
         "INFRA_FAILURE: The Lean verifier service did not return a verdict"
         f" during the {stage} check, so nothing has been decided about your"
@@ -676,7 +676,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def infra_exhausted(node_id: str, attempts: int) -> str:
+  def infra_exhausted(node_id, attempts):
     # Deliberately does not quote the underlying failure: it is already framed
     # with its own 'resubmit the same content' instruction, and embedding it
     # here would hand the agent two contradictory ACTION REQUIRED blocks. The
@@ -693,7 +693,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def placeholder_declaration_forms(placeholders: List[str]) -> str:
+  def placeholder_declaration_forms(placeholders):
     lines = "\n".join(f"  - {item}" for item in placeholders)
     return (
         "Rejected: '-- [START_DEFINITIONS]' declares a constant with no"
@@ -720,7 +720,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def proved_declaration_forms(proofs: List[str], admitted) -> str:
+  def proved_declaration_forms(proofs, admitted):
     lines = "\n".join(f"  - {item}" for item in proofs)
     allowed = ", ".join(f"'{k}'" for k in sorted(admitted))
     return (
@@ -745,7 +745,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def header_retracted(names: List[str]) -> str:
+  def header_retracted(names):
     listed = ", ".join(f"'{n}'" for n in names)
     return (
         "Rejected: your submission cites shared definitions that were retracted"
@@ -763,7 +763,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def banned_definition_forms(banned: List[str], unnamed: List[str]) -> str:
+  def banned_definition_forms(banned, unnamed):
     lines = "\n".join(f"  - {item}" for item in banned + unnamed)
     return (
         "Rejected: '-- [START_DEFINITIONS]' contains declarations that change"
@@ -778,7 +778,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def definition_name_collision(collisions: List[str]) -> str:
+  def definition_name_collision(collisions):
     lines = "\n".join(f"  - {item}" for item in collisions)
     return (
         "Rejected: '-- [START_DEFINITIONS]' redeclares names that already exist"
@@ -788,7 +788,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def graph_rejected(err_msg: str) -> str:
+  def graph_rejected(err_msg):
     return (
         f"Rejected: The proof graph refused this decomposition.\n\n{err_msg}\n\n"
         "ACTION REQUIRED: Rename the offending lemma, or restructure the"
@@ -797,7 +797,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def state_moved(node_id: str) -> str:
+  def state_moved(node_id):
     return (
         f"Rejected: The graph state for '{node_id}' changed while your"
         " submission was being verified, so committing it could overwrite newer"
@@ -806,7 +806,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def scaffold_assembly_failed(err_msg: str) -> str:
+  def scaffold_assembly_failed(err_msg):
     return (
         "SCAFFOLD_ASSEMBLY_FAILED: Failed to structurally assemble the Lean"
         f" scaffold.\n\nERROR:\n{err_msg}\n\nACTION REQUIRED: Formatting error"
@@ -815,7 +815,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def signature_mismatch(expected: str) -> str:
+  def signature_mismatch(expected):
     return (
         "SIGNATURE_MISMATCH: The theorem signature you proved does not"
         " strictly match the expected target theorem.\nExpected:"
@@ -825,8 +825,8 @@ class RecordMessages:
 
   @staticmethod
   def verification_dumped(
-      node_id: str, compiler_error: str, dump_path: str, is_decomp: bool
-  ) -> str:
+      node_id, compiler_error, dump_path, is_decomp
+  ):
     target_name = "Sketch" if is_decomp else "Proof"
     # Collisions against Mathlib, and against names the graph does not track
     # (a subgoal named after another node's helper), reach the agent only as
@@ -851,7 +851,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def success(node_id: str, is_decomp: bool) -> str:
+  def success(node_id, is_decomp):
     if is_decomp:
       return (
           "Successfully recorded and verified formal decomposition sketch for"
@@ -860,7 +860,7 @@ class RecordMessages:
     return f"Successfully recorded and verified formal theorem for '{node_id}'."
 
   @staticmethod
-  def no_scaffold(node_id: str, phase_name: Optional[str], allowed) -> str:
+  def no_scaffold(node_id, phase_name, allowed):
     """Refusal for `submit` on a phase that hands out nothing to submit."""
     return (
         f"Refused: '{node_id}' is in phase '{phase_name}', which writes no"
@@ -872,7 +872,7 @@ class RecordMessages:
     )
 
   @staticmethod
-  def disproof_recorded(node_id: str) -> str:
+  def disproof_recorded(node_id):
     return (
         f"Refutation verified for '{node_id}': the kernel derived `False` from"
         " the target taken as an axiom, so the statement is false as written."
@@ -882,8 +882,8 @@ class RecordMessages:
 
 
 def _parse_scaffold_file(
-    code_file: str, expected_mode: str
-) -> Tuple[bool, Dict[str, Any]]:
+    code_file, expected_mode
+):
   if not code_file:
     return False, {
         "error": "MISSING_CODE_FILE: '--code_file' is strictly required."
@@ -943,14 +943,14 @@ def _parse_scaffold_file(
 _MAX_INFRA_RETRIES = int(os.environ.get("LEMMA_MAX_INFRA_RETRIES", "3"))
 
 
-def _infra_retries_remaining(node: dag.ProofGraphNode) -> int:
+def _infra_retries_remaining(node):
   """How many more times the agent may resubmit before the claim is released."""
   return max(
       0, _MAX_INFRA_RETRIES - node.search_metadata.get("infra_failures", 0) - 1
   )
 
 
-def _existing_declared_names(graph: dag.ProofGraph) -> Dict[str, str]:
+def _existing_declared_names(graph):
   """Maps every identifier already declared in the header to its provenance."""
   registry: Dict[str, str] = {}
   for decl in models.split_declarations(
@@ -973,10 +973,10 @@ def _existing_declared_names(graph: dag.ProofGraph) -> Dict[str, str]:
 
 
 def _retired_header_references(
-    graph: dag.ProofGraph,
-    outcome: "VerificationOutcome",
-    definitions_block: str,
-) -> Optional[str]:
+    graph,
+    outcome,
+    definitions_block,
+):
   """Refuses a submission that cites a declaration retired while it compiled.
 
   The one race `actions._retire_header_blocks` structurally cannot cover.
@@ -1026,8 +1026,8 @@ def _retired_header_references(
 
 
 def _validate_definitions_block(
-    graph: dag.ProofGraph, node_id: str, definitions_block: str
-) -> Optional[str]:
+    graph, node_id, definitions_block
+):
   """Rejects definitions blocks that can reach beyond the submitting node.
 
   Runs before any Lean round trip, on both the prove and decompose paths. Lean
@@ -1075,7 +1075,7 @@ def _validate_definitions_block(
   return None
 
 
-def _global_check_mode(definitions_block: str) -> str:
+def _global_check_mode(definitions_block):
   """Decides how much of the tree the pre-commit regression check must cover.
 
   The full recompile used to run on every submission, and on the 111-node tree
@@ -1116,8 +1116,8 @@ def _global_check_mode(definitions_block: str) -> str:
 
 
 def _validate_proof_syntactic_gates(
-    node: dag.ProofGraphNode, proof_tactics: str, definitions_block: str
-) -> Optional[str]:
+    node, proof_tactics, definitions_block
+):
   """Validates proof tactic submissions against syntactic rule constraints.
 
   Ensures proofs are non-empty, do not contain placeholders (sorry/admit/axiom),
@@ -1145,11 +1145,11 @@ def _validate_proof_syntactic_gates(
 
 
 def _validate_decomp_syntactic_gates(
-    node: dag.ProofGraphNode,
-    sketch_code: str,
-    used_subgoals: list,
-    definitions_block: str = "",
-) -> Tuple[Optional[str], bool]:
+    node,
+    sketch_code,
+    used_subgoals,
+    definitions_block = "",
+):
   """Validates proof tactic submissions against syntactic rule constraints.
 
   Ensures proofs are non-empty, do not contain placeholders (sorry/admit/axiom),
@@ -1182,7 +1182,7 @@ def _validate_decomp_syntactic_gates(
       models.normalize_string(sig.statement) for sig in used_subgoals
   }
 
-  def _declared(and_node: dag.AndNode) -> set:
+  def _declared(and_node):
     """Every subgoal the submission declared, not just the attributed ones.
 
     dependency_ids holds only what the kernel actually used, so comparing
@@ -1240,11 +1240,11 @@ class ProofGraphStateManager:
 
   def __init__(
       self,
-      filepath: str,
-      root_dir: Optional[str] = None,
-      backup_dir: Optional[str] = None,
-      root_id: Optional[str] = None,
-      storage_client: Optional[StorageClient] = None,
+      filepath,
+      root_dir = None,
+      backup_dir = None,
+      root_id = None,
+      storage_client = None,
   ):
     """Initializes the ProofGraphStateManager.
 
@@ -1268,16 +1268,16 @@ class ProofGraphStateManager:
     self.storage_client = storage_client or StorageClient()
 
 
-  def _clear_claim_metadata(self, node: dag.ProofGraphNode) -> None:
+  def _clear_claim_metadata(self, node):
     """Clears claim-related search metadata on a node."""
     node.search_metadata.pop("claim_timestamp", None)
     node.search_metadata["processing"] = False
 
-  def _write_node_log(self, node_id: str, content: str, log_type: str = "rejection") -> None:
+  def _write_node_log(self, node_id, content, log_type = "rejection"):
     """Logs rejection/failure/success reasons out of band using the WorkspaceManager."""
     self.workspace_mgr.write_attempt_log(node_id, content, log_type)
 
-  def read_graph(self) -> dag.ProofGraph:
+  def read_graph(self):
     """Reads the ProofGraph with shared thread lock and OS shared file lock.
 
     Returns:
@@ -1298,7 +1298,7 @@ class ProofGraphStateManager:
       return dag.ProofGraph.model_validate_json(content)
 
   @contextmanager
-  def _os_lock(self, exclusive: bool) -> Generator[None, None, None]:
+  def _os_lock(self, exclusive):
     """Takes an OS lock on a dedicated lock file beside the state file.
 
     The lock deliberately does not live on the state file itself: commits
@@ -1334,7 +1334,7 @@ class ProofGraphStateManager:
           os.lseek(fd, 0, os.SEEK_SET)
           msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
 
-  def _write_graph_atomic(self, graph: dag.ProofGraph) -> None:
+  def _write_graph_atomic(self, graph):
     """Serializes the graph to a temp file, then renames it into place.
 
     Truncate-then-write leaves a window in which a crash empties the state file
@@ -1358,8 +1358,8 @@ class ProofGraphStateManager:
 
   @contextmanager
   def lock_and_modify(
-      self, initial_graph: Optional[dag.ProofGraph] = None
-  ) -> Generator[dag.ProofGraph, None, None]:
+      self, initial_graph = None
+  ):
     """Yields ProofGraph with exclusive thread lock and OS exclusive file lock.
 
     Serializes and flushes the mutated graph upon exiting the context.
@@ -1440,7 +1440,7 @@ class ProofGraphStateManager:
     if self.backup_dir:
       self.sync_backup(committed)
 
-  def initialize_graph(self, initial_graph: dag.ProofGraph) -> bool:
+  def initialize_graph(self, initial_graph):
     """Atomically initializes the state file with the initial graph."""
     with self.lock_and_modify(initial_graph=initial_graph):
       pass
@@ -1448,8 +1448,8 @@ class ProofGraphStateManager:
 
   def claim_next_subgoal(
       self,
-      root_id: Optional[str] = None,
-  ) -> Optional[Dict[str, Any]]:
+      root_id = None,
+  ):
     """Atomically finds and claims the next available subgoal via DFS in one step.
 
     This eliminates multi-worker racing risks by selecting and locking the next
@@ -1483,7 +1483,7 @@ class ProofGraphStateManager:
       # same subtree once per level.
       replan_memo: Dict[str, float] = {}
 
-      def _dispatch(node: dag.ProofGraphNode, status: Any) -> Optional[Dict[str, Any]]:
+      def _dispatch(node, status):
         """Claims `node` for whatever its phase says, or declines.
 
         The phase is the only thing consulted, and it is a function of the
@@ -1542,7 +1542,7 @@ class ProofGraphStateManager:
             "revision": node.search_metadata.get("revision", 0),
         }
 
-      def _dfs_find_claim(curr_id: str) -> Optional[Dict[str, Any]]:
+      def _dfs_find_claim(curr_id):
         if curr_id in visited or curr_id not in graph.nodes:
           return None
         visited.add(curr_id)
@@ -1668,7 +1668,7 @@ class ProofGraphStateManager:
         claimed_subgoal["context_path"] = ws_info["context_path"]
       return claimed_subgoal
 
-  def release_subgoal(self, node_id: str) -> bool:
+  def release_subgoal(self, node_id):
     """Clears the processing flag on a node so it can be claimed again.
 
     This is an orchestrator recovery action, not an agent action: because a
@@ -1691,7 +1691,7 @@ class ProofGraphStateManager:
       self._clear_claim_metadata(node)
       return True
 
-  def release_all_subgoals(self) -> List[str]:
+  def release_all_subgoals(self):
     """Clears the processing flag on all nodes in the graph so stranded nodes can be claimed again.
 
     This is an orchestrator recovery action when workers crash or disconnect.
@@ -1709,12 +1709,12 @@ class ProofGraphStateManager:
 
   def _finalize_failure(
       self,
-      node: dag.ProofGraphNode,
-      err_msg: str,
-      is_decomp: bool,
-      log_type: str = "rejection",
-      count_attempt: bool = True,
-  ) -> Tuple[bool, str]:
+      node,
+      err_msg,
+      is_decomp,
+      log_type = "rejection",
+      count_attempt = True,
+  ):
     node.search_metadata["last_error"] = err_msg
 
     self._write_node_log(node.id, err_msg, log_type)
@@ -1761,8 +1761,8 @@ class ProofGraphStateManager:
     return False, err_msg
 
   def _finalize_orphaned_node(
-      self, node: dag.ProofGraphNode
-  ) -> Tuple[bool, str]:
+      self, node
+  ):
     self._write_node_log(
         node.id,
         "Node is completely unreachable from root; aborted.",
@@ -1772,19 +1772,19 @@ class ProofGraphStateManager:
     return True, RecordMessages.orphaned_node(node.id)
 
   def _finalize_early_success(
-      self, node: dag.ProofGraphNode, msg: str
-  ) -> Tuple[bool, str]:
+      self, node, msg
+  ):
     self._clear_claim_metadata(node)
     return True, msg
 
   def _apply_submission(
       self,
-      graph: dag.ProofGraph,
-      node_id: str,
-      outcome: "VerificationOutcome",
-      definitions_block: str,
-      is_decomp: bool,
-  ) -> None:
+      graph,
+      node_id,
+      outcome,
+      definitions_block,
+      is_decomp,
+  ):
     """Applies a verified submission to `graph`.
 
     Called twice per submission: once against a throwaway copy so the global
@@ -1845,12 +1845,12 @@ class ProofGraphStateManager:
 
   def _finalize_success(
       self,
-      graph: dag.ProofGraph,
-      node: dag.ProofGraphNode,
-      outcome: "VerificationOutcome",
-      definitions_block: str,
-      is_decomp: bool,
-  ) -> Tuple[bool, str]:
+      graph,
+      node,
+      outcome,
+      definitions_block,
+      is_decomp,
+  ):
     self._apply_submission(
         graph, node.id, outcome, definitions_block, is_decomp
     )
@@ -1882,12 +1882,12 @@ class ProofGraphStateManager:
 
   def _reject(
       self,
-      node_id: str,
-      err_msg: str,
-      is_decomp: bool,
-      log_type: str = "rejection",
-      count_attempt: bool = True,
-  ) -> Tuple[bool, str]:
+      node_id,
+      err_msg,
+      is_decomp,
+      log_type = "rejection",
+      count_attempt = True,
+  ):
     """Records a rejection against the live graph under an exclusive lock."""
     with self.lock_and_modify() as graph:
       node = graph.nodes.get(node_id)
@@ -1897,7 +1897,7 @@ class ProofGraphStateManager:
           node, err_msg, is_decomp, log_type, count_attempt
       )
 
-  def _get_root_id(self, graph: dag.ProofGraph) -> str:
+  def _get_root_id(self, graph):
     """Resolves the root theorem id for reachability and assembly.
 
     Prefers the explicitly configured root; falls back to insertion order only
@@ -1909,14 +1909,14 @@ class ProofGraphStateManager:
 
   def _trace_verification(
       self,
-      node_id: str,
-      phase: str,
-      stamp: str,
-      code: str,
-      target_name: str,
-      result: "lean_verifier_tool.LeanVerifierOutput",
-      extra: Optional[Dict[str, Any]] = None,
-  ) -> None:
+      node_id,
+      phase,
+      stamp,
+      code,
+      target_name,
+      result,
+      extra = None,
+  ):
     """Records one Lean round trip to disk; never lets tracing break a proof."""
     try:
       summary = {
@@ -1943,13 +1943,13 @@ class ProofGraphStateManager:
 
   def _verify_before_commit(
       self,
-      graph: dag.ProofGraph,
-      node_id: str,
-      definitions: str,
-      proof_text: str,
-      is_decomposition: bool,
-      subgoals_text: str = "",
-  ) -> VerificationOutcome:
+      graph,
+      node_id,
+      definitions,
+      proof_text,
+      is_decomposition,
+      subgoals_text = "",
+  ):
     """Verifies a submission without touching `graph`.
 
     Runs the local scaffold through the kernel, applies the axiom allowlist,
@@ -2177,7 +2177,7 @@ class ProofGraphStateManager:
 
     return outcome
 
-  def _dump_failed_assembly(self, node_id: str, assembled: str) -> str:
+  def _dump_failed_assembly(self, node_id, assembled):
     """Writes the reconstructed source for a failed verification to logs/."""
     if not self.nodes_dir or not assembled:
       return ""
@@ -2192,8 +2192,8 @@ class ProofGraphStateManager:
     return dump_path
 
   def _prepare_submission(
-      self, node_id: str, is_decomp: bool
-  ) -> Tuple[Optional[dag.ProofGraph], int, Optional[Tuple[bool, str]]]:
+      self, node_id, is_decomp
+  ):
     """Loads a snapshot and runs the checks that need no Lean compile.
 
     Returns (snapshot, baseline_revision, early_result). When early_result is
@@ -2222,13 +2222,13 @@ class ProofGraphStateManager:
 
   def _commit_submission(
       self,
-      node_id: str,
-      outcome: VerificationOutcome,
-      definitions_block: str,
-      is_decomp: bool,
-      baseline_revision: int,
-      missing_tag_note: str = "",
-  ) -> Tuple[bool, str]:
+      node_id,
+      outcome,
+      definitions_block,
+      is_decomp,
+      baseline_revision,
+      missing_tag_note = "",
+  ):
     """Re-validates against the live graph, then commits or rejects."""
     dump_rel = ""
     if not outcome.ok:
@@ -2296,8 +2296,8 @@ class ProofGraphStateManager:
         )
 
   def record_lean(
-      self, code_file: str, node_id: Optional[str] = None
-  ) -> Tuple[bool, str]:
+      self, code_file, node_id = None
+  ):
     """`--action=submit`: the one verb that reads a file.
 
     What the submission turns out to be is *derived*, never accepted: a
@@ -2335,8 +2335,8 @@ class ProofGraphStateManager:
     return self._record_proof(node_id, sections)
 
   def _record_proof(
-      self, node_id: str, sections: Dict[str, Any]
-  ) -> Tuple[bool, str]:
+      self, node_id, sections
+  ):
     """Records a direct proof: empty subgoal block, target closed outright."""
     proof_tactics = sections["proof"]
     definitions_block = sections["definitions"]
@@ -2378,8 +2378,8 @@ class ProofGraphStateManager:
     )
 
   def _record_decomposition(
-      self, parent_id: str, sections: Dict[str, Any]
-  ) -> Tuple[bool, str]:
+      self, parent_id, sections
+  ):
     """Records a decomposition: non-empty subgoal block, target closed modulo it."""
     sketch_code = sections["proof"]
     definitions_block = sections["definitions"]
@@ -2438,8 +2438,8 @@ class ProofGraphStateManager:
     )
 
   def _record_disproof(
-      self, node_id: str, sections: Dict[str, Any]
-  ) -> Tuple[bool, str]:
+      self, node_id, sections
+  ):
     """Records a refutation: `False` derived from the target taken as an axiom.
 
     Same five phases as a proof, and deliberately so -- but the gates differ at
@@ -2599,8 +2599,8 @@ class ProofGraphStateManager:
 
   def assemble_proof(
       self,
-      target_node_id: Optional[str] = None,
-  ) -> str:
+      target_node_id = None,
+  ):
     """Reads the state graph and generates a standalone compileable Lean file.
 
     Args:
@@ -2618,7 +2618,7 @@ class ProofGraphStateManager:
 
     return graph.assemble_current_proof(target)
 
-  def get_summary(self) -> Dict[str, Any]:
+  def get_summary(self):
     """Computes a summary of graph node statuses."""
     graph = self.read_graph()
     status_map = graph.compute_statuses()
@@ -2650,7 +2650,7 @@ class ProofGraphStateManager:
 
     return counts
 
-  def _generate_dot(self, graph: dag.ProofGraph) -> str:
+  def _generate_dot(self, graph):
     """Generates Graphviz dot content for the proof graph."""
     dot_lines = ["digraph ProofGraph {"]
 
@@ -2727,7 +2727,7 @@ class ProofGraphStateManager:
     dot_lines.append("}")
     return "\n".join(dot_lines)
 
-  def generate_plot(self, graph: dag.ProofGraph) -> Optional[str]:
+  def generate_plot(self, graph):
     """Generates DOT and SVG plot files for the proof graph."""
     if not self.filepath:
       return None
@@ -2750,7 +2750,7 @@ class ProofGraphStateManager:
         logging.warning("Failed to generate plot: %s", e)
     return None
 
-  def sync_backup(self, graph: Optional[dag.ProofGraph] = None):
+  def sync_backup(self, graph = None):
     """Mirrors the state file into the backup directory, if configured."""
     if not self.backup_dir:
       return
@@ -2783,7 +2783,7 @@ class ProofGraphStateManager:
       else:
         print(f"Failed to sync backup: {e}")
 
-  def get_node_context(self, node_id: str) -> Optional[Dict[str, Any]]:
+  def get_node_context(self, node_id):
     """Retrieves full proof/decomposition context for an assigned subgoal."""
     graph = self.read_graph()
     if node_id not in graph.nodes:
@@ -2849,8 +2849,8 @@ class ProofGraphStateManager:
 
 
 def _handle_claim_next(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Handles claiming the next available subgoal via DFS assignment."""
   action = input_data.action
   assigned = mgr.claim_next_subgoal(root_id=input_data.root_id)
@@ -2893,8 +2893,8 @@ def _handle_claim_next(
 
 
 def _handle_release(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Handles releasing a claim so a stranded node becomes claimable again.
 
   Orchestrator recovery action: claims never expire, so this is the only way a
@@ -2925,8 +2925,8 @@ def _handle_release(
 
 
 def _handle_release_all(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """`--action=release_all`: clears processing flag on all nodes."""
   released = mgr.release_all_subgoals()
   return StateManagerOutput(
@@ -2941,8 +2941,8 @@ def _handle_release_all(
 
 
 def _recorded(
-    action: str, node_id: str, ok: bool, message: str
-) -> StateManagerOutput:
+    action, node_id, ok, message
+):
   """Wraps a recorder's (ok, message) pair as tool output."""
   return StateManagerOutput(
       success=ok,
@@ -2954,8 +2954,8 @@ def _recorded(
 
 
 def _handle_submit(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """`--action=submit`: hands over a scaffold from a phase that writes Lean."""
   node_id = input_data.node_id or (
       _node_id_from_code_file(input_data.code_file)
@@ -2991,8 +2991,8 @@ def _handle_submit(
 
 
 def _handle_declare(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Every agent action except `submit`. Carries `--reason` and no file.
 
   One handler for all five: which of them are legal is a property of the node's
@@ -3014,8 +3014,8 @@ def _handle_declare(
 
 
 def _handle_get_node_report(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Reports what only the proof graph knows about one node."""
   ok, msg = actions.node_report(mgr, input_data.node_id or "")
   return StateManagerOutput(
@@ -3027,8 +3027,8 @@ def _handle_get_node_report(
   )
 
 def _handle_assemble(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Handles assembling a standalone Lean source file from the proof graph.
 
   Refuses unless the whole active subtree is proved. `assemble_current_proof`
@@ -3085,8 +3085,8 @@ def _handle_assemble(
 
 
 def _handle_inspect(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Handles inspecting the proof graph and returning a status summary."""
   action = input_data.action
   graph = mgr.read_graph()
@@ -3100,8 +3100,8 @@ def _handle_inspect(
 
 
 def _handle_sync(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Handles mirroring the state file to the backup directory."""
   action = input_data.action
   graph = mgr.read_graph()
@@ -3114,8 +3114,8 @@ def _handle_sync(
 
 
 def _handle_get_context(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Handles retrieving full node context."""
   action = input_data.action
   node_id = input_data.node_id or _node_id_from_code_file(
@@ -3157,8 +3157,8 @@ _LEAN_ID_REST = (
 
 
 def _handle_init_graph(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Handles initializing a new proof graph."""
   action = input_data.action
   if os.path.exists(mgr.filepath) and os.path.getsize(mgr.filepath) > 0:
@@ -3277,9 +3277,9 @@ def _handle_init_graph(
 
 
 def _handle_plot_graph(
-    mgr: ProofGraphStateManager,
-    input_data: StateManagerInput,
-) -> StateManagerOutput:
+    mgr,
+    input_data,
+):
   """Handles the 'plot_graph' action."""
   graph = mgr.read_graph()
   svg_path = mgr.generate_plot(graph)
@@ -3292,8 +3292,8 @@ def _handle_plot_graph(
 
 
 def _handle_get_accessible_nodes(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Handles retrieving live accessible non-ancestor nodes for a target node."""
   action = input_data.action
   node_id = input_data.node_id or _node_id_from_code_file(
@@ -3348,8 +3348,8 @@ def _handle_get_accessible_nodes(
 
 
 def _handle_describe_workspace(
-    mgr: ProofGraphStateManager, input_data: StateManagerInput
-) -> StateManagerOutput:
+    mgr, input_data
+):
   """Handles describing the filesystem layout contract and inspecting live disk status."""
   action = input_data.action
   layout_doc = mgr.workspace_mgr.describe_layout()
@@ -3413,8 +3413,8 @@ assert _PIPELINE_ACTIONS == set(_AGENT_ACTIONS), (
 
 
 def find_problem_root(
-    code_file: Optional[str] = None, start_dir: Optional[str] = None
-) -> Optional[str]:
+    code_file = None, start_dir = None
+):
   """Discovers the problem root directory by walking up parent directories.
 
   Checks for 'proof_graph.json' or walking up from inside 'nodes'.
@@ -3438,7 +3438,7 @@ def find_problem_root(
   return None
 
 
-def run_state_manager(input_data: StateManagerInput) -> StateManagerOutput:
+def run_state_manager(input_data):
   """Executes a centralized proof state manager action.
 
   Args:
@@ -3494,7 +3494,7 @@ def run_state_manager(input_data: StateManagerInput) -> StateManagerOutput:
     )
 
 
-def main(argv: List[str]) -> None:
+def main(argv):
   """CLI entry point for ProofGraph State Manager."""
   if _HAS_ABSL and flags is not None:
     input_data = StateManagerInput(

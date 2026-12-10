@@ -171,20 +171,20 @@ class ClipFasterRCNNHead(BaseTaskHead):
   region_proposal_head: ModelFn = heads.RpnHead
   fastrcnn_head: ModelFn = heads.FastrcnnHead
   maskrcnn_head: ModelFn = heads.MaskrcnnHead
-  roi_head_fn: Callable[Ellipsis, Array] = clip_models.AttentionPool
-  roi_feature_fn: Callable[Ellipsis, Array] = (
+  roi_head_fn: Callable[..., Array] = clip_models.AttentionPool
+  roi_feature_fn: Callable[..., Array] = (
       spatial_transform_ops.multilevel_crop_and_resize)
   roi_scale_factor: Optional[float] = None
-  generate_rois_fn: Callable[Ellipsis, Tuple[Array, Array]] = (
+  generate_rois_fn: Callable[..., Tuple[Array, Array]] = (
       roi_ops.multilevel_propose_rois)
   generate_rois_and_decoded_boxes_fn: Callable[
-      Ellipsis, Tuple[Array, Array, Dict[int, Array]]] = (
+      ..., Tuple[Array, Array, Dict[int, Array]]] = (
           roi_ops.multilevel_propose_rois)
-  generate_detections_fn: Callable[Ellipsis, Dict[str, Array]] = (
+  generate_detections_fn: Callable[..., Dict[str, Array]] = (
       generate_detections.process_and_generate_detections)
-  sample_rois_fn: Callable[Ellipsis, Tuple[Array, Ellipsis]] = (
+  sample_rois_fn: Callable[..., Tuple[Array, ...]] = (
       target_ops.sample_box_targets)
-  sample_masks_fn: Callable[Ellipsis, Tuple[Array, Ellipsis]] = (
+  sample_masks_fn: Callable[..., Tuple[Array, ...]] = (
       target_ops.sample_mask_targets)
 
   def setup(self):

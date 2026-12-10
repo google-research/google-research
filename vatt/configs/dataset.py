@@ -74,7 +74,7 @@ class Pretrain(Dataset):
 class Evaluation(Dataset):
   """Evauation dataset configuration."""
 
-  name: Tuple[str, Ellipsis] = (
+  name: Tuple[str, ...] = (
       'esc50',
       'hmdb51',
       'ucf101',

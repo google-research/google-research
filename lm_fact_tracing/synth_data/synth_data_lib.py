@@ -45,7 +45,7 @@ def convert_number_to_roman_literals(number):
 class Fact(NamedTuple):
   """Represents a 'fact' about the world."""
   relation: int
-  entities: Tuple[int, Ellipsis]
+  entities: Tuple[int, ...]
 
   @property
   def guid(self):
@@ -82,10 +82,10 @@ class Utterance(metaclass=abc.ABCMeta):
 class SingleFactUtterance(Utterance):
   """Represents a natural language expression of a single Fact."""
   relation_expression: str
-  entity_expressions: Tuple[str, Ellipsis]
+  entity_expressions: Tuple[str, ...]
   source_fact: Fact
   relation_expression_id: int
-  entity_expression_ids: Tuple[int, Ellipsis]
+  entity_expression_ids: Tuple[int, ...]
 
   @property
   def guid(self):
@@ -280,7 +280,7 @@ class FactExpresser:
 class EvalExample(NamedTuple):
   """A test Utterance with all the train Utterances that support it."""
   test_utterance: SingleFactUtterance
-  proponents: Tuple[SingleFactUtterance, Ellipsis]
+  proponents: Tuple[SingleFactUtterance, ...]
 
   def __repr__(self):
     proponents_str = '\n'.join('  ' + repr(x) for x in self.proponents)

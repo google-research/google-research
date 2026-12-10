@@ -90,7 +90,7 @@ def adassp(features, labels, epsilon, delta, rho=0.05):
 
 def dpsgd(features, labels, params):
   """Returns linear regression model computed by DPSGD with given params.
-
+  
   Args:
     features: Matrix of feature vectors. Assumed to have intercept feature.
     labels: Vector of labels.

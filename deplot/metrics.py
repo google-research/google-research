@@ -125,8 +125,8 @@ class Table:
   """Helper class for the content of a markdown table."""
 
   title: Optional[str] = None
-  headers: tuple[str, Ellipsis] = dataclasses.field(default_factory=tuple)
-  rows: tuple[tuple[str, Ellipsis], Ellipsis] = dataclasses.field(default_factory=tuple)
+  headers: tuple[str, ...] = dataclasses.field(default_factory=tuple)
+  rows: tuple[tuple[str, ...], ...] = dataclasses.field(default_factory=tuple)
 
   def permuted(self, indexes):
     """Builds a version of the table changing the column order."""

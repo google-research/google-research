@@ -32,23 +32,23 @@ from datetime import datetime
 class TableAgent:
     def __init__(
             self,
-            model_name: str,
-            retrieve_mode: str,
-            embed_model_name: Optional[str] = None,
-            task: str = 'tabfact',
-            agent_type: str = 'PyReAct',
-            top_k: int = 3,
-            sr: int = 0,
-            max_encode_cell: int = 10000,
-            temperature: float = 0.8,
-            top_p: float = 0.95,
-            stop_tokens: Optional[list] = ['Observation:'],
-            max_tokens: int = 128,
-            max_depth: int = 5,
-            load_exist: bool = False,
-            log_dir: Optional[str] = None,
-            db_dir: Optional[str] = None,
-            verbose: bool = False,
+            model_name,
+            retrieve_mode,
+            embed_model_name = None,
+            task = 'tabfact',
+            agent_type = 'PyReAct',
+            top_k = 3,
+            sr = 0,
+            max_encode_cell = 10000,
+            temperature = 0.8,
+            top_p = 0.95,
+            stop_tokens = ['Observation:'],
+            max_tokens = 128,
+            max_depth = 5,
+            load_exist = False,
+            log_dir = None,
+            db_dir = None,
+            verbose = False,
     ):
         self.model = None
         self.model_name = model_name
@@ -73,10 +73,10 @@ class TableAgent:
         self.model = Model(self.model_name)
         self.retriever = Retriever(agent_type, retrieve_mode, embed_model_name, top_k=top_k, max_encode_cell=max_encode_cell, db_dir=db_dir, verbose=verbose)
 
-    def is_terminal(self, text: str) -> bool:
+    def is_terminal(self, text):
         return 'final answer:' in text.lower()
 
-    def query(self, prompt) -> str:
+    def query(self, prompt):
         input_token_count = self.model.get_token_count(prompt)
         if input_token_count > self.model.context_limit:
             return f'Prompt length -- {input_token_count} is too long, we cannot query the API.'
@@ -92,7 +92,7 @@ class TableAgent:
         return response_text
 
     # Solver loop follows the ReAct framework: https://github.com/ysymyth/ReAct.
-    def solver_loop(self, df: pd.DataFrame, prompt: str) -> str:
+    def solver_loop(self, df, prompt):
         if self.verbose:
             print(prompt, end='')
 
@@ -137,11 +137,11 @@ class TableAgent:
 
         answer = text.split('Answer:')[-1].split('\n')[0].strip()
         return answer, n_iter, solution
-    
-    def get_prompt(self, prompt_type: str, **kwargs) -> str:
+
+    def get_prompt(self, prompt_type, **kwargs):
         return get_prompt(self.task, self.agent_type, prompt_type, **kwargs)
 
-    def run(self, data:dict, sc_id: int = 0) -> dict:
+    def run(self, data, sc_id = 0):
         log_path = os.path.join(self.log_dir, 'log', f'{data["id"]}-{sc_id}.json')
 
         # Load the log file if it exists

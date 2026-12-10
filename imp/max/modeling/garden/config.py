@@ -41,7 +41,7 @@ class ViT(mdl_config.RematScan, mdl_config.Model):
   # Input params
   batch_size: int = 8
   image_size: tuple[int, int, int, int] = (1, 224, 224, 3)
-  patch_size: tuple[int, Ellipsis] = (1, 16, 16)
+  patch_size: tuple[int, ...] = (1, 16, 16)
   # Input sharding annotations
   pos_encode_embed_shardings: ShardingAxes = ()
   pos_encode_layernorm_shardings: ShardingAxes = ()
@@ -176,7 +176,7 @@ class BaseIntegratedMultimodalModel(mdl_config.RematScan, mdl_config.Model):
   spectrogram_targets: int | None = None
   text_targets: int | None = None
   # Initialization
-  freeze_embeddings: tuple[str, Ellipsis] = ()
+  freeze_embeddings: tuple[str, ...] = ()
   temperature_init: float = 0.2
 # pylint: enable=line-too-long
 

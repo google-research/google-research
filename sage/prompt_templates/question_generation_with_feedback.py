@@ -30,7 +30,7 @@ Avoid How and Why question. \
 The answer should be {answer_type} and short. \
 Make sure the answer is correct and **unique** for the question generated. \
 
-Initial document:
+Initial document: 
 {context}
 """
 

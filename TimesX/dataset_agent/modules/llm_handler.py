@@ -189,7 +189,7 @@ async def verify_claim_with_evidence(
 
 **Example 1 - Valid Content:**
 Event Claim: "Apple Vision Pro will be available on February 2, 2024"
-Source Text:
+Source Text: 
 ```
 <h2>Apple Vision Pro Available in the U.S. on February 2</h2>
 <span class="publish-date">POSTED ON JANUARY 8, 2024</span>
@@ -413,7 +413,7 @@ Respond with ONLY a JSON object in this exact format:
   "event": {{
     "event_summary": "Verified and corrected event description",
     "announcement_date": "YYYY-MM-DD or null",
-    "occurrence_date": "YYYY-MM-DD or null",
+    "occurrence_date": "YYYY-MM-DD or null", 
     "event_type": "Instantaneous|Anticipated|Retrospective|Protracted or null",
     "source_urls": ["url1", "url2"],
     "confidence_score": 0.8

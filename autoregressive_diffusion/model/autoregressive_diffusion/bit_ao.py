@@ -38,7 +38,7 @@ Array = jnp.ndarray
 class BitUpscaleAutoregressiveDiffusion(struct.PyTreeNode):
   """Static model object that wraps important model functions."""
   config: ml_collections.config_dict.config_dict.ConfigDict
-  apply_fn: Callable[Ellipsis, Any]
+  apply_fn: Callable[..., Any]
   required_num_outputs: int
   neural_net: Any
   num_steps_per_stage: int

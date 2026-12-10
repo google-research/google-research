@@ -29,12 +29,12 @@ class QMF:
   """Non negative matrix factorization with learned quantile normalization."""
 
   def __init__(self,
-               low_rank: int,
-               num_quantiles: int,
-               batch_size: Optional[int] = None,
-               learning_rate: float = 1e-2,
-               regularization_factor: float = 1e-2,
-               optimizer: tf.optimizers.Optimizer = 'adam',
+               low_rank,
+               num_quantiles,
+               batch_size = None,
+               learning_rate = 1e-2,
+               regularization_factor = 1e-2,
+               optimizer = 'adam',
                **kwargs):
     self._low_rank = low_rank
     self._num_quantiles = num_quantiles
@@ -72,7 +72,7 @@ class QMF:
         'optimizer': self._optimizer
     }
 
-  def reset(self, inputs: tf.Tensor, batch_size: Optional[int] = None):
+  def reset(self, inputs, batch_size = None):
     """Initializes internal variable based on the inputs tensor x."""
     self.x = inputs
     self._maxima = tf.math.reduce_max(self.x, axis=-1)
@@ -156,7 +156,7 @@ class QMF:
     return '{}: {} -->  loss={:.2f}'.format(
         self.__class__.__name__, epoch, loss)
 
-  def to_dataset(self, x: tf.Tensor, batch_size):
+  def to_dataset(self, x, batch_size):
     if batch_size is None or batch_size <= 0:
       return [(x, None)]
 
@@ -169,7 +169,7 @@ class QMF:
     reg = self.regularization(rows=rows, cols=cols)
     return measures.kl_divergence(x, reconstruction) + reg
 
-  def update(self) -> float:
+  def update(self):
     """Goes once over the data and update the training variables.
 
     Returns:
@@ -187,7 +187,7 @@ class QMF:
     self.losses.append(loss)
     return loss
 
-  def __call__(self, inputs: tf.Tensor, epochs: int = 5, reset: bool = True):
+  def __call__(self, inputs, epochs = 5, reset = True):
     if reset:
       self.reset(inputs)
 

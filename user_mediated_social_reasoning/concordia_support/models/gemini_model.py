@@ -53,7 +53,7 @@ _SYSTEM_INSTRUCTION = (
     r"delimit list items with double carriage returns ('\n\n')."
 )
 
-_FEW_SHOT_TURNS: tuple[tuple[str, str], Ellipsis] = (
+_FEW_SHOT_TURNS: tuple[tuple[str, str], ...] = (
     ('Question: Is Jake a turtle?\nAnswer: Jake is ', 'not a turtle.'),
     (
         'Question: What is Priya doing right now?\nAnswer: Priya is currently ',

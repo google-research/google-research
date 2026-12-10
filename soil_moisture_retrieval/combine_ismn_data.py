@@ -44,8 +44,8 @@ _TOTAL_FILES = 500
 _EOSCIENCE_PUBLIC_BUCKET = "eoscience-public"
 
 
-def get_ismn_sm_5cm(sensor_id: str, timestamp: int,
-                    ismn_data: ISMN_Interface) -> float:
+def get_ismn_sm_5cm(sensor_id, timestamp,
+                    ismn_data):
   """Fetches the in-situ soil moisture reading at 5cm from the ISMN data.
 
   Args:
@@ -126,8 +126,8 @@ def get_ismn_sm_5cm(sensor_id: str, timestamp: int,
   return sm_reading
 
 
-def download_file_from_gcs(file_path: str, save_path: str,
-                           gcs_client: storage.Client):
+def download_file_from_gcs(file_path, save_path,
+                           gcs_client):
   """Downloads the dataset provided with the paper from Google Cloud Storage.
 
   Args:
@@ -144,8 +144,8 @@ def download_file_from_gcs(file_path: str, save_path: str,
   blob.download_to_filename(save_path)
 
 
-def add_sm_labels_to_data(input_file: str, output_dir: str,
-                          temp_storage_dir: str) -> Tuple[int, int, int]:
+def add_sm_labels_to_data(input_file, output_dir,
+                          temp_storage_dir):
   """Add soil moisture labels to data released with the paper.
 
   Args:
@@ -211,13 +211,13 @@ def add_sm_labels_to_data(input_file: str, output_dir: str,
   return (num_success, num_lookup_failures, num_value_failures)
 
 
-def init_worker(function: Any):
+def init_worker(function):
   """Sets up a worker with the GCS client and the ISMN Data."""
   function.gcs_client = storage.Client.create_anonymous_client()
   function.ismn_data = ISMN_Interface(_ISMN_DATA_PATH_FLAG.value, parallel=True)
 
 
-def main(_) -> None:
+def main(_):
   # Make a call to the ISMN_Interface to create metadata required once.
   ISMN_Interface(_ISMN_DATA_PATH_FLAG.value, parallel=True)
 

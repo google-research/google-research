@@ -805,7 +805,7 @@ class SetupSparseMixtureOfFFN:
   comm_dtype: jax.typing.DTypeLike
   split_params: bool
   optimize_parallel_comms: bool
-  router_kwargs: tuple[tuple[str, Any], Ellipsis]
+  router_kwargs: tuple[tuple[str, Any], ...]
   max_group_size: int
   capacity_factor: float
   min_expert_capacity: int
@@ -880,7 +880,7 @@ class SetupSoftMixtureOfFFN:
   comm_dtype: jax.typing.DTypeLike
   split_params: bool
   optimize_parallel_comms: bool
-  router_kwargs: tuple[tuple[str, Any], Ellipsis]
+  router_kwargs: tuple[tuple[str, Any], ...]
   expert_capacity: int
 
   def setup_feed_forward(self):
@@ -973,7 +973,7 @@ class SetupMoeLayerStack:
   comm_dtype: jax.typing.DTypeLike
   split_params: bool
   optimize_parallel_comms: bool
-  router_kwargs: tuple[tuple[str, Any], Ellipsis]
+  router_kwargs: tuple[tuple[str, Any], ...]
   # MoE sharding annotations
   tokens_shardings: typing.ShardingAxes
   router_kernel_shardings: typing.ShardingAxes

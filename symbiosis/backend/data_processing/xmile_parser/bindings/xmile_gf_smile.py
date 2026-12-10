@@ -31,7 +31,7 @@ class XmileGfSmile:
   They represent a (potentially) non-linear relationship. Graphical
   functions may occur as part of other variables or (with a name) as a
   stand alone variable.
-
+  
   SMILE Standard Version.
   """
 

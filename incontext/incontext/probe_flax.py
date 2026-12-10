@@ -44,7 +44,7 @@ class ProbeConfig:
   """Global hyperparameters used to minimize obnoxious kwarg plumbing."""
 
   dtype: Any = jnp.float32
-  kernel_init: Callable[Ellipsis, Array] = tl.uniform_scaling()
+  kernel_init: Callable[..., Array] = tl.uniform_scaling()
   hidden_size: int = 0
   num_layers: int = 1
   x_dim: int = 2

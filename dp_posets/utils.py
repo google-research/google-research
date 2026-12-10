@@ -29,7 +29,7 @@ def compute_average_squared_l2_norm(points):
 
 def compute_linf_average_squared_l2_norm(d):
   """Returns average squared l_{2} norm of d-dim l_inf unit ball.
-
+  
   See Lemma 4.1 in the paper.
 
   Args:

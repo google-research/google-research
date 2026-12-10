@@ -25,7 +25,7 @@ import pynini
 from pynini.lib import rewrite
 
 
-def _parse_token_type(token_type: str) -> pynini.TokenType:
+def _parse_token_type(token_type):
   """Parses token type string.
 
   Args:
@@ -44,9 +44,9 @@ class _Rewriter:
 
   def __init__(
       self,
-      rule: pynini.Fst,
-      input_token_type: pynini.TokenType,
-      output_token_type: pynini.TokenType,
+      rule,
+      input_token_type,
+      output_token_type,
   ):
     self._rewrite = functools.partial(
         rewrite.top_rewrite,
@@ -55,14 +55,14 @@ class _Rewriter:
         output_token_type=output_token_type,
     )
 
-  def __call__(self, string: str) -> str:
+  def __call__(self, string):
     try:
       return self._rewrite(string)
     except rewrite.Error:
       return "<composition failure>"
 
 
-def _reader(path: str) -> Iterator[str]:
+def _reader(path):
   """Reads strings from a single-column filepath.
 
   Args:
@@ -76,7 +76,7 @@ def _reader(path: str) -> Iterator[str]:
       yield line.rstrip()
 
 
-def main(args: argparse.Namespace) -> None:
+def main(args):
   rewriter = _Rewriter(
       pynini.Fst.read(args.rule),
       _parse_token_type(args.input_token_type),

@@ -23,15 +23,15 @@ import threading
 NETCDF4_LOCK = threading.Lock()
 
 # GOES ABI channel numbers (1..16), split into shortwave and longwave bands.
-GOES_CHANNELS: tuple[int, Ellipsis] = tuple(range(1, 17))
-GOES_SHORTWAVE_CHANNELS: tuple[int, Ellipsis] = (1, 2, 3, 4, 5, 6, 7)
-GOES_LONGWAVE_CHANNELS: tuple[int, Ellipsis] = (8, 9, 10, 11, 12, 13, 14, 15, 16)
+GOES_CHANNELS: tuple[int, ...] = tuple(range(1, 17))
+GOES_SHORTWAVE_CHANNELS: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7)
+GOES_LONGWAVE_CHANNELS: tuple[int, ...] = (8, 9, 10, 11, 12, 13, 14, 15, 16)
 
 # A SPLIT bundle pairs a longwave-only OLR model with a shortwave-only RSR
 # model.
 ALLOWED_LABEL_MODES: frozenset[str] = frozenset({'OLR', 'RSR'})
 
-CHANNELS_BY_MODE: dict[str, tuple[int, Ellipsis]] = {
+CHANNELS_BY_MODE: dict[str, tuple[int, ...]] = {
     'OLR': GOES_LONGWAVE_CHANNELS,
     'RSR': GOES_SHORTWAVE_CHANNELS,
 }
@@ -40,7 +40,7 @@ CHANNELS_BY_MODE: dict[str, tuple[int, Ellipsis]] = {
 SATELLITE_NAME: str = 'goes'
 
 # Non-radiance model inputs shared by both OLR and RSR models.
-AUXILIARY_INPUT_NAMES: tuple[str, Ellipsis] = (
+AUXILIARY_INPUT_NAMES: tuple[str, ...] = (
     'cos_day_of_year',
     f'{SATELLITE_NAME}_cos_solar_azimuths',
     f'{SATELLITE_NAME}_lats',
@@ -52,7 +52,7 @@ AUXILIARY_INPUT_NAMES: tuple[str, Ellipsis] = (
 # Model input columns follow the lexicographic sorted() order of feature names
 # used in training ('cos_day_of_year', '<sat>_channel_1', ...), giving 15 (OLR)
 # and 13 (RSR) columns.
-SORTED_INPUT_NAMES_BY_MODE: dict[str, tuple[str, Ellipsis]] = {
+SORTED_INPUT_NAMES_BY_MODE: dict[str, tuple[str, ...]] = {
     mode: tuple(
         sorted(
             [f'{SATELLITE_NAME}_channel_{ch}' for ch in channels]
@@ -69,18 +69,18 @@ SZA_INDEX_BY_MODE: dict[str, int] = {
 }
 
 # Output label ordering per subsystem.
-LABEL_NAMES_BY_MODE: dict[str, tuple[str, Ellipsis]] = {
+LABEL_NAMES_BY_MODE: dict[str, tuple[str, ...]] = {
     'OLR': ('ceres_olr',),
     'RSR': ('ceres_rsr',),
 }
 
 # MLP kernel shapes for first_layer_size=525, layer_units_scale_factor=0.34,
 # and 4 latent layers.
-EXPECTED_KERNEL_SHAPES_BY_MODE: dict[str, tuple[tuple[int, int], Ellipsis]] = {
+EXPECTED_KERNEL_SHAPES_BY_MODE: dict[str, tuple[tuple[int, int], ...]] = {
     'OLR': ((15, 525), (525, 178), (178, 60), (60, 20), (20, 1)),
     'RSR': ((13, 525), (525, 178), (178, 60), (60, 20), (20, 1)),
 }
-EXPECTED_BIAS_SHAPES_BY_MODE: dict[str, tuple[tuple[int, Ellipsis], Ellipsis]] = {
+EXPECTED_BIAS_SHAPES_BY_MODE: dict[str, tuple[tuple[int, ...], ...]] = {
     mode: tuple((n_out,) for _, n_out in kernel_shapes)
     for mode, kernel_shapes in EXPECTED_KERNEL_SHAPES_BY_MODE.items()
 }
@@ -188,12 +188,12 @@ ALLOWED_PLATFORM_IDS: frozenset[str] = frozenset({'G16', 'G19'})
 REQUIRED_SCENE_ID: str = 'Full Disk'
 
 # Input features standardized via Standardize(mean, stddev).
-STANDARDIZED_INPUT_FEATURES: tuple[str, Ellipsis] = tuple(
+STANDARDIZED_INPUT_FEATURES: tuple[str, ...] = tuple(
     f'{SATELLITE_NAME}_channel_{ch}' for ch in GOES_CHANNELS
 ) + (f'{SATELLITE_NAME}_lats', f'{SATELLITE_NAME}_lngs')
 
 # Required standardization keys in train_config.json (36 input + 4 label keys).
-REQUIRED_STANDARDIZATION_KEYS: tuple[str, Ellipsis] = tuple(
+REQUIRED_STANDARDIZATION_KEYS: tuple[str, ...] = tuple(
     [f'{name}_mean' for name in STANDARDIZED_INPUT_FEATURES]
     + [f'{name}_stddev' for name in STANDARDIZED_INPUT_FEATURES]
     + [

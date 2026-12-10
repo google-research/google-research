@@ -178,7 +178,7 @@ class Config:
   load_alphabetical: bool = True
   forward_facing: bool = False  # Set to True for forward-facing LLFF captures.
   # Function for transforming loaded poses in non-forward-facing scenes.
-  transform_poses_fn: Optional[Callable[Ellipsis, Any]] = None
+  transform_poses_fn: Optional[Callable[..., Any]] = None
   # If True, training cameras will be set to the identity.
   use_identity_cameras: bool = False
   use_perturbed_cameras: bool = False
@@ -270,7 +270,7 @@ class Config:
   semantic_coarse_loss_mult: float = 0.0  # Mult for the coarser semantic terms.
   # Multiplier(s) for the interlevel loss that supervises the proposal MLP(s).
   # Setting value to 0 indicates no semantic head in proposal MLP(s).
-  interlevel_loss_mults: Union[float, Tuple[float, Ellipsis]] = 1.0
+  interlevel_loss_mults: Union[float, Tuple[float, ...]] = 1.0
   use_spline_interlevel_loss: bool = False  # Enable a spline-based loss.
   use_normal_weight_ease: bool = False
   normal_weight_ease_frac: float = 0.0
@@ -278,7 +278,7 @@ class Config:
   normal_weight_decay_start_frac: float = 0.2
   normal_weight_decay_rate: float = 0.8
   # How much to blur in the spline-based loss.
-  interlevel_loss_blurs: Tuple[float, Ellipsis] = (0.01, 0.001)
+  interlevel_loss_blurs: Tuple[float, ...] = (0.01, 0.001)
 
   orientation_loss_mult: float = 0.0  # Multiplier on the orientation loss.
   orientation_coarse_loss_mult: float = 0.0  # Coarser orientation loss weights.
@@ -324,7 +324,7 @@ class Config:
   # The curve applied to distortion_loss_target before computing distortion of
   # the form (fn, **kwargs), like (@math.power_ladder, {'p':-2, 'premult':10}).
   distortion_loss_curve_fn: Optional[
-      Tuple[Callable[Ellipsis, Any], Dict[str, Any]]
+      Tuple[Callable[..., Any], Dict[str, Any]]
   ] = None
   normalize_distortion_loss: bool = False  # Makes distortion scale invariant.
 
@@ -374,7 +374,7 @@ class Config:
   render_rotate_yaxis: float = 0.0  # Rotate camera around y axis.
   lock_up: bool = False  # If True, locks the up axis (good for sideways paths).
   render_dist_percentile: float = 0.5  # How much to trim from near/far planes.
-  render_dist_curve_fn: Callable[Ellipsis, Any] = jnp.log  # How depth is curved.
+  render_dist_curve_fn: Callable[..., Any] = jnp.log  # How depth is curved.
   render_path_file: Optional[str] = None  # Numpy render pose file to load.
   render_job_id: int = 0  # Render job id.
   render_num_jobs: int = 1  # Total number of render jobs.
@@ -416,7 +416,7 @@ class Config:
   render_spline_const_speed: bool = False  # Retime spline to have const speed.
   render_spline_n_buffer: Optional[int] = None  # Extra keyframes for path.
   # A tuple of video formats to render. Accepted formats: 'mp4', 'webm', 'gif'.
-  render_video_exts: Tuple[str, Ellipsis] = ('mp4',)
+  render_video_exts: Tuple[str, ...] = ('mp4',)
   # Whether or not to delete the still images after rendering a video.
   render_delete_images_when_done: bool = True
   # Whether or not videos should be rendered looped (going forwards then the
@@ -478,7 +478,7 @@ class Config:
   camera_delta_cls: Type[camera_delta.CameraDelta] = (
       camera_delta.FocalPoseCameraDelta
   )
-  camera_optimizer: Callable[Ellipsis, Any] = optax.adam
+  camera_optimizer: Callable[..., Any] = optax.adam
   camera_optimizer_kwargs: Mapping[str, Any] = FrozenDict({})
   camera_lr_schedule_def: CallDef = (
       math.create_learning_rate_decay,
@@ -490,7 +490,7 @@ class Config:
           'max_steps': 25000,
       },
   )
-  camera_lr_fn: Callable[Ellipsis, Any] = optax.warmup_cosine_decay_schedule
+  camera_lr_fn: Callable[..., Any] = optax.warmup_cosine_decay_schedule
   camera_lr_fn_kwargs: Mapping[str, Any] = FrozenDict({
       'init_value': 0.0,
       'peak_value': 1e-4,

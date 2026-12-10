@@ -72,7 +72,7 @@ def b_plus(v, epsilon):
     epsilon: Epsilon of differential privacy.
 
   Returns:
-    B plus parameter. See B+ in
+    B plus parameter. See B+ in 
     https://arxiv.org/pdf/1805.06530.pdf (Algorithm 1).
   """
   return gaussian_cdf(np.sqrt(v * epsilon)) - np.exp(epsilon) * gaussian_cdf(

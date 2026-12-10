@@ -34,7 +34,7 @@ class MipNerfModel(nn.Module):
   num_levels: int = 2  # The number of sampling levels.
   stop_level_grad: bool = True  # If True, don't backprop across levels.
   use_viewdirs: bool = True  # If True, use view directions as input.
-  genspace_fn: Callable[Ellipsis, Any] = None  # The genspace() curve function.
+  genspace_fn: Callable[..., Any] = None  # The genspace() curve function.
   ray_shape: str = 'cone'  # The shape of cast rays ('cone' or 'cylinder').
   disable_integration: bool = False  # If True, use PE instead of IPE.
   single_jitter: bool = False  # If True, jitter whole rays instead of samples.
@@ -176,18 +176,18 @@ class MLP(nn.Module):
   net_width: int = 256  # The width of the first part of MLP.
   net_depth_viewdirs: int = 1  # The depth of the second part of MLP.
   net_width_viewdirs: int = 128  # The width of the second part of MLP.
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   # Initializer for the weights of the MLP.
-  weight_init: Callable[Ellipsis, Any] = jax.nn.initializers.glorot_uniform()
+  weight_init: Callable[..., Any] = jax.nn.initializers.glorot_uniform()
   skip_layer: int = 4  # Add a skip connection to the output of every N layers.
   num_rgb_channels: int = 3  # The number of RGB channels.
   min_deg_point: int = 0  # Min degree of positional encoding for 3D points.
   max_deg_point: int = 16  # Max degree of positional encoding for 3D points.
   deg_view: int = 4  # Degree of positional encoding for viewdirs.
-  density_activation: Callable[Ellipsis, Any] = nn.softplus  # Density activation.
+  density_activation: Callable[..., Any] = nn.softplus  # Density activation.
   density_noise: float = 0.  # Standard deviation of noise added to raw density.
   density_bias: float = -1.  # The shift added to raw densities pre-activation.
-  rgb_activation: Callable[Ellipsis, Any] = nn.sigmoid  # The RGB activation.
+  rgb_activation: Callable[..., Any] = nn.sigmoid  # The RGB activation.
   rgb_padding: float = 0.001  # Padding added to the RGB outputs.
   disable_normals: bool = False  # If True, don't bother computing normals.
 

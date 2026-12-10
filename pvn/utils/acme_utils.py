@@ -68,12 +68,12 @@ class LossFn(Protocol):
 
   def __call__(
       self,
-      network: acme_networks.FeedForwardNetwork,
-      params: acme_networks.Params,
-      target_params: acme_networks.Params,
-      batch: reverb.ReplaySample,  # pyformat: disable
-      key: acme_networks.PRNGKey,
-  ) -> Tuple[jax.Array, LossExtra]:
+      network,
+      params,
+      target_params,
+      batch,  # pyformat: disable
+      key,
+  ):
     """Calculates a loss on a single batch of data."""
 
 
@@ -94,12 +94,12 @@ class QLearning(LossFn):
 
   def __call__(
       self,
-      network: acme_networks.FeedForwardNetwork,
-      params: acme_networks.Params,
-      target_params: acme_networks.Params,
-      batch: reverb.ReplaySample,
-      key: acme_networks.PRNGKey,
-  ) -> Tuple[jax.Array, LossExtra]:
+      network,
+      params,
+      target_params,
+      batch,
+      key,
+  ):
     """Calculate a loss on a single batch of data."""
     del key
     transitions = batch.data
@@ -129,11 +129,11 @@ class EncoderWrapper(wrappers.EnvironmentWrapper):
 
   def __init__(
       self,
-      environment: dm_env.Environment,
+      environment,
       *,
-      network_def: nn.Module,
-      params: flax.core.FrozenDict,
-      output_dim: int,
+      network_def,
+      params,
+      output_dim,
   ):
     super().__init__(environment)
     self._network_def = network_def
@@ -144,7 +144,7 @@ class EncoderWrapper(wrappers.EnvironmentWrapper):
         functools.partial(self._network_def.apply, params)
     )
 
-  def reset(self) -> dm_env.TimeStep:
+  def reset(self):
     timestep = super().reset()
     return dm_env.TimeStep(
         step_type=timestep.step_type,
@@ -153,7 +153,7 @@ class EncoderWrapper(wrappers.EnvironmentWrapper):
         observation=self._apply_encoder(timestep.observation),
     )
 
-  def step(self, action) -> dm_env.TimeStep:
+  def step(self, action):
     timestep = super().step(action)
     return dm_env.TimeStep(
         step_type=timestep.step_type,
@@ -167,16 +167,14 @@ class EncoderWrapper(wrappers.EnvironmentWrapper):
 
 
 def make_default_logger(
-    module: str,
-    label: str,
-    time_delta: float = 1.0,
-    asynchronous: bool = True,
-    print_fn: Optional[Callable[[str], None]] = None,
-    serialize_fn: Optional[
-        Callable[[Mapping[str, Any]], str]
-    ] = loggers.to_numpy,
-    steps_key: str = 'steps',
-) -> loggers.Logger:
+    module,
+    label,
+    time_delta = 1.0,
+    asynchronous = True,
+    print_fn = None,
+    serialize_fn = loggers.to_numpy,
+    steps_key = 'steps',
+):
   """Make a default Acme logger."""
   del module  # Unused.
   del steps_key  # Unused.
@@ -198,13 +196,11 @@ def make_default_logger(
 
 
 def make_environment(
-    seed: int,
+    seed,
     *,
-    level: str,
-    encoder_wrapper: Optional[
-        Callable[[dm_env.Environment], wrappers.EnvironmentWrapper]
-    ] = None,
-) -> dm_env.Environment:
+    level,
+    encoder_wrapper = None,
+):
   """Loads the Atari environment."""
   env = gym.make(level, full_action_space=False)
   env.seed(seed)

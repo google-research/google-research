@@ -33,7 +33,7 @@ class ToyProgramsConfig(object):
   programs_index: int = 0
   num_digits: int = 1
   max_value: int = 10
-  ops: Tuple[Text, Ellipsis] = DEFAULT_OPS
+  ops: Tuple[Text, ...] = DEFAULT_OPS
   encoder_name: Text = "simple"
   mod: Optional[int] = 10
   output_mod: Optional[int] = None

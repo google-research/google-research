@@ -73,9 +73,9 @@ class CityGraph(networkx_graph.NetworkXRoadGraph):
   seed: int = 0
 
   # Data contamination parameter
-  splits: tuple[float, Ellipsis] = (1, 0.0, 0.0)
+  splits: tuple[float, ...] = (1, 0.0, 0.0)
   path: str = config.OSM_PATH
-  city_group: tuple[tuple[str, int], Ellipsis]
+  city_group: tuple[tuple[str, int], ...]
 
   def __init__(
       self,

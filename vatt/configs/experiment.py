@@ -51,8 +51,8 @@ class CosineDecayLearningRate(LearningRate):
 class StepwiseCosineDecayLearningRate(LearningRate):
   warmup_learning_rate: float = 0.0
   warmup_steps: int = 5000
-  learning_rate_levels: Tuple[float, Ellipsis] = (0.0001, 0.00005)
-  learning_rate_steps: Tuple[int, Ellipsis] = (5000, 500000)
+  learning_rate_levels: Tuple[float, ...] = (0.0001, 0.00005)
+  learning_rate_steps: Tuple[int, ...] = (5000, 500000)
   total_steps: int = 500000
 
 

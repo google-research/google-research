@@ -102,14 +102,14 @@ class MaterialMLP(shading.BaseShader):
       })
   )
 
-  rgb_emission_activation: Callable[Ellipsis, Any] = (
+  rgb_emission_activation: Callable[..., Any] = (
       nn.sigmoid
   )  # The RGB activation.
   rgb_bias_emission: float = (
       -1.0
   )  # The shift added to raw colors pre-activation.
 
-  rgb_residual_albedo_activation: Callable[Ellipsis, Any] = (
+  rgb_residual_albedo_activation: Callable[..., Any] = (
       nn.sigmoid
   )  # The RGB activation.
   rgb_bias_residual_albedo: float = (

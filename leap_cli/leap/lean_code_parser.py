@@ -594,7 +594,7 @@ def split_declarations(code):
 # Banned outright: no goal requires them to be stated or proved, and the
 # 'open X in' / 'set_option ... in' scoped variants remain available for the
 # cases that motivate them.
-_BANNED_HEADER_FORMS: Tuple[Tuple[str, "re.Pattern[str]"], Ellipsis] = (
+_BANNED_HEADER_FORMS: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
     (
         "notation",
         re.compile(r"^(?:local\s+|scoped\s+)*(?:notation3|notation|infixl|infixr|infix|prefix|postfix)\b"),
@@ -619,14 +619,14 @@ _BANNED_HEADER_FORMS: Tuple[Tuple[str, "re.Pattern[str]"], Ellipsis] = (
 # gate on 'def HeuleGraph := sorry', rewrote it as 'opaque HeuleGraph', and the
 # block was committed to the shared header; the child then correctly proved its
 # own goal unprovable and the run ended with the root declared defective.
-_PLACEHOLDER_HEADER_FORMS: Tuple[Tuple[str, "re.Pattern[str]"], Ellipsis] = (
+_PLACEHOLDER_HEADER_FORMS: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
     ("opaque constant", re.compile(rf"{_HEADER_FORM_PREFIX}opaque\b")),
 )
 
 # Allowed, because a goal can genuinely require them to be expressible, but they
 # perturb elaboration all the same -- so a block containing one must be checked
 # against the whole tree rather than the cheap header smoke test.
-_ESCALATING_HEADER_FORMS: Tuple[Tuple[str, "re.Pattern[str]"], Ellipsis] = (
+_ESCALATING_HEADER_FORMS: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
     ("attribute annotation", re.compile(r"^@\[")),
     ("instance", re.compile(rf"{_HEADER_FORM_PREFIX}instance\b")),
     (

@@ -85,8 +85,8 @@ def show_image(image):
 """
 Adapted from plantSeed() in the original "imagesegmentation.py", but slightly changed the function drawLines().
 When storing the seeds in the matrix "seeds", the original plantSeed() draws a ball around the human-selected target seed;
-whereas the new function puts only the selected target sees in the matrix for more convenient use later.
-These matrices will be read during warm-start and the seeds will be applied to all images from the same sequence.
+whereas the new function puts only the selected target sees in the matrix for more convenient use later. 
+These matrices will be read during warm-start and the seeds will be applied to all images from the same sequence. 
 """
 
 

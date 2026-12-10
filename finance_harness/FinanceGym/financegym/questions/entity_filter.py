@@ -65,7 +65,7 @@ ENTITY_BLOCKLIST: set[str] = {
     "StockNews.com",
 }
 
-_BLOCKLIST_PREFIXES: tuple[str, Ellipsis] = ("Zacks ",)
+_BLOCKLIST_PREFIXES: tuple[str, ...] = ("Zacks ",)
 
 _GARBAGE_PATTERNS = [
     re.compile(r"^\$[\d,.]+\s*(billion|million|trillion)?$", re.I),

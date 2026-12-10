@@ -42,18 +42,18 @@ _OWLV2_PAD_FILL = 0
 class RandomRotate90(v2.Transform):
   """Randomly rotates the input by 90, 180, or 270 degrees."""
 
-  def __init__(self, p: float = 0.5):
+  def __init__(self, p = 0.5):
     super().__init__()
     self.p = p
 
-  def make_params(self, flat_inputs: list[torch.Tensor]) -> dict[str, int]:
+  def make_params(self, flat_inputs):
     apply = torch.rand(1).item() < self.p
     k = torch.randint(1, 4, (1,)).item() if apply else 0
     return dict(angle=k * 90)
 
   def transform(
-      self, inpt: torch.Tensor, params: dict[str, int]
-  ) -> torch.Tensor:
+      self, inpt, params
+  ):
     angle = params["angle"]
     if angle == 0:
       return inpt
@@ -73,12 +73,12 @@ class RandomRotate90(v2.Transform):
 class RandomGaussianBlur(v2.Transform):
   """Randomly applies Gaussian Blur with varying kernel sizes."""
 
-  def __init__(self, kernel_sizes: list[int], p: float = 0.5):
+  def __init__(self, kernel_sizes, p = 0.5):
     super().__init__()
     self.kernel_sizes = kernel_sizes
     self.p = p
 
-  def make_params(self, flat_inputs: list[torch.Tensor]) -> dict[str, int]:
+  def make_params(self, flat_inputs):
     apply = torch.rand(1).item() < self.p
     if not apply:
       return dict(kernel_size=0)
@@ -86,8 +86,8 @@ class RandomGaussianBlur(v2.Transform):
     return dict(kernel_size=self.kernel_sizes[idx])
 
   def transform(
-      self, inpt: torch.Tensor, params: dict[str, int]
-  ) -> torch.Tensor:
+      self, inpt, params
+  ):
     kernel_size = params["kernel_size"]
     if kernel_size == 0:
       return inpt
@@ -105,15 +105,15 @@ class _PadToSquare(v2.Transform):
   """
 
   def make_params(
-      self, flat_inputs: list[torch.Tensor]
-  ) -> dict[str, list[int]]:
+      self, flat_inputs
+  ):
     height, width = v2.query_size(flat_inputs)
     side = max(height, width)
     return dict(padding=[0, 0, side - width, side - height])
 
   def transform(
-      self, inpt: torch.Tensor, params: dict[str, list[int]]
-  ) -> torch.Tensor:
+      self, inpt, params
+  ):
     padding = params["padding"]
     if not any(padding):
       return inpt
@@ -122,7 +122,7 @@ class _PadToSquare(v2.Transform):
     )
 
 
-def _random_crop(cfg: ml_collections.ConfigDict, crop_dim: int) -> v2.Transform:
+def _random_crop(cfg, crop_dim):
   """Builds the random crop selected by `augmentation.crop_geometry`."""
   scale_min, scale_max = cfg.augmentation.random_crop_scale
   geometry = cfg.augmentation.get("crop_geometry", "legacy")
@@ -150,10 +150,10 @@ def _random_crop(cfg: ml_collections.ConfigDict, crop_dim: int) -> v2.Transform:
 
 
 def get_train_augmentation(
-    cfg: ml_collections.ConfigDict,
+    cfg,
     *,
-    image_size: int,
-) -> v2.Compose | None:
+    image_size,
+):
   """Builds a detection-aware augmentation pipeline from config.
 
   Args:
@@ -211,11 +211,11 @@ def get_train_augmentation(
 
 
 def _apply_augmentation_once(
-    augmentation: v2.Compose,
-    image: np.ndarray,
-    bboxes: list[list[float]],
-    category_ids: list[int],
-) -> tuple[np.ndarray, list[list[float]], list[int]]:
+    augmentation,
+    image,
+    bboxes,
+    category_ids,
+):
   """Applies torchvision v2 transforms, handling conversion and bbox filtering."""
   image_tensor = torch.from_numpy(image).permute(2, 0, 1)
   image_tv = tv_tensors.Image(image_tensor)
@@ -274,11 +274,11 @@ def _apply_augmentation_once(
 
 
 def apply_augmentation(
-    augmentation: v2.Compose,
-    image: np.ndarray,
-    bboxes: list[list[float]],
-    category_ids: list[int],
-) -> tuple[np.ndarray, list[list[float]], list[int]]:
+    augmentation,
+    image,
+    bboxes,
+    category_ids,
+):
   """Applies augmentation, retrying if all bboxes are lost.
 
   Args:

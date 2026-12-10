@@ -461,7 +461,7 @@ class ImpalaCNN(nn.Module):
     initializer: Jax initializer.
   """
   width_scale: int = 1
-  dims: Tuple[int, Ellipsis] = (16, 32, 32)
+  dims: Tuple[int, ...] = (16, 32, 32)
   num_blocks: int = 2
   norm_type: str = 'none'
   dtype: Dtype = jnp.float32

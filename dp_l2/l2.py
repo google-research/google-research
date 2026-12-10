@@ -76,7 +76,7 @@ def get_cap_fraction_from_h(d, h, r):
 
 def get_cap_height(eps, r, sigma):
   """Returns high privacy loss spherical cap height.
-
+  
   See Lemma 3.6 in the paper for details.
 
   Args:

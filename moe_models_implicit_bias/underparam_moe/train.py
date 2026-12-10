@@ -194,7 +194,7 @@ def flattened_traversal(fn):
   return mask
 
 
-def create_train_state(rng, config: ml_collections.ConfigDict, model):
+def create_train_state(rng, config, model):
   """Create initial training state."""
   dynamic_scale = None
   platform = jax.local_devices()[0].platform
@@ -227,8 +227,8 @@ def create_train_state(rng, config: ml_collections.ConfigDict, model):
   return state
 
 
-def train_and_evaluate(config: ml_collections.ConfigDict,
-                       workdir: str) -> TrainState:
+def train_and_evaluate(config,
+                       workdir):
   """Execute model training and evaluation loop.
 
   Args:

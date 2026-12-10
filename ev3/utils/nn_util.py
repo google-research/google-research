@@ -49,7 +49,7 @@ class ResNetBlock(nn.Module):
   filters: int
   conv: ModuleDef
   norm: ModuleDef
-  act: Callable[[Ellipsis], Any]
+  act: Callable[[...], Any]
   strides: tuple[int, int] = (1, 1)
 
   @nn.compact
@@ -79,7 +79,7 @@ class BottleneckResNetBlock(nn.Module):
   filters: int
   conv: ModuleDef
   norm: ModuleDef
-  act: Callable[[Ellipsis], Any]
+  act: Callable[[...], Any]
   strides: tuple[int, int] = (1, 1)
 
   @nn.compact
@@ -111,7 +111,7 @@ class ResNet(nn.Module):
   num_classes: int
   num_filters: int = 64
   dtype: Any = jnp.float32
-  act: Callable[[Ellipsis], Any] = nn.relu
+  act: Callable[[...], Any] = nn.relu
   conv: ModuleDef = nn.Conv
 
   @nn.compact
@@ -160,7 +160,7 @@ class ResNetCIFAR(nn.Module):
   block_cls: ModuleDef = ResNetBlock
   num_filters: int = 64
   dtype: Any = jnp.float32
-  act: Callable[[Ellipsis], Any] = nn.relu
+  act: Callable[[...], Any] = nn.relu
   conv: ModuleDef = nn.Conv
 
   @nn.compact

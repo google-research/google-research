@@ -62,7 +62,7 @@ class ThingWithHoles:
   """
   cost: int
   holes: List[Hole]
-  build: Callable[Ellipsis, Any]
+  build: Callable[..., Any]
 
 
 class HoleFillerTemplate(abc.ABC):

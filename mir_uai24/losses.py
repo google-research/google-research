@@ -27,7 +27,7 @@ mse_loss = tfk.losses.MeanSquaredError()
 
 def posterior_sum_1(bag_ids, posterior):
   """Loss function to encourage that the primeness posterior of a bag sum to 1.
-
+  
   Args:
     bag_ids: A 1D tensor containing the bag id of each instance.
     posterior: A 1D tensor containing the primeness posterior of each instance.
@@ -46,11 +46,11 @@ def posterior_sum_1(bag_ids, posterior):
 
 def overlap_posterior_max_sum_1(overlap_posterior):
   """Loss function to encourage that an instance's overlap posterior sums to 1.
-
+  
   Args:
     overlap_posterior: A 2D tensor containing the overlap posterior of each
     instance.
-
+  
   Returns:
     A scalar tensor containing the MAE loss.
   """

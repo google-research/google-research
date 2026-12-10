@@ -28,11 +28,11 @@ class QMFQ:
   """Non negative matrix factorization with learned quantile normalization."""
 
   def __init__(self,
-               low_rank: int,
-               num_quantiles: int,
-               num_nmf_updates: int = 100,
-               learning_rate: float = 1e-3,
-               optimizer: tf.optimizers.Optimizer = 'adam',
+               low_rank,
+               num_quantiles,
+               num_nmf_updates = 100,
+               learning_rate = 1e-3,
+               optimizer = 'adam',
                **kwargs):
     self._low_rank = low_rank
     self._num_quantiles = num_quantiles
@@ -43,7 +43,7 @@ class QMFQ:
     self._nmf_factorizer = nmf.NMF(
         low_rank=self._low_rank, num_iterations=self._num_nmf_updates)
 
-  def reset(self, x: tf.Tensor):
+  def reset(self, x):
     """Initializes internal variable based on the inputs tensor x."""
     self.x = x
     self._maxima = tf.math.reduce_max(self.x, axis=-1)
@@ -117,7 +117,7 @@ class QMFQ:
     return '{} -->  step {}: loss={:.2f}'.format(
         self.__class__.__name__, step, loss)
 
-  def update(self) -> float:
+  def update(self):
     with tf.GradientTape() as tape:
       loss = self.loss()
       grad = tape.gradient(loss, self.trainable_variables)
@@ -125,7 +125,7 @@ class QMFQ:
     self._optimizer.apply_gradients(zip(grad, self.trainable_variables))
     return loss
 
-  def __call__(self, x: tf.Tensor, epochs: int = 5, reset=True):
+  def __call__(self, x, epochs = 5, reset=True):
     if reset:
       self.reset(x)
 

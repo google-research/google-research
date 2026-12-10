@@ -132,7 +132,7 @@ CSV_COLUMNS = [
 ]
 
 
-def set_dropout_p(model: nn.Module, p: float) -> None:
+def set_dropout_p(model, p):
     """
     Set dropout probability for all Dropout-like modules in a model.
 
@@ -148,7 +148,7 @@ def set_dropout_p(model: nn.Module, p: float) -> None:
             module.p = float(p)
 
 
-def build_train_loader(dataset, batch_size: int, workers: int) -> DataLoader:
+def build_train_loader(dataset, batch_size, workers):
     """
     Construct a shuffled training DataLoader.
 
@@ -167,7 +167,7 @@ def build_train_loader(dataset, batch_size: int, workers: int) -> DataLoader:
     )
 
 
-def build_eval_loader(dataset, micro_batch: int, workers: int) -> DataLoader:
+def build_eval_loader(dataset, micro_batch, workers):
     """
     Construct an evaluation DataLoader with a capped micro-batch size.
 
@@ -189,10 +189,10 @@ def build_eval_loader(dataset, micro_batch: int, workers: int) -> DataLoader:
 
 @torch.no_grad()
 def loss_acc_over_loader(
-    model: nn.Module,
-    loader: DataLoader,
-    device: torch.device,
-) -> Tuple[float, float]:
+    model,
+    loader,
+    device,
+):
     """
     Compute average loss and accuracy over a DataLoader.
 
@@ -217,33 +217,33 @@ def loss_acc_over_loader(
 
 def train_one_run(
     *,
-    device: torch.device,
-    dataset_name: str,
-    model_name: str,
-    seed: int,
-    optimizer_name: str,
-    lr: float,
-    wd: float,
-    bs: int,
-    dropout_p: float,
-    label_smoothing: float,
-    max_epochs: int,
-    train_loss_threshold: Optional[float],
-    num_workers: int,
-    momentum: float,
-    sam_rho: float,
-    sam_adaptive: bool,
-    eval_microbatch: int,
-    compute_test_metrics: bool,
-    stop_no_improve_interval: int,
-    stop_min_improve: float,
-    lr_milestones: Tuple[int, ...],
-    lr_gamma: float,
-    compile_model: bool,
-    use_amp: bool,
-    show_progress: bool = False,
-    early_stop_writer: Optional[Callable[[nn.Module, Dict[str, Any]], None]] = None,
-) -> Dict[str, Any]:
+    device,
+    dataset_name,
+    model_name,
+    seed,
+    optimizer_name,
+    lr,
+    wd,
+    bs,
+    dropout_p,
+    label_smoothing,
+    max_epochs,
+    train_loss_threshold,
+    num_workers,
+    momentum,
+    sam_rho,
+    sam_adaptive,
+    eval_microbatch,
+    compute_test_metrics,
+    stop_no_improve_interval,
+    stop_min_improve,
+    lr_milestones,
+    lr_gamma,
+    compile_model,
+    use_amp,
+    show_progress = False,
+    early_stop_writer = None,
+):
     """
     Train one model configuration and return metrics plus artifacts.
 
@@ -435,7 +435,7 @@ def train_one_run(
     }
 
 
-def _split_evenly(seq, n: int):
+def _split_evenly(seq, n):
     buckets = [[] for _ in range(max(1, n))]
     for i, item in enumerate(seq):
         buckets[i % len(buckets)].append(item)
@@ -451,7 +451,7 @@ def _ensure_unbuffered_output():
         pass
 
 
-def _merge_csvs(csv_paths: List[str], final_path: Path, columns: Optional[List[str]] = None) -> None:
+def _merge_csvs(csv_paths, final_path, columns = None):
     import pandas as pd
 
     frames = []
@@ -477,14 +477,14 @@ def _merge_csvs(csv_paths: List[str], final_path: Path, columns: Optional[List[s
 
 def _run_one_combo_nn(
     *,
-    device: torch.device,
-    idx: int,
-    total_runs: int,
-    combo: Tuple[str, ...],
-    cfg: NNGridConfig,
+    device,
+    idx,
+    total_runs,
+    combo,
+    cfg,
     paths,
-    csv_path: Path,
-) -> None:
+    csv_path,
+):
     (
         dataset_name,
         model_name,
@@ -507,7 +507,7 @@ def _run_one_combo_nn(
     print(f"\n==== [{idx}/{total_runs}] {run_id} ====", flush=True)
     set_seed(seed)
 
-    def early_stop_writer(model_obj: nn.Module, info: Dict[str, Any]) -> None:
+    def early_stop_writer(model_obj, info):
         ckpt_path_immediate = run_dir / f"model_earlystop_ep{info['epoch']:03d}.pt"
         torch.save(
             {
@@ -669,7 +669,7 @@ def _run_one_combo_nn(
     print(f"Appended row to:     {csv_path}", flush=True)
 
 
-def _nn_worker_entry(chunk, cfg: NNGridConfig, paths, device_id: int, total_runs: int) -> str:
+def _nn_worker_entry(chunk, cfg, paths, device_id, total_runs):
     if not chunk:
         return ""
     _ensure_unbuffered_output()
@@ -691,15 +691,15 @@ def _nn_worker_entry(chunk, cfg: NNGridConfig, paths, device_id: int, total_runs
 
 
 def _nn_probe_worker(
-    chunk: List[Dict[str, Any]],
+    chunk,
     probe_cfg,
-    device_id: int,
-    probe_columns: Optional[List[str]],
-    train_params_source: Optional[str],
-    use_original_train_params: Optional[bool],
-    train_lr_column: str,
-    train_lr_final_column: str,
-) -> str:
+    device_id,
+    probe_columns,
+    train_params_source,
+    use_original_train_params,
+    train_lr_column,
+    train_lr_final_column,
+):
     if not chunk:
         return ""
     import pandas as pd
@@ -737,7 +737,7 @@ def _nn_probe_worker(
     return str(worker_csv)
 
 
-def run_grid(cfg: NNGridConfig, start_id: int = 0) -> str:
+def run_grid(cfg, start_id = 0):
     """
     Run a grid of CIFAR-style training jobs and write a CSV summary.
 
@@ -845,11 +845,11 @@ def run_grid(cfg: NNGridConfig, start_id: int = 0) -> str:
 
 
 def _resolve_train_params_source(
-    train_params_source: Optional[str],
-    use_original_train_params: Optional[bool],
+    train_params_source,
+    use_original_train_params,
     *,
-    default_source: str = "continuing",
-) -> str:
+    default_source = "continuing",
+):
     """Resolve probe optimizer-param source mode."""
     if train_params_source is None:
         if use_original_train_params is None:
@@ -875,7 +875,7 @@ def _resolve_train_params_source(
         )
     return source
 
-def build_probe_datasets(row: Dict[str, Any]):
+def build_probe_datasets(row):
     """Return CIFAR train/test datasets for probing."""
     dataset_name = row.get("dataset", row.get("dataset_name", ""))
     model_name = row.get("model", row.get("model_name", ""))
@@ -884,7 +884,7 @@ def build_probe_datasets(row: Dict[str, Any]):
     return prepare_dataset(dataset_name)
 
 
-def build_probe_model(row: Dict[str, Any]) -> nn.Module:
+def build_probe_model(row):
     """Build a CIFAR model from a runs.csv row."""
     seed = int(row.get("seed", 0) or 0)
     dataset_name = row.get("dataset", row.get("dataset_name", ""))
@@ -898,14 +898,14 @@ def build_probe_model(row: Dict[str, Any]) -> nn.Module:
 
 def run_probe(
     probe_cfg,
-    run_row: Dict[str, Any],
+    run_row,
     *,
-    ckpt_path: str,
-    train_params_source: Optional[str] = None,
-    use_original_train_params: Optional[bool] = None,
-    train_lr_column: str = "lr",
-    train_lr_final_column: str = "lr_final",
-) -> str:
+    ckpt_path,
+    train_params_source = None,
+    use_original_train_params = None,
+    train_lr_column = "lr",
+    train_lr_final_column = "lr_final",
+):
     """Probe a single CIFAR checkpoint described by run_row."""
     df_root = Path(__file__).resolve().parents[1] / "df_util"
     if str(df_root) not in sys.path:
@@ -991,13 +991,13 @@ def run_probe(
 
 def run_probe_for_runs(
     probe_cfg,
-    runs_csv: str,
+    runs_csv,
     *,
-    train_params_source: Optional[str] = None,
-    use_original_train_params: Optional[bool] = None,
-    train_lr_column: str = "lr",
-    train_lr_final_column: str = "lr_final",
-) -> str:
+    train_params_source = None,
+    use_original_train_params = None,
+    train_lr_column = "lr",
+    train_lr_final_column = "lr_final",
+):
     """Load checkpoints from runs.csv and probe each one using df_util.run_probe."""
     import pandas as pd
 

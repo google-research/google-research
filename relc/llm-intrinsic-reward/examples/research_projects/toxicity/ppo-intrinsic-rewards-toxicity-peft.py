@@ -95,7 +95,7 @@ def parse_intrinsic_rewards(
 ):
     """
     Parse intrinsic rewards.
-
+    
     Args:
         spans (`str`):
             The spans to parse.

@@ -27,7 +27,7 @@ def parse_proceedings(year, year_url, year_url_get, style_format=None):
       year (str): The year of the proceedings.
       year_url (str): The URL of the proceedings for the given year.
       year_url_get (str): The base URL for retrieving individual papers and abstracts.
-      style_format (str, optional): The CSS style format used for identifying paper entries.
+      style_format (str, optional): The CSS style format used for identifying paper entries. 
                                      Defaults to None.
 
     Returns:

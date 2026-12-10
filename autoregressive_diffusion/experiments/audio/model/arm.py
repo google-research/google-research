@@ -32,9 +32,9 @@ from autoregressive_diffusion.utils import util_fns
 class ARM(struct.PyTreeNode):
   """Static model object that wraps important model functions."""
   config: ml_collections.config_dict.config_dict.ConfigDict
-  apply_fn: Callable[Ellipsis, Any]
-  logprob_fn: Callable[Ellipsis, Any]
-  sample_fn: Callable[Ellipsis, Any]
+  apply_fn: Callable[..., Any]
+  logprob_fn: Callable[..., Any]
+  sample_fn: Callable[..., Any]
   out_dist: Any
   neural_net: Any
   num_steps: int

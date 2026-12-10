@@ -24,7 +24,7 @@ from jrl.agents.snr.config import SNRKwargs
 @dataclasses.dataclass
 class CQLConfig:
   """Configuration options for CQL.
-
+  
   For gin bindings on SNRKwargs to get applied to this dataclass\'s snr_kwargs,
   you should not forget to add the following gin binding when running:
   --gin_bindings='snr.config.SNRConfig.snr_kwargs=@snr.config.SNRKwargs()'"""

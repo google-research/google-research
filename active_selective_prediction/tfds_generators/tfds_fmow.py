@@ -38,10 +38,10 @@ _CITATION = """
 _DESCRIPTION = """
 The Functional Map of the World land use / building classification dataset.
 This is a processed version of the Functional Map of the World dataset originally sourced from https://github.com/fMoW/dataset.
-We consider a hybrid domain generalization and subpopulation shift problem,
-where the input x is a RGB satellite image (resized to 224 x 224 pixels),
-the label y is one of 62 building or land use categories,
-and the domain d represents both the year the image was taken as well as its geographical region (Africa, the Americas, Oceania, Asia, or Europe).
+We consider a hybrid domain generalization and subpopulation shift problem, 
+where the input x is a RGB satellite image (resized to 224 x 224 pixels), 
+the label y is one of 62 building or land use categories, 
+and the domain d represents both the year the image was taken as well as its geographical region (Africa, the Americas, Oceania, Asia, or Europe). 
 """
 
 CATEGORIES = [

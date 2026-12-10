@@ -53,24 +53,24 @@ class RobustRetrieval(tf.keras.layers.Layer):
   """
 
   def __init__(self,
-               group_labels: Union[List[Text], List[int]],
-               group_loss_init: List[float],
-               group_metric_init: List[float],
-               group_weight_init: List[float],
-               group_reweight_strategy: Text,
-               loss: Optional[tf.keras.losses.Loss] = None,
-               metrics: Optional[tfrs.metrics.FactorizedTopK] = None,
-               topk: Optional[int] = 100,
-               candidates: Optional[tf.data.Dataset] = None,
-               temperature: Optional[float] = None,
-               num_hard_negatives: Optional[int] = None,
-               dro_temperature: Optional[float] = 0.1,
-               streaming_group_loss: Optional[bool] = False,
-               streaming_group_loss_lr: Optional[float] = 0.01,
-               streaming_group_metric_lr: Optional[float] = 0.01,
-               group_metric_with_decay: Optional[bool] = False,
-               metric_update_freq: Optional[int] = 1,
-               name: Optional[Text] = "robust_retrieval_task") -> None:
+               group_labels,
+               group_loss_init,
+               group_metric_init,
+               group_weight_init,
+               group_reweight_strategy,
+               loss = None,
+               metrics = None,
+               topk = 100,
+               candidates = None,
+               temperature = None,
+               num_hard_negatives = None,
+               dro_temperature = 0.1,
+               streaming_group_loss = False,
+               streaming_group_loss_lr = 0.01,
+               streaming_group_metric_lr = 0.01,
+               group_metric_with_decay = False,
+               metric_update_freq = 1,
+               name = "robust_retrieval_task"):
     """Initializes the task.
 
     Args:
@@ -162,27 +162,27 @@ class RobustRetrieval(tf.keras.layers.Layer):
     self._name = name
 
   @property
-  def factorized_metrics(self) -> Optional[tfrs.metrics.FactorizedTopK]:
+  def factorized_metrics(self):
     """The metrics object used to compute retrieval metrics."""
 
     return self._factorized_metrics
 
   @factorized_metrics.setter
   def factorized_metrics(self,
-                         value: Optional[tfrs.metrics.FactorizedTopK]) -> None:
+                         value):
     """Sets factorized metrics."""
 
     self._factorized_metrics = value
 
   def call(self,
-           query_embeddings: tf.Tensor,
-           candidate_embeddings: tf.Tensor,
-           group_identity: tf.Tensor,
-           step_count: tf.Tensor,
-           sample_weight: Optional[tf.Tensor] = None,
-           candidate_sampling_probability: Optional[tf.Tensor] = None,
-           candidate_ids: Optional[tf.Tensor] = None,
-           compute_metrics: bool = True) -> tf.Tensor:
+           query_embeddings,
+           candidate_embeddings,
+           group_identity,
+           step_count,
+           sample_weight = None,
+           candidate_sampling_probability = None,
+           candidate_ids = None,
+           compute_metrics = True):
     """Computes the task loss and metrics.
 
     The main argument are pairs of query and candidate embeddings: the first row

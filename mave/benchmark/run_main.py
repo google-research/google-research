@@ -50,16 +50,16 @@ _TPU = flags.DEFINE_string(
     'tpu', 'local', "The BNS address of the first TPU worker. 'local' for GPU.")
 
 
-def _log_info(config: ml_collections.ConfigDict,
-              message: str,
-              log_file: str,
-              mode: str = 'a') -> None:
+def _log_info(config,
+              message,
+              log_file,
+              mode = 'a'):
   log_path = os.path.join(config.train.model_dir, log_file)
   with tf.io.gfile.GFile(log_path, mode) as file:
     print(message, file=file)
 
 
-def _get_config() -> ml_collections.FrozenConfigDict:
+def _get_config():
   """Returns a frozen config dict by updating dynamic fields."""
   config = ml_collections.ConfigDict(_CONFIG.value)
   dataset = datasets.DATASETS.get(config.data.version, None)
@@ -80,12 +80,12 @@ def _get_config() -> ml_collections.FrozenConfigDict:
 
 
 def create_dataset(
-    config: ml_collections.FrozenConfigDict,
-    name_to_features: Mapping[str, tf.io.FixedLenFeature],
-    select_data_from_record_fn: Callable[[Mapping[str, tf.Tensor]], Any],
-    is_training: bool = True,
-    input_pipeline_context: Optional[tf.distribute.InputContext] = None
-) -> tf.data.Dataset:
+    config,
+    name_to_features,
+    select_data_from_record_fn,
+    is_training = True,
+    input_pipeline_context = None
+):
   """Creates input dataset from (tf)records files for train/eval."""
   if is_training:
     tf_examples_filespec = config.train.tf_examples_filespec
@@ -135,9 +135,9 @@ def create_dataset(
 
 
 def get_dataset_fn(
-    config: ml_collections.FrozenConfigDict,
-    is_training: bool = True
-) -> Callable[[tf.distribute.InputContext], tf.data.Dataset]:
+    config,
+    is_training = True
+):
   """Returns a dataset function."""
   if config.model_type == 'bert':
     name_to_features = {
@@ -230,19 +230,19 @@ def get_dataset_fn(
   else:
     raise ValueError(f'Invalid config model type {config.model_type!r}.')
 
-  def _dataset_fn(ctx: tf.distribute.InputContext) -> tf.data.Dataset:
+  def _dataset_fn(ctx):
     return create_dataset(config, name_to_features, _select_data_from_record,
                           is_training, ctx)
 
   return _dataset_fn
 
 
-def _create_default_loss() -> tf.keras.losses.Loss:
+def _create_default_loss():
   return tf.keras.losses.BinaryCrossentropy(
       reduction=tf.keras.losses.Reduction.SUM)
 
 
-def _create_default_metrics() -> Sequence[tf.keras.metrics.Metric]:
+def _create_default_metrics():
   return [
       tf.keras.metrics.Precision(),
       tf.keras.metrics.Recall(),
@@ -250,7 +250,7 @@ def _create_default_metrics() -> Sequence[tf.keras.metrics.Metric]:
 
 
 def build_model(
-    config: ml_collections.FrozenConfigDict) -> Tuple[tf.keras.Model, Any, Any]:
+    config):
   """Returns keras model."""
   if config.model_type == 'bilstm_crf':
     model = bilstm_crf_tagger.build_model(config)
@@ -287,8 +287,8 @@ class UseOptimizerIterationAsTrainStep(tf.keras.callbacks.Callback):
     self.model._train_counter.assign(self.model.optimizer.iterations)  # pylint: disable=protected-access
 
 
-def run_train_and_eval(config: ml_collections.FrozenConfigDict,
-                       strategy: tf.distribute.Strategy):
+def run_train_and_eval(config,
+                       strategy):
   """Runs training and evaluation using Keras compile/fit API."""
   with strategy.scope():
     tagger_model, loss, metrics = build_model(config)
@@ -363,7 +363,7 @@ def run_train_and_eval(config: ml_collections.FrozenConfigDict,
   model_saving_utils.export_bert_model(model_export_path, model=tagger_model)
 
 
-def _get_gpu_or_cpu_devices(master: str) -> Optional[Sequence[str]]:
+def _get_gpu_or_cpu_devices(master):
   """Returns the list of GPU or CPU devices (prefering GPUs)."""
   if master != 'local':
     tf.config.experimental_connect_to_host(master)

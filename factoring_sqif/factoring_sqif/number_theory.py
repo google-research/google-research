@@ -95,7 +95,7 @@ def index_largest_prime(x):
 
 @dataclass(frozen=True)
 class SRSystem:
-  sr_pairs: Tuple[int, Ellipsis]
+  sr_pairs: Tuple[int, ...]
   index_largest_prime: int
 
 

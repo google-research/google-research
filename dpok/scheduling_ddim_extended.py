@@ -232,7 +232,7 @@ class DDIMSchedulerExtended(DDIMScheduler):
         model_output (`torch.FloatTensor`): direct output from learned diffusion
           model.
         timestep (`int`): current discrete timestep in the diffusion chain.
-        sample (`torch.FloatTensor`): current instance of sample (x_t) being
+        sample (`torch.FloatTensor`): current instance of sample (x_t) being 
           created by diffusion process.
         next_sample (`torch.FloatTensor`): instance of next sample (x_t-1) being
           created by diffusion process. RL sampling is the backward process,

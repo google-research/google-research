@@ -839,8 +839,8 @@ def matmul(a,
       raise ValueError(msg)
 
   a_is_mat, b_is_mat = (a.ndim > 1), (b.ndim > 1)
-  a_batch_dims: tuple[int | None, Ellipsis] = a.shape[:-2] if a_is_mat else ()
-  b_batch_dims: tuple[int | None, Ellipsis] = b.shape[:-2] if b_is_mat else ()
+  a_batch_dims: tuple[int | None, ...] = a.shape[:-2] if a_is_mat else ()
+  b_batch_dims: tuple[int | None, ...] = b.shape[:-2] if b_is_mat else ()
   num_batch_dims = max(len(a_batch_dims), len(b_batch_dims))
   a_batch_dims = (None,) * (num_batch_dims - len(a_batch_dims)) + a_batch_dims
   b_batch_dims = (None,) * (num_batch_dims - len(b_batch_dims)) + b_batch_dims

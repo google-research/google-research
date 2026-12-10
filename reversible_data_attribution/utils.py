@@ -274,23 +274,23 @@ def compute_update_limit(
     step
 ):
   """
-  Computes the update limit for Adam. The idea is that the ratio can be written in the form
-  (sum (a_t g_t)) / (sqrt(sum b_t g_t^2)+epsilon), so by Cauchy-Schwarz, we can bound
-  (sum a_t g_t)^2 <= (sum b_tg_t^2) * (sum a_t^2 / b_t), or
-  update_limit <= sqrt(sum a_t^2 / b_t) (this is before multiplying by learning rate).
-  In our case, a_t = (1-beta_1) * beta_1^(t-1) / (1 - beta_1^T),
-  and b_t = (1-beta_2)*beta_2^(t-1) / (1 - beta_2^T), T = number of steps.
-  Therefore, we have
-  update_limit**2 <= (1-beta_1)**2 / (1 - beta_2) * (1 - beta_2**T) / (1 - beta_1**T)**2
-  * (1 + beta_1**2/beta_2 + beta_1**4/beta_2**2 + ... + beta_1**(2T-2)/beta_2**(T-1)),
+  Computes the update limit for Adam. The idea is that the ratio can be written in the form 
+  (sum (a_t g_t)) / (sqrt(sum b_t g_t^2)+epsilon), so by Cauchy-Schwarz, we can bound 
+  (sum a_t g_t)^2 <= (sum b_tg_t^2) * (sum a_t^2 / b_t), or 
+  update_limit <= sqrt(sum a_t^2 / b_t) (this is before multiplying by learning rate). 
+  In our case, a_t = (1-beta_1) * beta_1^(t-1) / (1 - beta_1^T), 
+  and b_t = (1-beta_2)*beta_2^(t-1) / (1 - beta_2^T), T = number of steps. 
+  Therefore, we have 
+  update_limit**2 <= (1-beta_1)**2 / (1 - beta_2) * (1 - beta_2**T) / (1 - beta_1**T)**2 
+  * (1 + beta_1**2/beta_2 + beta_1**4/beta_2**2 + ... + beta_1**(2T-2)/beta_2**(T-1)), 
   the last one can be simplified into (1 - r^T) / (1 - r) where r = beta_1^2 / beta_2.
-  Of course, this is only in the condition where beta_1^2 < beta_2.
-
+  Of course, this is only in the condition where beta_1^2 < beta_2. 
+  
   Args:
     beta_1: The first beta parameter.
     beta_2: The second beta parameter.
     step: The current step.
-
+  
   Returns:
     The update limit for Adam.
   """

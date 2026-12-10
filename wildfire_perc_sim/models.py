@@ -33,8 +33,8 @@ class Block(nn.Module):
   filters: int
   strides: Tuple[int, int] = (1, 1)
   activation: Callable[[Tensor], Tensor] = nn.relu
-  normalizer: Callable[Ellipsis, nn.Module] = nn.BatchNorm
-  convolution: Callable[Ellipsis, nn.Module] = ft.partial(nn.Conv, use_bias=False)
+  normalizer: Callable[..., nn.Module] = nn.BatchNorm
+  convolution: Callable[..., nn.Module] = ft.partial(nn.Conv, use_bias=False)
 
   @nn.compact
   def __call__(self, x):

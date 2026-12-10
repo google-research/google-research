@@ -84,12 +84,12 @@ def cropped_positional_embedding(
   positional embeddings during pretraining. The regions (i.e.,
   'pos_emb_crop_region') are uniformly sampled from the coordinates using
   Random Resized Crop (RRC) augmentation, while keeping the crop scale ratio
-  in [0.1, 1.0] and aspect ratio in [0.5, 2.0].
+  in [0.1, 1.0] and aspect ratio in [0.5, 2.0]. 
   Intuitively, this causes the model to view an image not as a full image in
   itself, but as a region crop from some larger unknown image. This better
   matches the downstream use case of detection where recognition occurs at
   region- rather than image-level.
-
+  
   Example usage (in Vision Transformer):
     features = PatchProjectionLayer(image_patches)
     batch, num_patches, dims = features.shape

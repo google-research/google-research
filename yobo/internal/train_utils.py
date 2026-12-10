@@ -164,14 +164,14 @@ def compute_data_loss(batch, rendering, rays, config):
   # For example: masking out rays, applying the Bayer mosaic mask, upweighting
   # rays from lower resolution images and so on.
   lossmult = rays.lossmult
-  lossmult = jnp.broadcast_to(lossmult, batch.rgb[..., :3].shape)
-  
+  lossmult = jnp.broadcast_to(lossmult, batch.rgb[Ellipsis, :3].shape)
+
   if config.convert_srgb:
     rendering = jax.tree_util.tree_map(
         lambda x: x, rendering
     )
     rendering['rgb'] = image.linear_to_srgb(rendering['rgb'])
-    batch = batch.replace(rgb=image.linear_to_srgb(batch.rgb[..., :3]))
+    batch = batch.replace(rgb=image.linear_to_srgb(batch.rgb[Ellipsis, :3]))
 
   if config.disable_multiscale_loss:
     lossmult = jnp.ones_like(lossmult)
@@ -184,15 +184,15 @@ def compute_data_loss(batch, rendering, rays, config):
     sub_data_loss = 0
   else:
     resid_sq = (
-        rendering['rgb'] - batch.rgb[..., :3]
+        rendering['rgb'] - batch.rgb[Ellipsis, :3]
     ) ** 2
     mse = (lossmult * resid_sq).sum() / lossmult.sum()
-    gt = batch.rgb[..., :3]
+    gt = batch.rgb[Ellipsis, :3]
     data_loss = 0
 
     if config.data_loss_type == 'mse':
       # Mean-squared error (L2) loss.
-      data_loss = (rendering['rgb'] - batch.rgb[..., :3]) ** 2
+      data_loss = (rendering['rgb'] - batch.rgb[Ellipsis, :3]) ** 2
     elif config.data_loss_type == 'mse_unbiased':
       data_loss = compute_unbiased_loss(
           rendering, gt, config
@@ -216,7 +216,7 @@ def compute_data_loss(batch, rendering, rays, config):
     elif config.data_loss_type == 'charb':
       # Charbonnier loss.
       data_loss = jnp.sqrt(
-          (rendering['rgb'] - batch.rgb[..., :3]) ** 2
+          (rendering['rgb'] - batch.rgb[Ellipsis, :3]) ** 2
           + config.charb_padding**2
       )
     elif config.data_loss_type == 'charb_unbiased':
@@ -226,7 +226,7 @@ def compute_data_loss(batch, rendering, rays, config):
     elif config.data_loss_type == 'charb_clip':
       # Charbonnier loss.
       rgb_render_clip = jnp.minimum(1.0, rendering['rgb'])
-      rgb_gt_clip = jnp.minimum(1.0, batch.rgb[..., :3])
+      rgb_gt_clip = jnp.minimum(1.0, batch.rgb[Ellipsis, :3])
       resid_sq_clip = (rgb_render_clip - rgb_gt_clip) ** 2
       data_loss = jnp.sqrt(resid_sq_clip + config.charb_padding**2)
     else:
@@ -359,8 +359,8 @@ def predicted_normal_reverse_loss(ray_history, config):
 
 
 def exposure_prediction_bounds_loss(
-    predicted_exposure: jnp.ndarray, dataset: datasets.Dataset
-) -> jnp.ndarray:
+    predicted_exposure, dataset
+):
   """Compute loss for staying in bounds of the dataset exposures."""
   min_exp = np.min(np.log(dataset.exposures))
   max_exp = np.max(np.log(dataset.exposures))
@@ -375,11 +375,11 @@ def exposure_prediction_bounds_loss(
 
 
 def exposure_prediction_loss(
-    rays: utils.Rays,
-    renderings: list[dict[str, jnp.ndarray]],
-    config: configs.Config,
-    dataset: datasets.Dataset,
-) -> jnp.ndarray:
+    rays,
+    renderings,
+    config,
+    dataset,
+):
   """Compute loss for exposure prediction for each ray."""
   predicted_exposure = renderings[-1]['exposure_prediction']
   target_exposure = rays.exposure_values
@@ -616,18 +616,18 @@ def bmild_loss(
 
   weights = jax.lax.stop_gradient(
       model_results['sampler'][-1]['weights']
-  )[..., None]
+  )[Ellipsis, None]
   shader_rays = rays.replace(
       lossmult=(
-          rays.lossmult[..., None] * weights
+          rays.lossmult[Ellipsis, None] * weights
       )
   )
   shader_batch = batch.replace(
       rgb=jnp.repeat(
-          batch.rgb[..., None, :], weights.shape[-2], axis=-2
+          batch.rgb[Ellipsis, None, :], weights.shape[-2], axis=-2
       )
   )
-  
+
   shader_data_loss, _ = compute_data_loss(
       shader_batch,
       model_results['shader'],
@@ -667,7 +667,7 @@ def emission_loss(
       jax.lax.stop_gradient(emission),
       config
   )
-  
+
   # Compute emission regularizers
   zero_loss = (
       math.safe_sqrt(emission + 1e-5)
@@ -684,7 +684,7 @@ def emission_loss(
   # Loss
   weights = jax.lax.stop_gradient(
       model_results['sampler'][-1]['weights']
-  )[..., None]
+  )[Ellipsis, None]
 
   return (
       (diff * weights).sum(axis=-2).mean()
@@ -749,9 +749,9 @@ def light_sampling_loss(
     #     ),
     #     light_sampler_results,
     # )
-    
-    extra_origins = light_sampler_results['vmf_origins'][..., 0, :]
-    extra_normals = light_sampler_results['vmf_normals'][..., 0, :]
+
+    extra_origins = light_sampler_results['vmf_origins'][Ellipsis, 0, :]
+    extra_normals = light_sampler_results['vmf_normals'][Ellipsis, 0, :]
 
     rng, cur_key = random.split(cur_key)
     extra_rays, extra_ray_samples = render_utils.get_secondary_rays(
@@ -787,14 +787,14 @@ def light_sampling_loss(
             extra_results['render']['cache_rgb'], axis=-1
         )
     )
-    
+
   # Viewdirs
   extra_viewdirs = jax.lax.stop_gradient(
       extra_rays.viewdirs.reshape(
           function_vals.shape + (3,)
       )
   )
-  
+
   # VMF parameters
   vmf_means = light_sampler_results['vmf_means']
   vmf_kappas = light_sampler_results['vmf_kappas']
@@ -825,9 +825,9 @@ EXTRA_LOSS_DICT = {
 
 
 def create_train_step(
-    model: models.Model,
-    config: configs.Config,
-    dataset: Optional[datasets.Dataset] = None,
+    model,
+    config,
+    dataset = None,
 ):
   """Creates the pmap'ed Nerf training function.
 
@@ -867,15 +867,15 @@ def create_train_step(
         rng: jnp.ndarray, updated random number generator.
     """
     rng, key = random.split(rng)
-    
+
     def per_output_loss_fn(
         model,
         variables,
-        config: Any,
-        cur_key: Any,
-        rays: utils.Rays,
-        model_results: Any,
-        output_key: Any,
+        config,
+        cur_key,
+        rays,
+        model_results,
+        output_key,
         **kwargs,
     ):
       losses = {}
@@ -894,7 +894,7 @@ def create_train_step(
 
             # Equation 6 in https://arxiv.org/abs/2305.02756.
             dsq = jnp.sum(
-                (gaussians[0] - rays.origins[..., None, :]) ** 2, axis=-1
+                (gaussians[0] - rays.origins[Ellipsis, None, :]) ** 2, axis=-1
             )
             scaling = jnp.clip(
                 dsq / config.gradient_scaling_sigma ** 2, 0, 1
@@ -999,7 +999,7 @@ def create_train_step(
               model_results['sampler'],
               config
           )
-      
+
       ## Integrator losses
       if model_results['integrator'] is not None:
         data_loss, stats = compute_data_loss(
@@ -1020,7 +1020,7 @@ def create_train_step(
           )
       else:
         stats = {}
-        
+
       ## Extra losses
       for loss_key in config.extra_losses.keys():
         if isinstance(config.extra_losses[loss_key], dict):
@@ -1049,10 +1049,10 @@ def create_train_step(
             **kwargs,
         )
         losses[loss_key] = loss_mult * cur_loss
-      
+
       return losses, stats
 
-    def loss_fn(variables: Any, loss_scaler: jmp.LossScale):
+    def loss_fn(variables, loss_scaler):
       cur_key = key
       losses = {}
       rays = batch.rays
@@ -1112,7 +1112,7 @@ def create_train_step(
           compute_extras=compute_extras,
           mesh=dataset.mesh,
       )
-      
+
       # De-biasing
       rng, cur_key = random.split(cur_key)
       rays_nocorr = camera_utils.cast_ray_batch(
@@ -1133,17 +1133,17 @@ def create_train_step(
           compute_extras=compute_extras,
           mesh=dataset.mesh,
       )
-      
+
       for result_key in model_results_nocorr.keys():
         if result_key == 'render':
           continue
-        
+
         for field_key in ['integrator', 'shader']:
           for final_key in model_results_nocorr[result_key][field_key].keys():
             model_results[result_key][field_key][f'{final_key}_nocorr'] = (
                 model_results_nocorr[result_key][field_key][final_key]
             )
-      
+
       # Per output losses
       stats = {}
 
@@ -1151,10 +1151,10 @@ def create_train_step(
         # Pass on render
         if k == 'render':
           continue
-        
+
         # Update loss type
         cur_config = copy.deepcopy(config)
-        
+
         if 'loss_type' in model_results[k]:
           cur_config.data_loss_type = model_results[k]['loss_type']
 
@@ -1177,7 +1177,7 @@ def create_train_step(
             compute_extras=compute_extras,
             mesh=dataset.mesh,
         )
-        
+
         # Add losses
         for loss_k in per_output_losses.keys():
           if k == 'main':
@@ -1197,10 +1197,10 @@ def create_train_step(
             losses[output_k] = (
                 per_output_losses[loss_k] * model_results[k]['loss_weight']
             )
-        
+
         if k == 'main':
           stats = per_output_stats
-        
+
       # Regularizers
       if config.param_regularizers:
         losses['regularizer'] = param_regularizer_loss(variables, config)
@@ -1263,8 +1263,8 @@ def create_train_step(
         for ri, rh in enumerate(model_results['sampler']):
           s = rh['sdist']
           t = rh['tdist']
-          ds = s[..., 1:] - s[..., :-1]
-          dt = t[..., 1:] - t[..., :-1]
+          ds = s[Ellipsis, 1:] - s[Ellipsis, :-1]
+          dt = t[Ellipsis, 1:] - t[Ellipsis, :-1]
           stats[f'ray_normalized_distance{ri}'] = percentile_fn(s)
           stats[f'ray_normalized_distance{ri}_log_delta'] = math.safe_log(
               percentile_fn(ds)
@@ -1353,10 +1353,10 @@ def create_train_step(
 
 
 def create_optimizer(
-    config: configs.Config,
-    variables: FrozenVariableDict,
-    model: models.Model | None = None,
-) -> Tuple[TrainState, Callable[[int], float]]:
+    config,
+    variables,
+    model = None,
+):
   """Creates optax optimizer for model training."""
   adam_kwargs = {
       'b1': config.adam_beta1,
@@ -1380,7 +1380,7 @@ def create_optimizer(
   lr_fn_main = get_lr_fn(config.lr_init, config.lr_final, **lr_kwargs)
   tx_model = optax.adam(learning_rate=lr_fn_main, **adam_kwargs)
   all_false = jax.tree_util.tree_map(lambda _: False, variables)
-  
+
   def contruct_optimizer(opt_params, prefix, tx_model):
     lr_kwargs = {
         'max_steps': (
@@ -1410,14 +1410,14 @@ def create_optimizer(
             if 'adam_eps' in opt_params else config.adam_eps
         ),
     }
-    
+
     # Keep opt for other params the same
     model_traversal = flax.traverse_util.ModelParamTraversal(
         lambda path, _: prefix not in path.split('/')
     )
     model_mask = model_traversal.update(lambda _: True, all_false)
     tx = optax.masked(tx_model, model_mask)
-    
+
     # Opt for current params
     extra_lr_fn = get_lr_fn(
         opt_params['lr_init'] if 'lr_init' in opt_params else config.lr_init,
@@ -1431,7 +1431,7 @@ def create_optimizer(
     extra_tx = optax.adam(
         learning_rate=extra_lr_fn, **adam_kwargs
     )
-    
+
     # Return
     return optax.chain(
         tx,
@@ -1474,19 +1474,10 @@ def create_optimizer(
 
 
 def create_render_fn(
-    model: models.Model,
-    dataset: Optional[datasets.Dataset] = None,
-    mapping_fn: Any = jax.pmap,
-) -> Callable[
-    [
-        FrozenVariableDict,
-        float,
-        Optional[Tuple[jnp.ndarray, ...]],
-        jnp.array,
-        utils.Rays | utils.Pixels,
-    ],
-    MutableMapping[str, Any],
-]:
+    model,
+    dataset = None,
+    mapping_fn = jax.pmap,
+):
   """Creates pmap'ed or vmap'ed function for full image rendering."""
 
   camtype = None
@@ -1495,10 +1486,10 @@ def create_render_fn(
 
   def render_eval_fn(
       variables,
-      train_frac: float,
-      cameras: Optional[Tuple[jnp.ndarray, ...]],
-      _: jnp.ndarray,
-      rays: utils.Rays | utils.Pixels,
+      train_frac,
+      cameras,
+      _,
+      rays,
   ):
     if isinstance(rays, utils.Pixels):
       assert cameras is not None and camtype is not None, (
@@ -1539,28 +1530,10 @@ def create_render_fn(
 
 
 def setup_model(
-    config: configs.Config,
-    rng: jnp.array,
-    dataset: Optional[datasets.Dataset] = None,
-) -> Tuple[
-    models.Model,
-    TrainState,
-    Callable[
-        [
-            FrozenVariableDict,
-            float,
-            Optional[Tuple[jnp.ndarray, ...]],
-            jnp.array,
-            utils.Rays | utils.Pixels,
-        ],
-        MutableMapping[str, Any],
-    ],
-    Callable[
-        [jnp.array, TrainState, utils.Batch, Optional[Tuple[Any, ...]], float],
-        Tuple[TrainState, Dict[str, Any], jnp.array],
-    ],
-    Callable[[int], float],
-]:
+    config,
+    rng,
+    dataset = None,
+):
   """Creates NeRF model, optimizer, and pmap-ed train/render functions."""
 
   dummy_rays = utils.dummy_rays(
@@ -1610,7 +1583,7 @@ def replace_param_subset(
   for put_key in flat_params:
     if not put_key.startswith(put_prefix):
       continue
-    
+
     cur_key = put_key[len(put_prefix):]
     take_key = take_prefix + cur_key
 
@@ -1628,8 +1601,8 @@ class DummyState(flax.struct.PyTreeNode):
 def restore_partial_checkpoint(
     config,
     state,
-    prefixes: list[Any] = [],
-    replace_dict: Any = None,
+    prefixes = [],
+    replace_dict = None,
 ):
   if config.ckpt_dir is not None:
     # Filter params
@@ -1660,5 +1633,5 @@ def restore_partial_checkpoint(
           put_prefix=put_prefix + '/',
           take_prefix=take_prefix + '/',
       )
-  
+
   return state

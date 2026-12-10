@@ -54,7 +54,7 @@ class ModelConfig:
   depth_coefficient: float = 1.0
   resolution: int = 224
   dropout_rate: float = 0.2
-  blocks: Tuple[BlockConfig, Ellipsis] = (
+  blocks: Tuple[BlockConfig, ...] = (
       # (input_filters, output_filters, kernel_size, num_repeat,
       #  expand_ratio, strides)
       # pylint: disable=bad-whitespace

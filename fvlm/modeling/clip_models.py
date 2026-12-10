@@ -796,10 +796,10 @@ def get_clip_vision_model(model_name,
                           use_window_attention_size_frozen = False,
                           window_attention_shift_size = 0):
   """Returns ResNet of ViT model.
-
+  
   Args:
     model_name: Model name.
-    use_window_attention_size_frozen: If set True, it uses window attention in
+    use_window_attention_size_frozen: If set True, it uses window attention in 
       all layers but the last global attention layer, instead of having four
       global attention layers evenly spaced throughout the vision transformer.
     window_attention_shift_size: The roll shift size of window attention.

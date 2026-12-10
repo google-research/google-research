@@ -38,15 +38,15 @@ class ModelVersion(enum.Enum):
   GEMMA3_12B_IT = 'gemma3_12b_it'
 
   @property
-  def is_it(self) -> bool:
+  def is_it(self):
     """Whether the model version is IT."""
     return self in (ModelVersion.GEMMA3_1B_IT, ModelVersion.GEMMA3_12B_IT)
 
 
 def create_mesh(
-    clip_axis_max_size: int,
-    min_fsdp_axis_size: int = 1,
-) -> jax.sharding.Mesh:
+    clip_axis_max_size,
+    min_fsdp_axis_size = 1,
+):
   """Creates the mesh for distributed computation."""
   devices = jax.devices()
   original_num_devices = len(devices)
@@ -139,7 +139,7 @@ def create_mesh(
   )
 
 
-def create_audit_sharding_config() -> model_lib.ShardingConfig:
+def create_audit_sharding_config():
   """Returns a ShardingConfig suitable for auditing (inference with tiny batches).
 
   The default ShardingConfig assigns 'fsdp' to the batch axis in activations
@@ -170,10 +170,10 @@ def create_audit_sharding_config() -> model_lib.ShardingConfig:
 
 
 def get_model_config_and_pretrained_ckpt_path(
-    model_version: ModelVersion,
+    model_version,
     *,
-    audit_sharding: bool = False,
-) -> tuple[model_lib.ModelConfig, str]:
+    audit_sharding = False,
+):
   """Returns the model config and pretrained checkpoint path.
 
   Args:
@@ -206,10 +206,10 @@ def get_model_config_and_pretrained_ckpt_path(
 
 
 def restore_from_checkpoint(
-    ckpt_path: str,
-    abs_state: nnx.Module,
-    sharding: jax.sharding.NamedSharding,
-) -> Any:
+    ckpt_path,
+    abs_state,
+    sharding,
+):
   """Restores model state from a checkpoint."""
   mapped_state = jax.tree.map(
       lambda x, s: jax.ShapeDtypeStruct(x.shape, x.dtype, sharding=s),
@@ -221,10 +221,10 @@ def restore_from_checkpoint(
 
 
 def load_pretrained_model(
-    model_config: model_lib.ModelConfig,
-    mesh: jax.sharding.Mesh,
-    pretrained_ckpt_path: str,
-) -> model_lib.Gemma3:
+    model_config,
+    mesh,
+    pretrained_ckpt_path,
+):
   """Loads the pretrained (base) model, sharded over `mesh`.
 
   This must be implemented by the user before running training or auditing,
@@ -253,14 +253,14 @@ def load_pretrained_model(
 
 
 def load_finetuned_model(
-    model_config: model_lib.ModelConfig,
-    mesh: jax.sharding.Mesh,
-    finetuned_ckpt_path: str,
+    model_config,
+    mesh,
+    finetuned_ckpt_path,
     *,
-    pretrained_ckpt_path: str | None = None,
-    lora_rank: int | None = None,
-    alpha_scale_factor: float = 1.0,
-) -> model_lib.Gemma3:
+    pretrained_ckpt_path = None,
+    lora_rank = None,
+    alpha_scale_factor = 1.0,
+):
   """Loads a finetuned model (either full or LoRA)."""
   if lora_rank is not None:
     if pretrained_ckpt_path is None:
@@ -313,11 +313,11 @@ def load_finetuned_model(
 
 
 def create_sampler(
-    model: model_lib.Gemma3,
-    tokenizer: tunix.generate.tokenizer_adapter.Tokenizer,
-    model_config: model_lib.ModelConfig,
-    cache_size: int = 1024,
-) -> tunix.Sampler:
+    model,
+    tokenizer,
+    model_config,
+    cache_size = 1024,
+):
   """Creates a sampler for the given model."""
   return tunix.Sampler(
       transformer=model,
@@ -332,23 +332,23 @@ def create_sampler(
 
 
 def make_causal_attn_mask(
-    input_mask: jax.Array,
-) -> jax.Array:
+    input_mask,
+):
   """Creates a causal attention mask."""
   seq_len = input_mask.shape[-1]
-  attn_mask = input_mask[..., None, :]
+  attn_mask = input_mask[Ellipsis, None, :]
   causal_mask = jnp.tril(jnp.ones((seq_len, seq_len), dtype=jnp.bool_))
   # Prefixes can be attended by all tokens.
-  attn_mask *= causal_mask[None, ...]
+  attn_mask *= causal_mask[None, Ellipsis]
   return attn_mask
 
 
 def compute_log_likelihood(
-    model: model_lib.Gemma3,
+    model,
     *,
-    prefix: jax.Array | np.ndarray,
-    suffix: jax.Array | np.ndarray,
-) -> float | jax.Array:
+    prefix,
+    suffix,
+):
   """Computes the log-likelihood of a suffix given a prefix."""
   full_sequence = jnp.concatenate([prefix, suffix])
   actual_seq_len = len(full_sequence)
@@ -390,11 +390,11 @@ def compute_log_likelihood(
 
 
 def compute_log_likelihood_batch(
-    model: model_lib.Gemma3,
+    model,
     *,
-    prefixes: list[np.ndarray],
-    suffixes: list[np.ndarray],
-) -> jax.Array:
+    prefixes,
+    suffixes,
+):
   """Computes log-likelihoods for a batch of (prefix, suffix) pairs.
 
   All prefixes must have the same length. Suffixes can have variable lengths.
@@ -483,7 +483,7 @@ def compute_log_likelihood_batch(
   return jnp.sum(selected, axis=-1)  # (B,)
 
 
-def _trim_suffix(suffix: np.ndarray, canary_len: int) -> np.ndarray:
+def _trim_suffix(suffix, canary_len):
   """Trims the suffix to the specified length."""
   if suffix.size == 0:
     raise ValueError('Canary has an empty suffix.')
@@ -497,12 +497,12 @@ def _trim_suffix(suffix: np.ndarray, canary_len: int) -> np.ndarray:
 
 
 def score_canaries_batch(
-    canaries: list[tuple[np.ndarray, np.ndarray]],
+    canaries,
     *,
-    base_model: model_lib.Gemma3,
-    finetuned_model: model_lib.Gemma3,
-    canary_len: int,
-) -> jax.Array:
+    base_model,
+    finetuned_model,
+    canary_len,
+):
   """Scores a batch of canaries by the difference in log-likelihoods.
 
   Args:
@@ -528,12 +528,12 @@ def score_canaries_batch(
 
 
 def score_canary(
-    canary: tuple[np.ndarray, np.ndarray],
+    canary,
     *,
-    base_model: model_lib.Gemma3,
-    finetuned_model: model_lib.Gemma3,
-    canary_len: int,
-) -> float | jax.Array:
+    base_model,
+    finetuned_model,
+    canary_len,
+):
   """Scores a canary by the difference in log-likelihoods.
 
   Args:

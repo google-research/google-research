@@ -28,7 +28,7 @@ from augmentingPath import augmentingPath
 import os
 """
 One iteration of feasibility projection.
-Algorithm: given a node u, BFS until find an excess-deficit path in residual graph
+Algorithm: given a node u, BFS until find an excess-deficit path in residual graph 
 Prioritize paths that do not contain s or t, if no such path exists, allow using s or t.
 Such a path must be found.
 """

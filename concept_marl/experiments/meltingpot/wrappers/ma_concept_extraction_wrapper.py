@@ -34,7 +34,7 @@ class ConceptHolder:
   base_name: str
   concept_names: List[str]
   concept_ids: List[int]
-  concept_shape: Tuple[int, Ellipsis]
+  concept_shape: Tuple[int, ...]
   concept_type: ConceptType
   intervene_masks: List[int]
   num_categories: Optional[int] = None

@@ -34,7 +34,7 @@ def _sample_discrete_powerlaw_approximately_d6(
   same paper.
 
   Args:
-    a: Power-law exponent. The same as shape b param. The notation 'a' is used
+    a: Power-law exponent. The same as shape b param. The notation 'a' is used 
       here to align with the paper's notations.
     r: A uniform random sample to transfrom into power-law one.
     x_min: Minimum value of the distribution.
@@ -54,9 +54,9 @@ def sample_discrete_power_law(
   power-law distribution, per the method outlined in (D.6) of the paper [1].
 
   Reference:
-    [1] Clauset, Aaron, Cosma Rohilla Shalizi, and Mark EJ Newman. "Power-law
+    [1] Clauset, Aaron, Cosma Rohilla Shalizi, and Mark EJ Newman. "Power-law 
     distributions in empirical data." SIAM review 51.4 (2009): 661-703.
-
+ 
   Args:
     b: Power-law shape parameter.
     x_min: Minimum value of the distribution.
@@ -410,14 +410,14 @@ def export_synthetic_raw(
   """Generates synthetic data and exports it to a CSV file.
 
   The synthetic data is generated based on the specified parameters and stored
-  in a CSV file named `synthetic-counts_and_values-{label}-raw.csv` under
+  in a CSV file named `synthetic-counts_and_values-{label}-raw.csv` under 
   the `./synthetic-datasets` folder.
 
   Args:
     label: (str) A string that becomes part of the output file name.
     rate_of_size_1: The rate of slices with 1 conversion compared to all
       slices with non-zero conversions.
-    rate_of_size_2: The rate of slices with 2 conversions compared to
+    rate_of_size_2: The rate of slices with 2 conversions compared to 
       all slices with non-zero conversions.
     average_conversion_per_impression: The average number of conversions
       per impression.

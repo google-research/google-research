@@ -42,7 +42,7 @@ class Accuracy(BaseMetric):
   """Parameters for Accuracy metric."""
 
   name: str = 'accuracy'
-  top: tuple[int, Ellipsis] = (1, 5)
+  top: tuple[int, ...] = (1, 5)
 
 
 @dataclasses.dataclass
@@ -50,7 +50,7 @@ class RetrievalRecall(BaseMetric):
   """Parameters for Recall at different levels."""
 
   name: str = 'retrieval_recall'
-  at: tuple[int, Ellipsis] = (1, 5, 10)
+  at: tuple[int, ...] = (1, 5, 10)
   return_median_rank: bool = True
   instance_selection_method: str = 'boundary'
 
@@ -59,8 +59,8 @@ class RetrievalRecall(BaseMetric):
 class MetricStack(base.Config):
   """Parameters for a stack of different metrics."""
 
-  classification: tuple[BaseMetric, Ellipsis] = ()
-  retrieval: tuple[BaseMetric, Ellipsis] = ()
+  classification: tuple[BaseMetric, ...] = ()
+  retrieval: tuple[BaseMetric, ...] = ()
 
 
 # ----------------------------------------------------------------------

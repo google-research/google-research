@@ -84,7 +84,7 @@ XML = """
         </body>
       </body>
     </body>
-
+    
     <geom name="obstacle" type="box" pos="-3 0 %f" size="1 10 10" rgba="0.2 0.5 0.2 1" conaffinity="1"/>
 
   </worldbody>

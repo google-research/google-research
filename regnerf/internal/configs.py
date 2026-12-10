@@ -89,7 +89,7 @@ class Config:
   render_chunk_size: int = 4096  # Chunk size for whole-image renderings.
   num_showcase_images: int = 5  # The number of test-set images to showcase.
   deterministic_showcase: bool = True  # If True, showcase the same images.
-  vis_dist_curve_fn: Callable[Ellipsis, Any] = lambda x: x  # Curve for t_vals.
+  vis_dist_curve_fn: Callable[..., Any] = lambda x: x  # Curve for t_vals.
   vis_num_rays: int = 64  # The number of rays to visualize.
   dtu_scan: str = 'scan114'  # ID of considered scanID.
   llff_scan: str = 'fern'  # Which LLFF scan to use.

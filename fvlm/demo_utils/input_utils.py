@@ -28,7 +28,7 @@
 # limitations under the License.
 """Input functions for F-VLM demo.
 
-We use CLIP text encoder to compute the text embeddings.
+We use CLIP text encoder to compute the text embeddings.  
 CLIP paper: https://arxiv.org/abs/2103.00020
 
 Adapted from Cloud TPU detection codebase:

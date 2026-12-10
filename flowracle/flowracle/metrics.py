@@ -47,7 +47,7 @@ FOLD_VARIANCE_PENALTY = 0.1
 B120_EXCEEDANCE_PENALTY = 0.3
 CUMULATIVE_WEIGHT = 0.5
 ISSUE_WEIGHTS: Dict[int, float] = {2: 0.25, 3: 0.35, 4: 0.40}
-FOLD_EXCEEDANCE_WEIGHTS: Tuple[float, Ellipsis] = (0.2, 0.2, 0.6)
+FOLD_EXCEEDANCE_WEIGHTS: Tuple[float, ...] = (0.2, 0.2, 0.6)
 
 # True watershed mean elevations (m above sea level) computed from 1-arc-second
 # SRTM DEM polygons across the 23 Bulletin 120 California snow-fed watersheds.

@@ -90,7 +90,7 @@ def temperature_sample(
   Similar to t5x.decoding but with two decodings in parallel: one with contexts
   in inputs (or prefix) and one without. In each decoding step, we calculate the
   KL-divegence between the distributions over dictionary tokens of two decoding
-  sequences. We map this KL-divergence to the temperature according to an
+  sequences. We map this KL-divergence to the temperature according to an 
   exponential decay function (with hyperparameter kl_bandwidth). The actual
   temperature is in the range [0, temperature].
 

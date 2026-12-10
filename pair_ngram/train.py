@@ -85,13 +85,13 @@ RAND_MAX = 32767
 # Helpers.
 
 
-def _log_check_call(cmd: List[str]) -> None:
+def _log_check_call(cmd):
   """Calls a subprocess and logs the call at DEBUG."""
   logging.debug("Subprocess call:\t%s", " ".join(cmd))
   subprocess.check_call(cmd)
 
 
-def _mktemp(suffix: str) -> str:
+def _mktemp(suffix):
   """Creates temporary file with desired suffix.
 
   Args:
@@ -105,7 +105,7 @@ def _mktemp(suffix: str) -> str:
   return path
 
 
-def _rmtemp(path: str) -> None:
+def _rmtemp(path):
   """Removes temporary file.
 
   Args:
@@ -119,8 +119,8 @@ def _rmtemp(path: str) -> None:
 
 
 def _compile_fars(
-    tsv: str, input_token_type: str, output_token_type: str
-) -> Tuple[str, str]:
+    tsv, input_token_type, output_token_type
+):
   """Compiles FAR files and returns their paths.
 
   Args:
@@ -163,7 +163,7 @@ def _compile_fars(
   return ifar_path, ofar_path
 
 
-def get_labels(reader: pywrapfst.FarReader) -> Set[int]:
+def get_labels(reader):
   """Gets all labels seen in an FAR.
 
   This assumes all are FSAs. The reader is rewound before we return.
@@ -203,8 +203,8 @@ class CoveringGrammarCompiler:
 
   def __init__(
       self,
-      ilabels: Iterable[int],
-      olabels: Iterable[int],
+      ilabels,
+      olabels,
       insertions=1,
       deletions=1,
       arc_type="standard",
@@ -225,7 +225,7 @@ class CoveringGrammarCompiler:
     self.deletions = deletions
     self.arc_type = arc_type
 
-  def compile(self) -> pywrapfst.VectorFst:
+  def compile(self):
     """Actually compiles the CG.
 
     Returns:
@@ -293,7 +293,7 @@ class RandomStart:
   cg_path: str
   train_opts: List[str]
 
-  def train(self) -> Tuple[str, float]:
+  def train(self):
     """Trains a single random start.
 
     Returns:
@@ -344,17 +344,17 @@ class RandomStart:
 
 
 def _train_aligner(
-    ifar_path: str,
-    ofar_path: str,
-    cg_path: str,
-    seed: int,
-    random_starts: int,
-    processes: int,
-    batch_size: Optional[int] = None,
-    delta: Optional[float] = None,
-    alpha: Optional[float] = None,
-    max_iters: Optional[int] = None,
-) -> str:
+    ifar_path,
+    ofar_path,
+    cg_path,
+    seed,
+    random_starts,
+    processes,
+    batch_size = None,
+    delta = None,
+    alpha = None,
+    max_iters = None,
+):
   """Trains the aligner.
 
   NB: many arguments inherit default values from the `baumwelchtrain` tool.
@@ -409,7 +409,7 @@ def _train_aligner(
   return best_aligner_path
 
 
-def _align(ifar_path: str, ofar_path: str, afst_path: str) -> Tuple[str, str]:
+def _align(ifar_path, ofar_path, afst_path):
   """Computes the alignments.
 
   Args:
@@ -434,12 +434,12 @@ def _align(ifar_path: str, ofar_path: str, afst_path: str) -> Tuple[str, str]:
 
 
 def _compile_pair_ngram(
-    efar_path: str,
-    encoder_path: str,
-    ofst_path: str,
-    order: Optional[int] = None,
-    size: Optional[int] = None,
-) -> None:
+    efar_path,
+    encoder_path,
+    ofst_path,
+    order = None,
+    size = None,
+):
   """Compiles the pair n-gram model.
 
   Args:
@@ -476,7 +476,7 @@ def _compile_pair_ngram(
   _rmtemp(sfst_path)
 
 
-def main(args: argparse.Namespace) -> None:
+def main(args):
   logging.info("Compiling FARs")
   ifar_path, ofar_path = _compile_fars(
       args.tsv, args.input_token_type, args.output_token_type

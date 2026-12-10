@@ -47,7 +47,7 @@ def reorder(tensor, order):
   """
   return tf.stack(
       # order is list of lists, so pylint: disable=not-an-iterable
-      [tf.stack([tensor[:, x, ...] for x in ord], axis=1) for ord in order],
+      [tf.stack([tensor[:, x, Ellipsis] for x in ord], axis=1) for ord in order],
       axis=1)
 
 
@@ -76,7 +76,7 @@ def project(tmat, tvec, tvec_transpose=False):
   """
   tp = tf.matmul(tmat, tvec, transpose_b=tvec_transpose)
   # Using <3:4> instead of <3> preserves shape.
-  tp = tp / (tp[..., 3:4, :] + 1.0e-10)
+  tp = tp / (tp[Ellipsis, 3:4, :] + 1.0e-10)
   return tp
 
 
@@ -99,7 +99,7 @@ def keypoint_loss_targets(uvd, keys_uvd, mparams):
   keys_uvd = nets.to_norm(keys_uvd, mparams)
   uvd = nets.to_norm(uvd, mparams)
 
-  wd = tf.square(uvd[..., :2, :] - keys_uvd[..., :2, :])
+  wd = tf.square(uvd[Ellipsis, :2, :] - keys_uvd[Ellipsis, :2, :])
   wd = tf.reduce_sum(wd, axis=[-1, -2])  # uv dist [batch, order, num_targs]
   print('wd shape in klt [batch, order, num_targs]:', wd.shape)
   wd = tf.reduce_mean(wd, axis=[-1])  # [batch, order]
@@ -167,7 +167,7 @@ def keypose_loss_kp(uvdw_order, keys_uvd_order, mparams):
   uvdw_order = nets.to_norm_vec(uvdw_order, mparams)
   keys_uvd_order = nets.to_norm_vec(keys_uvd_order, mparams)
   ret = tf.reduce_sum(
-      tf.square(uvdw_order[..., :3] - keys_uvd_order[..., :3]),
+      tf.square(uvdw_order[Ellipsis, :3] - keys_uvd_order[Ellipsis, :3]),
       axis=[-1, -2])  # [batch, order]
   return ret
 
@@ -341,12 +341,12 @@ def add_keypoints_uv(img, uv, colors=None):
 
 
 def uv_error(labels, uvdw, _):
-  diff = labels['keys_uvd_L'][..., :2] - uvdw[..., :2]
+  diff = labels['keys_uvd_L'][Ellipsis, :2] - uvdw[Ellipsis, :2]
   return tf.sqrt(tf.reduce_sum(tf.square(diff), axis=-1))  # [batch, num_kp]
 
 
 def disp_error(labels, uvdw, _):
-  return tf.abs(labels['keys_uvd_L'][..., 2] - uvdw[..., 2])  # [batch, num_kp]
+  return tf.abs(labels['keys_uvd_L'][Ellipsis, 2] - uvdw[Ellipsis, 2])  # [batch, num_kp]
 
 
 def world_error(labels, xyzw):

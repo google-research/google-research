@@ -15,9 +15,9 @@
 
 """This file is adapted from https://github.com/likenneth/othello_world.
 
-Othello is a strategy board game for two players (Black and White),
-played on an 8 by 8 board.
-The game traditionally begins with four discs placed in the middle of the
+Othello is a strategy board game for two players (Black and White), 
+played on an 8 by 8 board. 
+The game traditionally begins with four discs placed in the middle of the 
 board as shown below. Black moves first.
 W (27) B (28)
 B (35) W (36)

@@ -55,4 +55,4 @@ class AsymmetricNCE(SymmetricNCE):
 class LossStack(base_config.Config):
   """Common BatchNorm configs for all models."""
 
-  bridge: Tuple[BaseLossConfig, Ellipsis] = ()
+  bridge: Tuple[BaseLossConfig, ...] = ()

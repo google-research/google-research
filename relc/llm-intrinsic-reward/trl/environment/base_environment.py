@@ -418,8 +418,8 @@ class TextEnvironment:
     def _generate_batched(
         self,
         query_tensors,
-        batch_size: int = 16,
-        pad_to_multiple_of: int = None,
+        batch_size = 16,
+        pad_to_multiple_of = None,
     ):
         """
         Generate responses for a list of query tensors.

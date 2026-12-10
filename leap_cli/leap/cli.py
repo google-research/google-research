@@ -64,21 +64,21 @@ HAS_RUNNER = os.path.exists(os.path.join(PKG_DIR, "safe_lemma_runner.sh"))
 # Entry points for the three tools the agents run.
 # --------------------------------------------------------------------------
 
-def _run_module(module: str, prog: str) -> None:
+def _run_module(module, prog):
   config.apply()
   sys.argv[0] = prog
   runpy.run_path(os.path.join(PKG_DIR, module + ".py"), run_name="__main__")
 
 
-def state_manager_bin() -> None:
+def state_manager_bin():
   _run_module("state_manager", "state_manager_bin")
 
 
-def lean_verifier_tool_bin() -> None:
+def lean_verifier_tool_bin():
   _run_module("lean_verifier_tool", "lean_verifier_tool_bin")
 
 
-def lean_search_tool_bin() -> None:
+def lean_search_tool_bin():
   _run_module("lean_search_tool", "lean_search_tool_bin")
 
 
@@ -86,16 +86,16 @@ def lean_search_tool_bin() -> None:
 # leap lean
 # --------------------------------------------------------------------------
 
-def _say(msg: str) -> None:
+def _say(msg):
   print(f"==> {msg}", flush=True)
 
 
-def _run(cmd: List[str], cwd: Optional[str] = None) -> None:
+def _run(cmd, cwd = None):
   print("    $ " + " ".join(cmd), flush=True)
   subprocess.run(cmd, cwd=cwd, check=True)
 
 
-def _confirm(question: str, assume_yes: bool) -> bool:
+def _confirm(question, assume_yes):
   if assume_yes:
     return True
   try:
@@ -104,7 +104,7 @@ def _confirm(question: str, assume_yes: bool) -> bool:
     return False
 
 
-def _probe(expect_backend: str = "") -> bool:
+def _probe(expect_backend = ""):
   """Compiles a probe theorem; with `expect_backend`, that backend must answer.
 
   The verifier falls back from a URL to local Lean, so a `--kimina` setup is
@@ -132,7 +132,7 @@ def _probe(expect_backend: str = "") -> bool:
   return False
 
 
-def _write_mathlib_project(project: str) -> None:
+def _write_mathlib_project(project):
   """Writes a minimal Lake project pinned to config.LEAN_VERSION.
 
   `lake new <name> math` would follow Mathlib master, whose toolchain moves on
@@ -164,7 +164,7 @@ def _write_mathlib_project(project: str) -> None:
 _PROFILE_MARK = "# Added by `leap lean`: Lean + Mathlib in any folder"
 
 
-def _project_lean_path(lake: str, project: str) -> str:
+def _project_lean_path(lake, project):
   """LEAN_PATH as `lake env` sets it in `project`, without inherited entries."""
   env = {k: v for k, v in os.environ.items() if k != "LEAN_PATH"}
   out = subprocess.run(
@@ -175,14 +175,14 @@ def _project_lean_path(lake: str, project: str) -> str:
   return out.strip().splitlines()[-1]
 
 
-def _shell_profiles() -> List[str]:
+def _shell_profiles():
   home = os.path.expanduser("~")
   found = [os.path.join(home, f) for f in (".bashrc", ".zshrc", ".profile")
            if os.path.exists(os.path.join(home, f))]
   return found or [os.path.join(home, ".profile")]
 
 
-def _persist_lean_path_posix(lean_path: str) -> List[str]:
+def _persist_lean_path_posix(lean_path):
   """Writes $LEAP_HOME/env and sources it from the shell profiles."""
   env_file = os.path.join(config.leap_home(), "env")
   os.makedirs(config.leap_home(), exist_ok=True)
@@ -208,7 +208,7 @@ def _persist_lean_path_posix(lean_path: str) -> List[str]:
   return [env_file] + changed
 
 
-def _persist_lean_path_windows(lean_path: str) -> List[str]:
+def _persist_lean_path_windows(lean_path):
   """Sets LEAN_PATH in the user environment (HKCU\\Environment).
 
   Not `setx`: it truncates values at 1024 characters, and a Mathlib LEAN_PATH
@@ -231,7 +231,7 @@ def _persist_lean_path_windows(lean_path: str) -> List[str]:
   return [r"HKEY_CURRENT_USER\Environment\LEAN_PATH"]
 
 
-def _probe_any_folder(lean_path: str) -> bool:
+def _probe_any_folder(lean_path):
   """Compiles a Mathlib probe with plain `lean` from a folder outside the project."""
   lean = shutil.which("lean")
   if lean is None:
@@ -251,7 +251,7 @@ def _probe_any_folder(lean_path: str) -> bool:
   return False
 
 
-def _setup_any_folder(lake: str, project: str, assume_yes: bool) -> bool:
+def _setup_any_folder(lake, project, assume_yes):
   """Points elan's default toolchain and LEAN_PATH at `project`."""
   toolchain = config.project_toolchain(project)
   where = ("your user environment" if os.name == "nt"
@@ -276,7 +276,7 @@ def _setup_any_folder(lake: str, project: str, assume_yes: bool) -> bool:
   return _probe_any_folder(lean_path)
 
 
-def cmd_lean(args) -> int:
+def cmd_lean(args):
   config.apply()
   if args.kimina:
     path = config.save({
@@ -369,7 +369,7 @@ _RUN_HINT = {
 }
 
 
-def cmd_init(args) -> int:
+def cmd_init(args):
   import install  # pylint: disable=g-import-not-at-top
   dest = os.path.abspath(os.path.expanduser(args.dest))
   _say(f"Installing LEAP agents for {args.host} into {dest}")
@@ -389,13 +389,13 @@ def cmd_init(args) -> int:
   return 0
 
 
-def cmd_doctor(args) -> int:
+def cmd_doctor(args):
   config.apply()
   import leap_doctor  # pylint: disable=g-import-not-at-top
   return leap_doctor.main(["leap doctor"] + (["--offline"] if args.offline else []))
 
 
-def cmd_loop(args) -> int:
+def cmd_loop(args):
   """Runs safe_lemma_runner.sh with host-appropriate defaults."""
   if not args.cli_args:
     print("usage: leap loop <claude|codex|...> <args for that CLI>")
@@ -412,7 +412,7 @@ def cmd_loop(args) -> int:
   return subprocess.call(["bash", runner, *rest], env=env)
 
 
-def cmd_config(_args) -> int:
+def cmd_config(_args):
   print(f"# {config.config_path()}")
   saved = config.load()
   for k in config.KNOWN_KEYS:
@@ -425,7 +425,7 @@ def cmd_config(_args) -> int:
   return 0
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv = None):
   parser = argparse.ArgumentParser(
       prog="leap", description="LEAP: multi-agent Lean 4 theorem proving.")
   sub = parser.add_subparsers(dest="cmd", required=True)

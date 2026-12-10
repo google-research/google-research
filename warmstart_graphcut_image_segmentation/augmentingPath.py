@@ -73,7 +73,7 @@ def dfs(some_graph, V, s):
 
 """
 Similar to augmentingPath() in the original "augmentingPath.py" with changes.
-flow_value and rGraph: can potentially be used to warmstart.
+flow_value and rGraph: can potentially be used to warmstart. 
     - If None, flows is initialized to be all 0's on the arcs, and rGraph is equivalent to the capacities on each arc.
     - Otherwises, start finding augmenting paths and increase the flow based on the given flow and rGraph.
 Must be feasible, satisfying both capacity and flow conservation constraints.

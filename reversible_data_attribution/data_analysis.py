@@ -120,8 +120,8 @@ __all__ = [
 
 
 def auto_select_y_cols(
-    df: pd.DataFrame, ignore_cols: Sequence[str]
-) -> list[str]:
+    df, ignore_cols
+):
   """Auto-selects numeric columns to plot on Y-axis."""
   ignore_set = {c.lower() for c in ignore_cols}
   y_cols = []
@@ -134,17 +134,17 @@ def auto_select_y_cols(
 
 
 def create_scatterplots(
-    df: pd.DataFrame,
-    x_col: str = "True adam CF test loss",
-    y_cols: Sequence[str] | None = None,
-    group_col: str = "File",
-    base_loss_col: str = "Base adam test loss",
-    layout: str = "by_file",
-    show_identity: bool = True,
-    show_base_lines: bool = True,
-    output_path: str | None = None,
-    title: str | None = None,
-) -> plt.Figure:
+    df,
+    x_col = "True adam CF test loss",
+    y_cols = None,
+    group_col = "File",
+    base_loss_col = "Base adam test loss",
+    layout = "by_file",
+    show_identity = True,
+    show_base_lines = True,
+    output_path = None,
+    title = None,
+):
   """Generates scatterplots grouped by file/method with base loss lines."""
   df = df.copy()
   df.columns = [c.strip() for c in df.columns]
@@ -246,7 +246,7 @@ def create_scatterplots(
 
 def _plot_by_file(
     groups, x_col, y_cols, base_loss_col, show_identity, show_base_lines, title
-) -> plt.Figure:
+):
   """Subplot per File group, plotting all Y-columns in each subplot."""
   num_groups = len(groups)
   ncols = min(3, num_groups)
@@ -352,7 +352,7 @@ def _plot_by_method(
     show_identity,
     show_base_lines,
     title,
-) -> plt.Figure:
+):
   """Subplot per Y method, showing data points from all file groups."""
   num_methods = len(y_cols)
   ncols = min(3, num_methods)
@@ -447,7 +447,7 @@ def _plot_matrix(
     show_identity,
     show_base_lines,
     title,
-) -> plt.Figure:
+):
   """Grid matrix of subplots (Rows = File Groups, Cols = Y Methods)."""
   nrows = len(groups)
   ncols = len(y_cols)
@@ -521,14 +521,14 @@ def _plot_matrix(
 
 
 def merge_clean_scores(
-    scores_list: Sequence[pd.DataFrame],
-    batch_size: int | None = None,
-    noise_rate: float | None = None,
-    learning_rate: float | None = None,
-    num_epochs: int | None = None,
-    merge_keys: Sequence[str] | None = None,
-    estimator_cols: Sequence[str] | None = None,
-) -> pd.DataFrame:
+    scores_list,
+    batch_size = None,
+    noise_rate = None,
+    learning_rate = None,
+    num_epochs = None,
+    merge_keys = None,
+    estimator_cols = None,
+):
   """Filters and merges multiple counterfactual score DataFrames cleanly.
 
   Prevents column name collisions by retaining metadata keys and only adding
@@ -616,12 +616,12 @@ def merge_clean_scores(
 
 
 def merge_scores_on_cond(
-    scores_list: Sequence[pd.DataFrame],
-    batch_size: int | None = None,
-    noise_rate: float | None = None,
-    learning_rate: float | None = None,
-    num_epochs: int | None = None,
-) -> pd.DataFrame:
+    scores_list,
+    batch_size = None,
+    noise_rate = None,
+    learning_rate = None,
+    num_epochs = None,
+):
   """Convenience alias for merge_clean_scores matching data_analysis.ipynb."""
   return merge_clean_scores(
       scores_list,
@@ -633,10 +633,10 @@ def merge_scores_on_cond(
 
 
 def merge_scores_all(
-    scores_list: Sequence[pd.DataFrame],
-    merge_keys: Sequence[str] | None = None,
-    estimator_cols: Sequence[str] | None = None,
-) -> pd.DataFrame:
+    scores_list,
+    merge_keys = None,
+    estimator_cols = None,
+):
   """Merges all score DataFrames across common keys without filtering.
 
   Matches merge_scores_all in data_analysis.ipynb.
@@ -662,15 +662,15 @@ def merge_scores_all(
 
 
 def get_score_correlations(
-    scores_cond: pd.DataFrame,
-    max_cf_val: float | None = None,
-    rename_methods: Mapping[str, str] | None = None,
-    add_latex_support: bool = False,
-    actual_col: str = "actual_cf",
-    estimators: Sequence[str] | None = None,
-    group_col: str | None = "noise_seed",
-    return_raw: bool = False,
-) -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
+    scores_cond,
+    max_cf_val = None,
+    rename_methods = None,
+    add_latex_support = False,
+    actual_col = "actual_cf",
+    estimators = None,
+    group_col = "noise_seed",
+    return_raw = False,
+):
   """Computes and aggregates Pearson and Spearman estimator correlations.
 
   Evaluates estimator correlation against ground truth (actual_cf) across
@@ -790,12 +790,12 @@ def get_score_correlations(
 
 
 def compute_score_correlations(
-    scores_df: pd.DataFrame,
-    actual_col: str = "actual_cf",
-    estimators: Sequence[str] | None = None,
-    max_cf_val: float | None = None,
-    group_col: str | None = "noise_seed",
-) -> pd.DataFrame:
+    scores_df,
+    actual_col = "actual_cf",
+    estimators = None,
+    max_cf_val = None,
+    group_col = "noise_seed",
+):
   """Computes correlations between estimators and actual CF.
 
   Args:
@@ -820,17 +820,17 @@ def compute_score_correlations(
 
 
 def plot_score_correlations(
-    scores_df: pd.DataFrame,
-    max_cf_val: float | None = None,
-    actual_col: str = "actual_cf",
-    estimators: Sequence[str] | None = None,
-    group_col: str | None = "noise_seed",
-    show_identity: bool = True,
-    output_path: str | None = None,
-    save_file: str | None = None,
-    title: str | None = None,
-    show: bool = False,
-) -> tuple[pd.DataFrame | None, plt.Figure | None]:
+    scores_df,
+    max_cf_val = None,
+    actual_col = "actual_cf",
+    estimators = None,
+    group_col = "noise_seed",
+    show_identity = True,
+    output_path = None,
+    save_file = None,
+    title = None,
+    show = False,
+):
   """Visualizes estimator correlation against actual CF across seeds/groups.
 
   Matches plot_score_correlations in data_analysis.ipynb.
@@ -965,15 +965,15 @@ def plot_score_correlations(
 
 
 def evaluate_data_cleansing(
-    scores_df: pd.DataFrame,
-    methods: Sequence[str],
-    num_removal: int,
-    label_col: str = "is_corrupted",
-    group_col: str | None = "noise_seed",
-    rename_methods: Mapping[str, str] | None = None,
-    add_latex_support: bool = True,
-    return_raw: bool = False,
-) -> pd.DataFrame:
+    scores_df,
+    methods,
+    num_removal,
+    label_col = "is_corrupted",
+    group_col = "noise_seed",
+    rename_methods = None,
+    add_latex_support = True,
+    return_raw = False,
+):
   """Calculates Precision, Recall, F1-Score, and ROC-AUC metrics.
 
   Identifies predicted corrupted indices by ranking attribution scores in
@@ -1081,18 +1081,18 @@ def evaluate_data_cleansing(
 
 
 def print_cleansing_stats(
-    cleaning_df: pd.DataFrame,
-    batch_size: int | None = None,
-    noise_rate: float | None = None,
-    learning_rate: float | None = None,
-    num_epochs: int | None = None,
-    num_samples: int = 50000,
-    num_remove: int | None = None,
-    methods: Sequence[str] | None = None,
-    rename_methods: Mapping[str, str] | None = None,
-    add_latex_support: bool = False,
-    return_raw: bool = False,
-) -> pd.DataFrame:
+    cleaning_df,
+    batch_size = None,
+    noise_rate = None,
+    learning_rate = None,
+    num_epochs = None,
+    num_samples = 50000,
+    num_remove = None,
+    methods = None,
+    rename_methods = None,
+    add_latex_support = False,
+    return_raw = False,
+):
   """Returns a DataFrame of (mean ± 1.96*SEM) for data cleansing methods.
 
   Aggregates validation and test loss/accuracy for baseline, oracle, and custom
@@ -1225,19 +1225,19 @@ def print_cleansing_stats(
 
 
 def plot_cleansing_stats(
-    cleaning_df: pd.DataFrame,
-    batch_size: int | None = None,
-    noise_rate: float | None = None,
-    learning_rate: float | None = None,
-    num_epochs: int | None = None,
-    num_samples: int = 50000,
-    methods_to_plot: Sequence[str] | None = None,
-    method_mapping: Mapping[str, str] | None = None,
-    palette: Mapping[str, Any] | None = None,
-    output_path: str | None = None,
-    save_file: str | None = None,
-    title: str | None = None,
-) -> plt.Figure:
+    cleaning_df,
+    batch_size = None,
+    noise_rate = None,
+    learning_rate = None,
+    num_epochs = None,
+    num_samples = 50000,
+    methods_to_plot = None,
+    method_mapping = None,
+    palette = None,
+    output_path = None,
+    save_file = None,
+    title = None,
+):
   """Plots Validation & Test Loss/Accuracy with respect to removed samples (k).
 
   Generates a 2x2 grid of line plots comparing data cleansing methods against
@@ -1385,7 +1385,7 @@ def plot_cleansing_stats(
 # ==============================================================================
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args():
   """Parses command line arguments."""
   parser = argparse.ArgumentParser(
       description="Data analysis and plotting tools for data attribution."

@@ -240,7 +240,7 @@ class ComplexMultiHeadDotProductAttention(Module):
       initializers.zeros_init()
   )
   use_bias: bool = True
-  attention_fn: Callable[Ellipsis, Array] = complex_dot_product_attention
+  attention_fn: Callable[..., Array] = complex_dot_product_attention
   decode: bool = False
   qkv_dot_general: DotGeneralT = lax.dot_general
   out_dot_general: DotGeneralT = lax.dot_general

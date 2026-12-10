@@ -35,7 +35,7 @@ class RoadGraph(object):
 
   embedding_dim: int
 
-  road_types: tuple[RoadType, Ellipsis]
+  road_types: tuple[RoadType, ...]
   poi_specs: utils.POISpecType = ([], {})
 
   def contract_graph(

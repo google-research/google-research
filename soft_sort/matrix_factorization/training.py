@@ -28,11 +28,11 @@ class TrainingLoop(object):
   """A class to run and configure the training of a matrix factorization."""
 
   def __init__(self,
-               workdir: Optional[str] = None,
+               workdir = None,
                data_loader=gin.REQUIRED,
                factorizer=gin.REQUIRED,
-               steps: int = 100,
-               max_checkpoints: int = 5):
+               steps = 100,
+               max_checkpoints = 5):
     self._workdir = workdir
     self._data_loader = data_loader
     self.factorizer = factorizer

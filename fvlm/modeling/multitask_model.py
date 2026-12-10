@@ -42,8 +42,8 @@ class MultitaskModel(base.BaseModel):
     dtype: A jax data type.
   """
   tasks: Tasks = gin.REQUIRED
-  vision_model_fn: Callable[Ellipsis, Any] = gin.REQUIRED
-  frozen_vision_model_fn: Optional[Callable[Ellipsis, Any]] = None
+  vision_model_fn: Callable[..., Any] = gin.REQUIRED
+  frozen_vision_model_fn: Optional[Callable[..., Any]] = None
   train_vision_model: bool = True
   dtype: DType = jnp.float32
 

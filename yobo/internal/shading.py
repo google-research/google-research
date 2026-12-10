@@ -65,7 +65,7 @@ class BaseShader(nn.Module):
   config: Any = None  # A Config class, must be set upon construction.
 
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
 
   net_depth: int = 8  # The depth of the first part of MLP.
   net_width: int = 256  # The width of the first part of MLP.
@@ -81,7 +81,7 @@ class BaseShader(nn.Module):
 
   num_rgb_channels: int = 3  # The number of RGB channels.
   rgb_premultiplier: float = 1.0  # Premultiplier on RGB before activation.
-  rgb_activation: Callable[Ellipsis, Any] = nn.sigmoid  # The RGB activation.
+  rgb_activation: Callable[..., Any] = nn.sigmoid  # The RGB activation.
   rgb_bias: float = 0.0  # The shift added to raw colors pre-activation.
   rgb_bias_diffuse: float = (
       -1.0
@@ -93,7 +93,7 @@ class BaseShader(nn.Module):
   gaussian_covariance_pad: float = 0.0  # Amount to add to covariance diagonals.
 
   squash_before: bool = False  # Apply squash before computing density gradient.
-  warp_fn: Callable[Ellipsis, Any] = None
+  warp_fn: Callable[..., Any] = None
 
   basis_shape: str = 'icosahedron'  # `octahedron` or `icosahedron`.
   basis_subdivisions: int = 2  # Tesselation count. 'octahedron' + 1 == eye(3).
@@ -341,7 +341,7 @@ class NeRFMLP(BaseShader):
   # If False and if use_directional_enc is True, use zero roughness in IDE.
   enable_pred_roughness: bool = False
   # Roughness activation function.
-  roughness_activation: Callable[Ellipsis, Any] = nn.softplus
+  roughness_activation: Callable[..., Any] = nn.softplus
   roughness_bias: float = -1.0  # Shift added to raw roughness pre-activation.
 
   use_diffuse_color: bool = False  # If True, predict diffuse & specular colors.
@@ -361,8 +361,8 @@ class NeRFMLP(BaseShader):
   glo_mode: str = 'concatenate'
   # The MLP architecture used to transform the GLO codes before they are used.
   # Setting to () is equivalent to not using an MLP.
-  glo_mlp_arch: Tuple[int, Ellipsis] = tuple()
-  glo_mlp_act: Callable[Ellipsis, Any] = nn.silu  # The activation for the GLO MLP.
+  glo_mlp_arch: Tuple[int, ...] = tuple()
+  glo_mlp_act: Callable[..., Any] = nn.silu  # The activation for the GLO MLP.
   glo_premultiplier: float = 1.0  # Premultiplier on GLO vectors before process.
 
   manual_emission_value: float = 0.0  # If True, use diffuse emission

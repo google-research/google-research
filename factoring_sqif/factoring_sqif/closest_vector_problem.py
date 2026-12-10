@@ -72,7 +72,7 @@ class BabaiResult:
   lll_reduced_basis: np.ndarray
   weights: np.ndarray
   residual_vector: np.ndarray
-  rounding_direction: Tuple[bool, Ellipsis]
+  rounding_direction: Tuple[bool, ...]
 
 
 def babai_algorithm(

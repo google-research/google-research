@@ -41,10 +41,10 @@ from mico.atari import metric_utils
 @gin.configurable
 class SACConvNetwork(nn.Module):
   """A convolutional value and policy networks for SAC."""
-  action_shape: Tuple[int, Ellipsis]
+  action_shape: Tuple[int, ...]
   num_layers: int = 2
   hidden_units: int = 256
-  action_limits: Optional[Tuple[Tuple[float, Ellipsis], Tuple[float, Ellipsis]]] = None
+  action_limits: Optional[Tuple[Tuple[float, ...], Tuple[float, ...]]] = None
 
   def setup(self):
     self._sac_network = continuous_networks.ActorCriticNetwork(
@@ -100,7 +100,7 @@ DynamicsModelType = collections.namedtuple('dynamics_model_type',
 @gin.configurable
 class DynamicsModel(nn.Module):
   """A dynamics model from latent states."""
-  action_shape: Tuple[int, Ellipsis]
+  action_shape: Tuple[int, ...]
   embedding_dim: int = 50
   layer_width: int = 512
   min_sigma: float = 1e-4

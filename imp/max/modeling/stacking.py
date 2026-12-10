@@ -69,8 +69,8 @@ class RematScannedStack(nn.Module):
   sharding_axis: str | None = None
   stack_name: str = constants.TransformAxisName.STACK
   remat: str | None = None
-  static_argnums: tuple[int, Ellipsis] = ()
-  rng_keys: tuple[str, Ellipsis] = ()
+  static_argnums: tuple[int, ...] = ()
+  rng_keys: tuple[str, ...] = ()
 
   def setup(self):
     config = self.config or {}

@@ -296,7 +296,7 @@ class BaseExperimentData(base_data_config.ExperimentData):
   )
   dtype: str = DATA_DTYPE
   checkpointing: bool = False
-  loaders: tuple[base_data_config.Loader, Ellipsis] = ()
+  loaders: tuple[base_data_config.Loader, ...] = ()
 
 
 @validators.validate

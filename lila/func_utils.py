@@ -50,13 +50,13 @@ def flow_sample(flow, target):
 def compute_uniconf(flow_fwd, flow_bwd, depth, valid_depth_fn, temp):
     """
     Helper function to compute confidence for a single direction.
-
+    
     Args:
         flow_fwd (torch.Tensor): Flow starting from current frame (e.g., t -> t+1).
         flow_bwd (torch.Tensor): Flow starting from target frame (e.g., t+1 -> t).
         depth (torch.Tensor): Depth map for current frame.
         temp (float): Temperature scaling.
-
+        
     Returns:
         torch.Tensor: 3-channel confidence map (B, 3, H, W).
     """
@@ -85,14 +85,14 @@ def compute_uniconf(flow_fwd, flow_bwd, depth, valid_depth_fn, temp):
 def compute_confidence(flow_fwd, flow_bwd, depth_t, depth_t1, valid_depth_fn, temp=1.0):
     """
     Computes 3-channel confidence masks for frame t and t+1.
-
+    
     Args:
         flow_fwd (torch.Tensor): Flow from t -> t+1 (B, 2, H, W).
         flow_bwd (torch.Tensor): Flow from t+1 -> t (B, 2, H, W).
         depth_t (torch.Tensor): Depth map for t.
         depth_t1 (torch.Tensor): Depth map for t+1.
         temp (float): Temperature for sensitivity.
-
+        
     Returns:
         tuple: (confidence_t, confidence_t1)
     """

@@ -89,7 +89,7 @@ class ToolSpec:
   description: str
   request_schema: type[BaseModel]
   handler: ToolHandler
-  tags: tuple[str, Ellipsis] = field(default_factory=tuple)
+  tags: tuple[str, ...] = field(default_factory=tuple)
 
   def __post_init__(self):
     if not _NAME_RE.match(self.name):

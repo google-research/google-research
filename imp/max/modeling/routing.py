@@ -265,7 +265,7 @@ class RouterWeights(nn.Module):
   bias_init: nn.initializers.Initializer = default_bias_init
   precision: jax.lax.Precision = jax.lax.Precision.DEFAULT
   axis: typing.Axes = -1
-  kernel_shardings: tuple[str, Ellipsis] = ()
+  kernel_shardings: tuple[str, ...] = ()
   dense_dot_general: typing.DotGeneral = lax.dot_general
 
   @nn.compact

@@ -72,8 +72,8 @@ class SampleNetwork(nn.Module):
   num_reflect: int = 8
   min_ref_dist: float = 0.1
   max_ref_dist: float = 2.0
-  contract_fn: Callable[Ellipsis, Any] = lambda x: x
-  inv_contract_fn: Callable[Ellipsis, Any] = lambda x: x
+  contract_fn: Callable[..., Any] = lambda x: x
+  inv_contract_fn: Callable[..., Any] = lambda x: x
 
   def normalize_inputs(self, points, origins, viewdirs):
     aabb_min, aabb_max = jnp.split(jnp.array(self.aabb), 2, axis=-1)
@@ -292,7 +292,7 @@ class DistillationNetwork(nn.Module):
   skip_layer: int = 4
   deg_rays: int = 4
   num_samples: int = 8
-  raydist_fn: Union[Tuple[Callable[Ellipsis, Any], Ellipsis], Callable[Ellipsis, Any]] = None
+  raydist_fn: Union[Tuple[Callable[..., Any], ...], Callable[..., Any]] = None
   near: float = 2
   far: float = 1e6
 

@@ -29,7 +29,7 @@ class MLPParams:
   """Parameters for NeRF MLP."""
   net_depth: int
   net_width: int
-  net_activation: Callable[Ellipsis, Any]
+  net_activation: Callable[..., Any]
   num_rgb_channels: int
   skip_layer: int
 

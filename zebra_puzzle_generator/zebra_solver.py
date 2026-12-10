@@ -29,7 +29,7 @@ class ZebraPuzzleSolver:
   answer: List[List[int | None]] = None
 
   def __init__(self,
-               symbolic_puzzle: zebra_utils.SymbolicZebraPuzzle):
+               symbolic_puzzle):
     self.symbolic_puzzle = symbolic_puzzle
     self.n = symbolic_puzzle.n
     self.m1 = symbolic_puzzle.m1
@@ -48,7 +48,7 @@ class ZebraPuzzleSolver:
 
   def check_invalid_state(
       self,
-      possible_answers: List[List[List[int]]]) -> bool:
+      possible_answers):
     """Checks whether the current state of possible_answers and answer_table are invalid.
 
     Args:
@@ -73,7 +73,7 @@ class ZebraPuzzleSolver:
           return True
     return False
 
-  def is_solved(self) -> bool:
+  def is_solved(self):
     """Checks whether the answer table is solved."""
     for j in range(self.m):
       for i in range(self.n):
@@ -81,7 +81,7 @@ class ZebraPuzzleSolver:
           return False
     return True
 
-  def print_possible_answers(self, possible_answers: List[List[List[int]]]):
+  def print_possible_answers(self, possible_answers):
     print('Possible Answers')
     for j in range(self.m):
       print(j, ': ', end=' ')
@@ -99,8 +99,8 @@ class ZebraPuzzleSolver:
 
   def filter_possible_answers(
       self,
-      possible_answers: List[List[List[int]]]
-      ) -> Tuple[bool, List[List[List[int]]]]:
+      possible_answers
+      ):
     """Remove those options as possible_answers which already appear as answer in the same row.
 
     Args:
@@ -124,7 +124,7 @@ class ZebraPuzzleSolver:
               progress = True
     return progress, possible_answers
 
-  def get_grounded_entity_position(self, entity: Tuple[str, int, int]) -> int:
+  def get_grounded_entity_position(self, entity):
     entity_attr = zebra_utils.get_attr_num(entity, self.m2)
     index = -1
     for i in range(self.n):
@@ -135,8 +135,8 @@ class ZebraPuzzleSolver:
 
   def get_possible_locations(
       self,
-      possible_answers: List[List[List[int]]],
-      entity: Tuple[str, int, int]) -> List[int]:
+      possible_answers,
+      entity):
     entity_attr = zebra_utils.get_attr_num(entity, self.m2)
     locations = []
     for i in range(self.n):
@@ -146,9 +146,9 @@ class ZebraPuzzleSolver:
 
   def fill_by_elimination(
       self,
-      possible_answers: List[List[List[int]]],
-      allow_multiple_fills: bool = False,
-  ) -> Tuple[bool, zebra_utils.ZebraSolverStep | None]:
+      possible_answers,
+      allow_multiple_fills = False,
+  ):
     """Fill the answer table by elimination using possible_answers.
 
     Args:
@@ -205,9 +205,9 @@ class ZebraPuzzleSolver:
 
   def check_valid_assignment(
       self,
-      entities: List[Tuple[str, int, int]],
-      assignment: Tuple[int, ...],
-      clue_list: List[zebra_utils.Clue]) -> bool:
+      entities,
+      assignment,
+      clue_list):
     """Check that a given assignment of entities to positions is valid.
 
     We check that the assignment is valid with respect to each of the clues
@@ -283,9 +283,9 @@ class ZebraPuzzleSolver:
 
   def hard_deduce_from_clue_list(
       self,
-      p_ans: List[List[List[int]]],
-      clue_list: List[zebra_utils.Clue]
-  ) -> Tuple[List[List[List[int]]], bool, List[zebra_utils.ZebraSolverStep]]:
+      p_ans,
+      clue_list
+  ):
     """Hard deduction using a clue list.
 
     Hard deduction might involve exhaustive search over all possible assignments
@@ -359,11 +359,11 @@ class ZebraPuzzleSolver:
 
   def deduce_from_clue_list(
       self,
-      clue_list: List[zebra_utils.Clue],
-      possible_answers: List[List[List[int]]],
-      hard_deduce: bool = False,
-      verbose: bool = False,
-  ) -> Tuple[bool, List[List[List[int]]], List[zebra_utils.ZebraSolverStep]]:
+      clue_list,
+      possible_answers,
+      hard_deduce = False,
+      verbose = False,
+  ):
     """Try to deduce any cell in the answer table using a given clue list.
 
     Args:
@@ -828,13 +828,7 @@ class ZebraPuzzleSolver:
         reasoning_steps.extend(hard_reasoning_steps)
     return successful_deduction, possible_answers, reasoning_steps
 
-  def solve(self, verbose: bool = True, hard_deduce: bool = False) -> Tuple[
-      bool,
-      bool,
-      List[List[int | None]],
-      List[List[List[int]]],
-      List[List[zebra_utils.ZebraSolverStep | None]],
-  ]:
+  def solve(self, verbose = True, hard_deduce = False):
     """Solve the symbolic zebra puzzle.
 
     Args:

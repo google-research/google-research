@@ -231,7 +231,7 @@ class Entity(prefab_lib.Prefab):
     ``ChatLanguageModel`` instance.  The ``model`` argument (the standard
     Concordia LM) is unused — it exists only to satisfy the prefab
     interface.
-
+    
     Args:
       model: The standard language model (unused).
       memory_bank: The entity's associative memory bank.

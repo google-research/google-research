@@ -1095,7 +1095,7 @@ class CategoricalDiffusionModel(nn.Module):
   """
 
   config: TransformerConfig
-  encoder_decoder_model: Callable[[Any, Ellipsis], Any] = make_encoder_decoder
+  encoder_decoder_model: Callable[[Any, ...], Any] = make_encoder_decoder
   num_steps: int = 1000
   use_timestep_embeddings: bool = True
   use_film_layers: bool = True

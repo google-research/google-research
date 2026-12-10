@@ -46,7 +46,7 @@ class ResNetBlock(nn.Module):
   filters: int
   conv: ModuleDef
   norm: ModuleDef
-  act: Callable[Ellipsis, Any]
+  act: Callable[..., Any]
   strides: Tuple[int, int] = (1, 1)
 
   @nn.compact
@@ -95,7 +95,7 @@ class BottleneckResNetBlock(nn.Module):
   filters: int
   conv: Optional[ModuleDef] = None
   norm: Optional[ModuleDef] = None
-  act: Callable[Ellipsis, Any] = nn.relu
+  act: Callable[..., Any] = nn.relu
   strides: Tuple[int, int] = (1, 1)
 
   batch_norm_momentum: float = 0.997
@@ -168,19 +168,19 @@ class ResNet(base.BaseModel):
       zero, each device will use its own local data.
     width_scale: An int scaling up the channels of each layer.
   """
-  stage_sizes: Tuple[int, Ellipsis]
+  stage_sizes: Tuple[int, ...]
   block_cls: ModuleDef
   num_classes: Optional[int] = None
   num_filters: int = 64
   dtype: jnp.dtype = jnp.float32
-  act: Callable[Ellipsis, Any] = nn.relu
+  act: Callable[..., Any] = nn.relu
   return_features: bool = True
   batch_norm_momentum: float = 0.99
   batch_norm_epsilon: float = 1e-3
   batch_norm_group_size: int = 0
   width_scale: int = 1
-  variable_init: Callable[Ellipsis, Array] = he_normal
-  norm_layer: Callable[Ellipsis, Any] = nn.BatchNorm
+  variable_init: Callable[..., Array] = he_normal
+  norm_layer: Callable[..., Any] = nn.BatchNorm
 
   @nn.compact
   def __call__(self, x):

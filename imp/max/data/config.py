@@ -70,11 +70,11 @@ class CustomModality(base.Config):
       post-process the features in a specific order. These Bundles should
       carry functions that operate on features dictionary.
   """
-  parsing: Bundle | tuple[Bundle, Ellipsis] | None = None
-  sampling: Bundle | tuple[Bundle, Ellipsis] | None = None
-  decoding: Bundle | tuple[Bundle, Ellipsis] | None = None
-  preprocessing: Bundle | tuple[Bundle, Ellipsis] | None = None
-  postprocessing: Bundle | tuple[Bundle, Ellipsis] | None = None
+  parsing: Bundle | tuple[Bundle, ...] | None = None
+  sampling: Bundle | tuple[Bundle, ...] | None = None
+  decoding: Bundle | tuple[Bundle, ...] | None = None
+  preprocessing: Bundle | tuple[Bundle, ...] | None = None
+  postprocessing: Bundle | tuple[Bundle, ...] | None = None
 
 
 @dataclasses.dataclass
@@ -543,8 +543,8 @@ class Metadata:
       the task being solved in each datapass. This should either have the same
       number of elements as dataflow, or be empty.
   """
-  dataflow: tuple[typing.Data, Ellipsis] = struct.field(pytree_node=False)
-  taskflow: tuple[typing.Data, Ellipsis] = struct.field(pytree_node=False)
+  dataflow: tuple[typing.Data, ...] = struct.field(pytree_node=False)
+  taskflow: tuple[typing.Data, ...] = struct.field(pytree_node=False)
 
   def __post_init__(self):
     if ((self.dataflow and self.taskflow)
@@ -558,10 +558,10 @@ class Metadata:
 class Loader(base.Config):
   """The base configuration for the DataLoader."""
 
-  dataset: Dataset | tuple[Dataset, Ellipsis]
+  dataset: Dataset | tuple[Dataset, ...]
   metadata: Metadata | None = None
-  sampling_weights: tuple[float, Ellipsis] = ()
-  serving: str | tuple[str, Ellipsis] = constants.ServingStrategy.PRETRAIN
+  sampling_weights: tuple[float, ...] = ()
+  serving: str | tuple[str, ...] = constants.ServingStrategy.PRETRAIN
   interval: int = 1
   batch_size: int | None = None
   microbatch_splits: int | None = None
@@ -615,7 +615,7 @@ class ExperimentData(base.Config):
   batch_size: int | None = None
   microbatch_splits: int | None = None
   tokenizer: Tokenizer | None = None
-  loaders: tuple[Loader, Ellipsis] = ()
+  loaders: tuple[Loader, ...] = ()
   checkpointing: bool = False
   dtype: str = 'float32'
 
@@ -624,7 +624,7 @@ class ExperimentData(base.Config):
 
     # Loaders should be copied to avoid overriding multiple configs that
     # share a reference to the same loader config.
-    self.loaders: tuple[Loader, Ellipsis] = tuple(  # pyrefly: ignore[bad-assignment]
+    self.loaders: tuple[Loader, ...] = tuple(  # pyrefly: ignore[bad-assignment]
         loader.copy() for loader in self.loaders)
 
     # override loader-specific configs if canonical_params is provided

@@ -34,7 +34,7 @@ class RetryableError(Exception):
   """Explicit caller signal that an error is transient."""
 
 
-def status_of(err: BaseException) -> int | None:
+def status_of(err):
   """HTTP status from an SDK exception, across provider shapes: OpenAI/httpx on
 
   ``.status_code``, requests on ``.status``, google-genai/gRPC on ``.code``
@@ -50,7 +50,7 @@ def status_of(err: BaseException) -> int | None:
   return None
 
 
-def is_default_retryable(err: BaseException) -> bool:
+def is_default_retryable(err):
   """Conservative classifier: retry only well-known transient signals."""
   if isinstance(err, RetryableError):
     return True
@@ -61,14 +61,14 @@ def is_default_retryable(err: BaseException) -> bool:
 
 
 async def with_retry[T](
-    coro_factory: Callable[[], Awaitable[T]],
+    coro_factory,
     *,
-    max_attempts: int = 3,
-    base_delay_s: float = 1.0,
-    max_delay_s: float = 10.0,
-    jitter: bool = True,
-    retryable: Callable[[BaseException], bool] = is_default_retryable,
-) -> T:
+    max_attempts = 3,
+    base_delay_s = 1.0,
+    max_delay_s = 10.0,
+    jitter = True,
+    retryable = is_default_retryable,
+):
   """Run an async coroutine with exponential backoff on retryable errors.
 
   ``coro_factory`` returns a fresh coroutine each call (coroutines are

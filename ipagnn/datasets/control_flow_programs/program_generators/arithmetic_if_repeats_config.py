@@ -60,7 +60,7 @@ class ArithmeticIfRepeatsConfig:
   ifelse_probability: float = 0.2
   max_nesting: Optional[int] = None
   max_block_size: Optional[int] = 9
-  ops: Tuple[Text, Ellipsis] = DEFAULT_OPS
+  ops: Tuple[Text, ...] = DEFAULT_OPS
   encoder_name: Text = "simple"
   mod: Optional[int] = 10
   output_mod: Optional[int] = None

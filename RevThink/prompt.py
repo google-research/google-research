@@ -72,7 +72,7 @@ OUTPUT: What is the most likely cause of sharply decreasing the reproduction rat
 OUTPUT: Natalia sold clips to x of her friends in April, and then she sold half as many clips in May. If the number of clips Natalia sell altogether in April and May is 72, what is the value of x?
 
 INPUT: Mark has a garden with flowers. He planted plants of three different colors in it. Ten of them are yellow, and there are 80% more of those in purple. There are only 25% as many green flowers as there are yellow and purple flowers. How many flowers does Mark have in his garden? The correct answer is 35.0.
-OUTPUT: Mark has a garden with flowers. He planted plants of three different colors in it. x of them are yellow, and there are 80% more of those in purple. There are only 25% as many green flowers as there are yellow and purple flowers. If Mark have 35 flowers in his garden, what is the value of x?
+OUTPUT: Mark has a garden with flowers. He planted plants of three different colors in it. x of them are yellow, and there are 80% more of those in purple. There are only 25% as many green flowers as there are yellow and purple flowers. If Mark have 35 flowers in his garden, what is the value of x? 
 
 INPUT: A deep-sea monster rises from the waters once every hundred years to feast on a ship and sate its hunger. Over three hundred years, it has consumed 847 people. Ships have been built larger over time, so each new ship has twice as many people as the last ship. How many people were on the ship the monster ate in the first hundred years? The correct answer is 121.0.
 OUTPUT: A deep-sea monster rises from the waters once every hundred years to feast on a ship and sate its hunger. Ships have been built larger over time, so each new ship has twice as many people as the last ship. In the first hundred year, it consumed 121 people. How many people were on the ship the monster ate in the third hundred years?
@@ -145,12 +145,12 @@ gen_reasoning_prompt = {
 # Check the consistency of Foward-Backward Reasoning (Multiple Choice Question)
 consistency_check_prompt_mcq = """<INSTRUCTIONS>You will be given two question-answering pairs, (Q1, A1) and (Q2, A2).
 Your task is to check the consistency between Q1 and A2.
-If Q1 entail A2, i.e., A2 is semantically contained in Q1, output `True`.
+If Q1 entail A2, i.e., A2 is semantically contained in Q1, output `True`. 
 Otherwise, if Q1 and A2 is not related, output `False`.</INSTRUCTIONS>
 
 <EXAMPLE>
 INPUT:
-Q1: George wants to warm his hands quickly by rubbing them. Which skin surface will produce the most heat? (A) dry palms (B) wet palms (C) palms covered with oil (D) palms covered with lotion.
+Q1: George wants to warm his hands quickly by rubbing them. Which skin surface will produce the most heat? (A) dry palms (B) wet palms (C) palms covered with oil (D) palms covered with lotion. 
 A1: The correct answer is (A).
 Q2: If George's palms are dry, what will happen when he rubs them together? (A) His hands will cool down. (B) His hands will warm up. (C) His hands will become wet. (D) His hands will become oily.
 A2: The correct answer is (B).
@@ -207,7 +207,7 @@ A2: The correct answer is: ({backward_pred})
 # Check the consistency of Foward-Backward Reasoning (Math Question)
 math_prefix = """<INSTRUCTIONS>You will be given two question-answering pairs, (Q1, A1) and (Q2, A2).
 Your task is to check the consistency between Q1 and A2.
-If (1) A2 can be found in Q1, and (2) A2 is correct, output `True`.
+If (1) A2 can be found in Q1, and (2) A2 is correct, output `True`. 
 Otherwise, if Q1 and A2 is not related, or A2 is not correct, output `False`.</INSTRUCTIONS>
 
 <EXAMPLE>
@@ -260,8 +260,8 @@ A2: The correct answer is 38.
 OUTPUT:
 A2 is giving 38 as the answer, where we see in Q1 that the answer should be 25, so A2 is not correct and they are not consistent.
 False
-
-INPUT:
+ 
+INPUT: 
 Q1: Tony's dad is very strict about the washing machine and family members are only allowed to wash 50 total ounces of clothing at a time. Tony doesn't want to break the rules, so he weighs his clothes and finds that a pair of socks weighs 2 ounces, underwear weighs 4 ounces, a shirt weighs 5 ounces, shorts weigh 8 ounces, and pants weigh 10 ounces. Tony is washing a pair of pants, 2 shirts, a pair of shorts, and 3 pairs of socks. How many more pairs of underwear can he add to the wash and not break the rule?
 A1: The correct answer is 4.
 Q2: Tony's dad is very strict about the washing machine and family members are only allowed to wash 50 total ounces of clothing at a time. Tony doesn't want to break the rules, so he weighs his clothes and finds that a pair of socks weighs 2 ounces, underwear weighs 4 ounces, a shirt weighs 5 ounces, shorts weigh 8 ounces, and pants weigh 10 ounces. If Tony is washing  a pair of pants, 2 shirts, a pair of shorts, x pairs of socks, and 4 pairs of underwear without breaking the rule, what is the value of x?

@@ -15,7 +15,7 @@
 
 """
 This module contains functions to do integer multiplication in a reversible way
-for use in deep learning models.
+for use in deep learning models. 
 """
 
 from collections.abc import Sequence
@@ -29,11 +29,11 @@ import torch
 def ceiling_remainder(a, b):
   """
   Computes the ceil(a/b) * b - a. This is equivalent to (b - (a % b)) % b.
-
+  
   Args:
     a: The numerator.
     b: The denominator.
-
+  
   Returns:
     The ceiling remainder of a / b.
   """
@@ -41,13 +41,13 @@ def ceiling_remainder(a, b):
 
 def ceil_div(a, b):
   """
-  Computes the ceil(a/b). This is equivalent to (a + b - 1) // b but without
-  using floating point numbers.
-
+  Computes the ceil(a/b). This is equivalent to (a + b - 1) // b but without 
+  using floating point numbers. 
+  
   Args:
     a: The numerator.
     b: The denominator.
-
+  
   Returns:
     The ceiling division of a / b.
   """
@@ -118,15 +118,15 @@ class GPUReversibleTransform:
     self.limb_idx = 0
 
   def forward_decay(self, c_vec):
-    """Executes forward decay on GPU: c_vec -> c_vec * gamma (exact).This is
+    """Executes forward decay on GPU: c_vec -> c_vec * gamma (exact).This is 
     based on the following algorithm:
-
+    
     Floor:
     buffer <- buffer * den + (c % den)
     c <- (c // den) * num + (buffer % num)
     buffer <- buffer // num
-
-    Ceil:
+    
+    Ceil: 
     r <- ceil_rem(c, den)
     buffer <- buffer * den + r
     c <- (ceil_div(c, den) * num) - (buffer % num)

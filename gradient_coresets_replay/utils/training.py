@@ -30,8 +30,8 @@ Tuple = typing.Tuple
 
 
 def mask_classes(
-    outputs: torch.Tensor, dataset: ContinualDataset, k: int
-) -> None:
+    outputs, dataset, k
+):
   """Given the output tensor, the dataset at hand and the current task, masks the former by setting the responses for the other tasks at -inf.
 
   It is used to obtain the results for the task-il setting.
@@ -51,8 +51,8 @@ def mask_classes(
 
 
 def evaluate(
-    model: ContinualModel, dataset: ContinualDataset, last=False
-) -> Tuple[list[float], list[float]]:
+    model, dataset, last=False
+):
   """Evaluates the accuracy of the model for each past task.
 
   Args:
@@ -96,7 +96,7 @@ def evaluate(
   return accs, accs_mask_classes
 
 
-def train(model: ContinualModel, dataset: ContinualDataset, args: Any) -> None:
+def train(model, dataset, args):
   """The training process, including evaluations and loggers.
 
   Args:
@@ -188,8 +188,8 @@ def train(model: ContinualModel, dataset: ContinualDataset, args: Any) -> None:
 
 
 def streaming(
-    model: ContinualModel, dataset: ContinualDataset, args: Any
-) -> None:
+    model, dataset, args
+):
   """The training process, including evaluations and loggers.
 
   Args:

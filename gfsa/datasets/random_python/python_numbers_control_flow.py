@@ -62,7 +62,7 @@ class ASTHoleMetadata:
     op_depth: Depth of this hole in a nested expression, used to limit the
       complexity of expressions.
   """
-  names_in_scope: Tuple[str, Ellipsis]
+  names_in_scope: Tuple[str, ...]
   inside_function: bool
   inside_loop: bool
   op_depth: int

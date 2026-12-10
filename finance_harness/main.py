@@ -41,16 +41,16 @@ from financeharness.providers import get_profile, load_profiles
 from financeharness.research import run_research, save_trajectory
 
 
-def _err(msg: str) -> None:
+def _err(msg):
   print(msg, file=sys.stderr)
 
 
-def _make_progress(quiet: bool):
+def _make_progress(quiet):
   """Minimal stderr progress reporter (no-op when --quiet)."""
   if quiet:
     return None
 
-  def on_event(kind: str, data: dict) -> None:
+  def on_event(kind, data):
     if kind == "tool_call":
       _err(f"     → {data.get('name', '')}")
     elif kind == "tool_result":
@@ -61,7 +61,7 @@ def _make_progress(quiet: bool):
   return on_event
 
 
-def _build_parser() -> argparse.ArgumentParser:
+def _build_parser():
   ap = argparse.ArgumentParser(
       prog="financeharness",
       description="FinanceHarness — headless finance deep-research agent",
@@ -104,7 +104,7 @@ def _build_parser() -> argparse.ArgumentParser:
   return ap
 
 
-def _list() -> int:
+def _list():
   default = get_profile().name
   print("Profiles (default marked *):")
   for name in sorted(load_profiles()):
@@ -112,7 +112,7 @@ def _list() -> int:
   return 0
 
 
-async def _run(args: argparse.Namespace) -> int:
+async def _run(args):
   profile = get_profile(args.profile)
   reader = get_profile(args.reader) if args.reader else None
   label = args.mode or "research"
@@ -134,7 +134,7 @@ async def _run(args: argparse.Namespace) -> int:
   return 0 if traj["termination"] == "answer" else 1
 
 
-def main() -> None:
+def main():
   args = _build_parser().parse_args()
   if args.list:
     raise SystemExit(_list())

@@ -43,7 +43,7 @@ class TemplatesConfig:
   num_digits: int = 1
   max_repetitions: int = 9
   exact_length: bool = False
-  ops: Tuple[Text, Ellipsis] = DEFAULT_OPS
+  ops: Tuple[Text, ...] = DEFAULT_OPS
   encoder_name: Text = "simple"
   mod: Optional[int] = 10
   output_mod: Optional[int] = None

@@ -71,7 +71,7 @@ def noop_decorator(func):
   return func
 
 
-def compute_pretrain_loss(config: learner_config.LearnerConfig,
+def compute_pretrain_loss(config,
                           parametric_action_distribution, agent,
                           importance_weights, *sample):
 
@@ -116,7 +116,7 @@ def compute_pretrain_loss(config: learner_config.LearnerConfig,
   return total_loss, log_values
 
 
-def compute_loss(config: learner_config.LearnerConfig,
+def compute_loss(config,
                  parametric_action_distribution, agent, importance_weights,
                  observation, history, target_value_mask, target_reward_mask,
                  target_policy_mask, target_value, target_reward,
@@ -315,7 +315,7 @@ def make_spec_from_gym_space(space, name):
 def learner_loop(env_descriptor,
                  create_agent_fn,
                  create_optimizer_fn,
-                 config: learner_config.LearnerConfig,
+                 config,
                  mzconfig,
                  pretraining=False):
   """Main learner loop.

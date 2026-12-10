@@ -62,7 +62,7 @@ class BaseSequenceObjective(BaseObjective):
   route_key: str = ''
   predictions_key: str = ''
   targets_key: str = ''
-  modality_token_weights: tuple[typing.ObjectiveModalityTokenWeight, Ellipsis] = ()
+  modality_token_weights: tuple[typing.ObjectiveModalityTokenWeight, ...] = ()
   left_shift_targets: bool = False
 
 
@@ -72,7 +72,7 @@ class ObjectiveAggregator(BaseObjective):
 
   name: str | None = constants.Objective.OBJECTIVE_AGGREGATOR
   loss_weight: float = 1.0
-  objectives: tuple[BaseObjective, Ellipsis] = ()
+  objectives: tuple[BaseObjective, ...] = ()
   aggregation_method: str = AggregationMethod.SUM
   dtype: jax.typing.DTypeLike | None = None
 
@@ -82,7 +82,7 @@ class CrossModalNCE(BaseObjective):
   """Parameters for cross-modal correspondence using NCE loss."""
 
   name: str = constants.Objective.CROSS_MODAL_NCE
-  modality_pair_weights: tuple[typing.ObjectiveModalityPairWeight, Ellipsis] = ()
+  modality_pair_weights: tuple[typing.ObjectiveModalityPairWeight, ...] = ()
   hparams_route_key: str = DataFeatureRoute.ENCODER
   temperature: float = 0.07
   margin: float = 0.0
@@ -269,7 +269,7 @@ class Optimization(base.Config):
   """Full configuration for the entire optimization pipeline."""
 
   optimizer: Optimizer = dataclasses.field(default_factory=AdamOptimizer)
-  loss: tuple[BaseObjective, Ellipsis] = ()
+  loss: tuple[BaseObjective, ...] = ()
   restore_path: str | None = None
   max_checkpoints: int = 50
   total_steps: int = 500000

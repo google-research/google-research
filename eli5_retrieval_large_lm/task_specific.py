@@ -386,7 +386,7 @@ def create_lm_ds_kilt_eli5(
           constants.CTH5Fields.gpt2_answer_ids_inputs
       ] = tf.int32
 
-    feature_shape: Dict[str, Tuple[int, Ellipsis]] = {
+    feature_shape: Dict[str, Tuple[int, ...]] = {
         constants.CTH5Fields.distances:
             (10,),
         constants.CTH5Fields.gpt2_retrieved_ids:

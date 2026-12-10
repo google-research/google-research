@@ -62,7 +62,7 @@ class Model(nn.Module):
   # A list of tuples (mlp_idx, grid_idx, num_samples) for each sampling round.
   # This code defaults to what the mip-NeRF 360 codebase used, which was three
   # rounds of sampling using one "proposal" MLP and one "NeRF" MLP and no grids.
-  sampling_strategy: Tuple[Tuple[int, int, int], Ellipsis] = (
+  sampling_strategy: Tuple[Tuple[int, int, int], ...] = (
       (0, None, 64),
       (0, None, 64),
       (1, None, 32),
@@ -71,12 +71,12 @@ class Model(nn.Module):
   # of these tuples also determines how many MLPs/grids will get constructed.
   # The user must ensure that the number of MLPs/grids matches the config in
   # `sampling_strategy` or else this code will not run.
-  mlp_params_per_level: Tuple[ml_collections.FrozenConfigDict, Ellipsis] = (
+  mlp_params_per_level: Tuple[ml_collections.FrozenConfigDict, ...] = (
       {'disable_rgb': True},
       {'disable_rgb': False},
   )
   # Grid is disabled by default.
-  grid_params_per_level: Tuple[ml_collections.FrozenConfigDict, Ellipsis] = ()
+  grid_params_per_level: Tuple[ml_collections.FrozenConfigDict, ...] = ()
   bg_intensity_range: Tuple[float, float] = (1.0, 1.0)  # Background RGB range.
   anneal_slope: float = 10  # Higher = more rapid annealing.
   stop_level_grad: bool = True  # If True, don't backprop across levels.
@@ -95,12 +95,12 @@ class Model(nn.Module):
   # https://arxiv.org/pdf/2106.12052.pdf).
   scheduled_beta: bool = False  # If True, scheduleding beta rather learning it.
   # The final beta value at each level of sampling.
-  final_betas: Tuple[float, Ellipsis] = (1.5e-2, 3.0e-3, 1.0e-3)
+  final_betas: Tuple[float, ...] = (1.5e-2, 3.0e-3, 1.0e-3)
   rate_beta: float = 0.75  # Rate for scheduling beta.
   # The curve used for ray distances. Can be just a function like @jnp.log,
   # or can be of the form (fn, fn_inv, **kwargs), like
   # (@math.power_ladder, @math.inv_power_ladder, {'p': -2, 'premult': 10})
-  raydist_fn: Union[Tuple[Callable[Ellipsis, Any], Ellipsis], Callable[Ellipsis, Any]] = None
+  raydist_fn: Union[Tuple[Callable[..., Any], ...], Callable[..., Any]] = None
   max_exposure: float = 1.0
 
   @nn.compact
@@ -461,7 +461,7 @@ class MLP(nn.Module):
   bottleneck_width: int = 256  # The width of the bottleneck vector.
   net_depth_viewdirs: int = 1  # The depth of the second part of ML.
   net_width_viewdirs: int = 128  # The width of the second part of MLP.
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   min_deg_point: int = 0  # Min degree of positional encoding for 3D points.
   max_deg_point: int = 12  # Max degree of positional encoding for 3D points.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
@@ -474,13 +474,13 @@ class MLP(nn.Module):
   # If False and if use_directional_enc is True, use zero roughness in IDE.
   enable_pred_roughness: bool = False
   # Roughness activation function.
-  roughness_activation: Callable[Ellipsis, Any] = nn.softplus
+  roughness_activation: Callable[..., Any] = nn.softplus
   roughness_bias: float = -1.0  # Shift added to raw roughness pre-activation.
   use_diffuse_color: bool = False  # If True, predict diffuse & specular colors.
   use_specular_tint: bool = False  # If True, predict tint.
   use_n_dot_v: bool = False  # If True, feed dot(n * viewdir) to 2nd MLP.
   bottleneck_noise: float = 0.0  # Std. deviation of noise added to bottleneck.
-  density_activation: Callable[Ellipsis, Any] = nn.softplus  # Density activation.
+  density_activation: Callable[..., Any] = nn.softplus  # Density activation.
   density_bias: float = -1.0  # Shift added to raw densities pre-activation.
   density_noise: float = (
       0.0  # Standard deviation of noise added to raw density.
@@ -489,14 +489,14 @@ class MLP(nn.Module):
   sphere_init: bool = False  # if True, initialize the mlp as sdf to a sphere.
   sphere_radius: float = 1.0  # The radius for the sphere initialization.
   rgb_premultiplier: float = 1.0  # Premultiplier on RGB before activation.
-  rgb_activation: Callable[Ellipsis, Any] = nn.sigmoid  # The RGB activation.
+  rgb_activation: Callable[..., Any] = nn.sigmoid  # The RGB activation.
   rgb_bias: float = 0.0  # The shift added to raw colors pre-activation.
   rgb_padding: float = 0.001  # Padding added to the RGB outputs.
   enable_pred_normals: bool = False  # If True compute predicted normals.
   disable_density_normals: bool = False  # If True don't compute normals.
   disable_rgb: bool = False  # If True don't output RGB.
   isotropize_gaussians: bool = False  # If True, make Gaussians isotropic.
-  warp_fn: Callable[Ellipsis, Any] = None
+  warp_fn: Callable[..., Any] = None
   basis_shape: str = 'icosahedron'  # `octahedron` or `icosahedron`.
   basis_subdivisions: int = 2  # Tesselation count. 'octahedron' + 1 == eye(3).
   use_learned_vignette_map: bool = False
@@ -508,8 +508,8 @@ class MLP(nn.Module):
   glo_mode: str = 'concatenate'
   # The MLP architecture used to transform the GLO codes before they are used.
   # Setting to () is equivalent to not using an MLP.
-  glo_mlp_arch: Tuple[int, Ellipsis] = tuple()
-  glo_mlp_act: Callable[Ellipsis, Any] = nn.silu  # The activation for the GLO MLP.
+  glo_mlp_arch: Tuple[int, ...] = tuple()
+  glo_mlp_act: Callable[..., Any] = nn.silu  # The activation for the GLO MLP.
   glo_premultiplier: float = 1.0  # Premultiplier on GLO vectors before process.
   beta_init: float = 0.1  # If density_as_sdf is True, used for volsdf rep.
   beta_min: float = 0.0001  # If density_as_sdf is True, used for volsdf rep.

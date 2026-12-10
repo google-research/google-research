@@ -63,7 +63,7 @@ class DensityMLP(nn.Module):
 
   net_depth: int = 8  # The depth of the first part of MLP.
   net_width: int = 256  # The width of the first part of MLP.
-  net_activation: Callable[Ellipsis, Any] = nn.relu  # The activation function.
+  net_activation: Callable[..., Any] = nn.relu  # The activation function.
   weight_init: str = 'he_uniform'  # Initializer for the weights of the MLP.
   skip_layer: int = 4  # Add a skip connection to the output of every N layers.
 
@@ -71,7 +71,7 @@ class DensityMLP(nn.Module):
   min_deg_point: int = 0  # Min degree of positional encoding for 3D points.
   max_deg_point: int = 4  # Max degree of positional encoding for 3D points.
 
-  density_activation: Callable[Ellipsis, Any] = nn.softplus  # Density activation.
+  density_activation: Callable[..., Any] = nn.softplus  # Density activation.
   density_bias: float = -1.0  # Shift added to raw densities pre-activation.
   density_noise: float = (
       0.0  # Standard deviation of noise added to raw density.
@@ -84,7 +84,7 @@ class DensityMLP(nn.Module):
   gaussian_covariance_scale: float = 1.0  # Amount to scale covariances.
   gaussian_covariance_pad: float = 0.0  # Amount to add to covariance diagonals.
 
-  warp_fn: Callable[Ellipsis, Any] = None
+  warp_fn: Callable[..., Any] = None
 
   basis_shape: str = 'icosahedron'  # `octahedron` or `icosahedron`.
   basis_subdivisions: int = 2  # Tesselation count. 'octahedron' + 1 == eye(3).

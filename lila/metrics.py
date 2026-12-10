@@ -75,10 +75,10 @@ def _computeMetricsV2(confusion, unseen_indices=None):
     '''
     Compute evaluation metrics given a confusion matrix.
     Optionally computes metrics for Seen vs Unseen splits if indices are provided.
-
+    
     :param confusion: any confusion matrix (NxN)
     :param unseen_indices: (Optional) list or array of indices corresponding to unseen classes
-    :return:
+    :return: 
         If unseen_indices is None: tuple (miou, fwiou, macc, pacc, ious, maccs)
         If unseen_indices is set: dict with keys 'seen', 'unseen', 'overall'
     '''
@@ -483,7 +483,7 @@ class NormalsEval(BaseMetric):
     def add_prediction(self, snorm_pr, snorm_gt, valid):
         """
         Metrics to evaluate surface norm based on iDISC (and probably Fouhey et al. 2016).
-
+        
         credit: https://github.com/mbanani/probe3d/blob/main/evals/utils/metrics.py
         """
 

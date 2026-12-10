@@ -48,9 +48,9 @@ class TransformerConfig:
   attention_dropout_rate: float = 0.1
   context_length: int = 0
   is_causal: bool = True
-  kernel_init: Callable[Ellipsis, Any] = nn.initializers.kaiming_uniform()
-  bias_init: Callable[Ellipsis, Any] = nn.initializers.normal(stddev=1e-6)
-  posemb_init: Optional[Callable[Ellipsis, Any]] = None
+  kernel_init: Callable[..., Any] = nn.initializers.kaiming_uniform()
+  bias_init: Callable[..., Any] = nn.initializers.normal(stddev=1e-6)
+  posemb_init: Optional[Callable[..., Any]] = None
   condition_time: bool = False
 
 

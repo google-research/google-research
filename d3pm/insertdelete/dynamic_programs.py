@@ -59,7 +59,7 @@ class DynamicProgrammingSchedule(abc.ABC):
 @dataclasses.dataclass
 class SerialSchedule(DynamicProgrammingSchedule):
   """Schedule that simply iterates through the array in order."""
-  shape: Tuple[int, Ellipsis]
+  shape: Tuple[int, ...]
 
   @property
   def num_steps(self):
@@ -73,7 +73,7 @@ class SerialSchedule(DynamicProgrammingSchedule):
 @dataclasses.dataclass
 class LookupSchedule(DynamicProgrammingSchedule):
   """Schedule based on a precomputed lookup table."""
-  indices_table: Tuple[NDArray, Ellipsis]
+  indices_table: Tuple[NDArray, ...]
 
   @property
   def num_steps(self):

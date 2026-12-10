@@ -149,7 +149,7 @@ class Config:
   load_alphabetical: bool = True
   forward_facing: bool = False  # Set to True for forward-facing LLFF captures.
   # Function for transforming loaded poses in non-forward-facing scenes.
-  transform_poses_fn: Optional[Callable[Ellipsis, Any]] = None
+  transform_poses_fn: Optional[Callable[..., Any]] = None
   # If True, training cameras will be set to the identity.
   use_identity_cameras: bool = False
   use_perturbed_cameras: bool = False
@@ -264,7 +264,7 @@ class Config:
   # The curve applied to distortion_loss_target before computing distortion of
   # the form (fn, **kwargs), like (@math.power_ladder, {'p':-2, 'premult':10}).
   distortion_loss_curve_fn: Optional[
-      Tuple[Callable[Ellipsis, Any], Dict[str, Any]]
+      Tuple[Callable[..., Any], Dict[str, Any]]
   ] = None
 
   # Only used by eval.py:
@@ -335,7 +335,7 @@ class Config:
   render_spline_const_speed: bool = False  # Retime spline to have const speed.
   render_spline_n_buffer: Optional[int] = None  # Extra keyframes for path.
   # A tuple of video formats to render. Accepted formats: 'mp4', 'webm', 'gif'.
-  render_video_exts: Tuple[str, Ellipsis] = ('mp4',)
+  render_video_exts: Tuple[str, ...] = ('mp4',)
   # Whether or not to delete the still images after rendering a video.
   render_delete_images_when_done: bool = True
   # Whether or not videos should be rendered looped (going forwards then the
@@ -382,7 +382,7 @@ class Config:
   camera_delta_cls: Type[camera_delta.CameraDelta] = (
       camera_delta.FocalPoseCameraDelta
   )
-  camera_optimizer: Callable[Ellipsis, Any] = optax.adam
+  camera_optimizer: Callable[..., Any] = optax.adam
   camera_optimizer_kwargs: Mapping[str, Any] = FrozenDict({})
   camera_lr_schedule_def: CallDef = (
       math.create_learning_rate_decay,
@@ -394,7 +394,7 @@ class Config:
           'max_steps': 25000,
       },
   )
-  camera_lr_fn: Callable[Ellipsis, Any] = optax.warmup_cosine_decay_schedule
+  camera_lr_fn: Callable[..., Any] = optax.warmup_cosine_decay_schedule
   camera_lr_fn_kwargs: Mapping[str, Any] = FrozenDict({
       'init_value': 0.0,
       'peak_value': 1e-4,

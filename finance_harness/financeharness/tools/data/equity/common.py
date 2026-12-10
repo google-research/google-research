@@ -48,7 +48,7 @@ PROVIDER = "yfinance"
 TICKER_MAX_LEN = 24
 
 
-def is_num(v: Any) -> bool:
+def is_num(v):
   """True for a real, non-NaN number — the guard before any arithmetic.
 
   yfinance returns ``float('nan')`` for absent fields (and numpy scalars from
@@ -59,7 +59,7 @@ def is_num(v: Any) -> bool:
   return isinstance(v, numbers.Real) and not isinstance(v, bool) and v == v
 
 
-def df_cell(v: Any) -> float | None:
+def df_cell(v):
   """A DataFrame cell as a float, or ``None`` when it's NaN/absent — the JSON-safe
 
   coercion for yfinance frames (a raw NaN must not reach the structured
@@ -68,7 +68,7 @@ def df_cell(v: Any) -> float | None:
   return float(v) if is_num(v) else None
 
 
-def is_transient_yf_error(err: BaseException) -> bool:
+def is_transient_yf_error(err):
   """Classify yfinance/provider failures worth retrying."""
 
   name = type(err).__name__
@@ -78,7 +78,7 @@ def is_transient_yf_error(err: BaseException) -> bool:
   return "rate" in text or "429" in text or is_default_retryable(err)
 
 
-async def yf_call[T](factory: Callable[[], Awaitable[T]]) -> T:
+async def yf_call[T](factory):
   """Run an async yfinance attempt under transient retry.
 
   ``factory`` returns a fresh awaitable each call (wrap the blocking call with

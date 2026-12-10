@@ -134,7 +134,7 @@ class FasterRcnnBoxCoder(box_coder.BoxCoder):
 
 class LRTBBoxCoder(box_coder.BoxCoder):
   """Left-right-top-bottom format box coder.
-
+  
   It encodes the distance between anchor locations and the left, right, top,
   bottom boundaries of the box.
   """

@@ -40,8 +40,8 @@ from collocated_irradiance_network import coin_features
 class CoinWeights:
   """Validated 5-layer MLP weights and hash checksum."""
 
-  kernels: tuple[np.ndarray, Ellipsis]
-  biases: tuple[np.ndarray, Ellipsis]
+  kernels: tuple[np.ndarray, ...]
+  biases: tuple[np.ndarray, ...]
   weights_sha256: str
   label_mode: str
 

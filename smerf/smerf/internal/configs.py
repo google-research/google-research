@@ -143,8 +143,8 @@ class Config:
   baking_triplane_features_buffer: Optional[int] = None  # Number of texels around each alive texel to activate.
   baking_enable_ray_jitter: bool = False  # Jitter rays during baking.
   baking_subsample_factor: Optional[int] = None  # Further downsample images at baking time
-  baking_occupancy_grid_downsample_factors: tuple[int, Ellipsis] = (2, 4, 8, 16, 32, 64, 128)
-  baking_distance_grid_downsample_factors: tuple[int, Ellipsis] = (4, 8, 16, 32, 64, 128)
+  baking_occupancy_grid_downsample_factors: tuple[int, ...] = (2, 4, 8, 16, 32, 64, 128)
+  baking_distance_grid_downsample_factors: tuple[int, ...] = (4, 8, 16, 32, 64, 128)
 
   # Export
   export_apply_zdiff_to_slices: bool = False
