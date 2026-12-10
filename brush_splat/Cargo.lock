@@ -692,7 +692,7 @@ dependencies = [
  "brush-train",
  "burn",
  "byteorder",
- "glam 0.28.0",
+ "glam",
  "image",
  "serde_json",
  "zip 2.2.0",
@@ -754,7 +754,7 @@ dependencies = [
  "burn-wgpu",
  "bytemuck",
  "divan",
- "glam 0.28.0",
+ "glam",
  "image",
  "miette",
  "naga",
@@ -788,7 +788,7 @@ dependencies = [
  "anyhow",
  "brush-render",
  "burn",
- "glam 0.28.0",
+ "glam",
  "gloo-timers",
  "image",
  "rand 0.8.5",
@@ -811,7 +811,7 @@ dependencies = [
  "eframe",
  "egui",
  "futures-lite",
- "glam 0.28.0",
+ "glam",
  "gloo-timers",
  "image",
  "log",
@@ -2663,15 +2663,6 @@ name = "glam"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "779ae4bf7e8421cf91c0b3b64e7e8b40b862fba4d393f59150042de7c4965a94"
-
-[[package]]
-name = "glam"
-version = "0.33.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37bfe73dc8ec21f54d181e5a60554327ec3f1c600c455a75ccbfc65d2106a6c4"
-dependencies = [
- "serde_core",
-]
 
 [[package]]
 name = "glib-sys"
@@ -5045,7 +5036,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8b2190d53c30fbe69cb9359dafcdabb803f9b8ae58b4a5244e9b3e21bd42d2ab"
 dependencies = [
  "arrow",
- "glam 0.33.12",
  "half",
  "parking_lot",
  "re_byte_size_derive",
@@ -5477,16 +5467,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "re_math"
-version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "609679e93d655cdb9aed706a98319a3e3fc65eafff0862fa1f56e1be0474a439"
-dependencies = [
- "glam 0.33.12",
- "num-traits",
-]
-
-[[package]]
 name = "re_memory"
 version = "0.46.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5731,7 +5711,6 @@ dependencies = [
  "document-features",
  "ecolor 0.38.0",
  "emath 0.38.0",
- "glam 0.33.12",
  "half",
  "image",
  "infer",
@@ -5746,7 +5725,6 @@ dependencies = [
  "re_format",
  "re_log",
  "re_log_types",
- "re_math",
  "re_rvl",
  "re_tracing",
  "re_types_core",

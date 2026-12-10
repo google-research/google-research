@@ -67,7 +67,6 @@ eframe = { version = "0.28.1", default-features = false, features = [
 ] }
 rerun = { version = "0.46", default-features = false, features = [
     'sdk',
-    'glam',
     'image',
 ] }
 
