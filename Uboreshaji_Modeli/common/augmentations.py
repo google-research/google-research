@@ -15,6 +15,11 @@
 
 """Detection-aware data augmentation using torchvision v2."""
 
+from collections.abc import Sequence
+import math
+import threading
+from typing import Any
+
 import ml_collections
 import numpy as np
 import torch
@@ -98,6 +103,48 @@ class RandomGaussianBlur(v2.Transform):
     )
 
 
+class _AreaScaleRecorderMixin:
+  """Records a crop's `(output area) / (crop area)` scale per thread.
+
+  Data loaders can run one pipeline from several threads, so each thread keeps
+  the scale of its own last call. Uses a thread-ident-keyed dict rather than
+  `threading.local` so pipelines remain picklable for worker processes.
+  """
+
+  def __init__(self, *args, **kwargs):
+    super().__init__(*args, **kwargs)
+    self._area_scales: dict[int, float] = {}
+
+  def _record_area_scale(self, area_scale):
+    self._area_scales[threading.get_ident()] = area_scale
+
+  def reset_area_scale(self):
+    """Sets the calling thread's area scale back to 1."""
+    self._record_area_scale(1.0)
+
+  def area_scale(self):
+    """Returns the area scale of the calling thread's last call."""
+    return self._area_scales.get(threading.get_ident(), 1.0)
+
+
+class _ScaleRecordingRandomResizedCrop(
+    _AreaScaleRecorderMixin, v2.RandomResizedCrop
+):
+  """RandomResizedCrop that records how much its resize scaled areas.
+
+  `area_scale()` is (output area) / (crop area) of the calling thread's last
+  call, so the box filter can compare areas in the same frame. Cropping itself
+  is unchanged.
+  """
+
+  def make_params(self, flat_inputs):
+    params = super().make_params(flat_inputs)
+    self._record_area_scale(
+        (self.size[0] * self.size[1]) / (params["height"] * params["width"])
+    )
+    return params
+
+
 class _PadToSquare(v2.Transform):
   """Pads the bottom and right edges to a square, as the OWLv2 processor does.
 
@@ -128,7 +175,7 @@ def _random_crop(cfg, crop_dim):
   geometry = cfg.augmentation.get("crop_geometry", "legacy")
   match geometry:
     case "legacy":
-      return v2.RandomResizedCrop(
+      return _ScaleRecordingRandomResizedCrop(
           size=(crop_dim, crop_dim),
           scale=(scale_min, scale_max),
           ratio=(0.75, 1.333),
@@ -136,7 +183,7 @@ def _random_crop(cfg, crop_dim):
     case "pad_then_square_crop":
       return v2.Compose([
           _PadToSquare(),
-          v2.RandomResizedCrop(
+          _ScaleRecordingRandomResizedCrop(
               size=(crop_dim, crop_dim),
               scale=(scale_min, scale_max),
               ratio=(1.0, 1.0),
@@ -147,6 +194,32 @@ def _random_crop(cfg, crop_dim):
           f"augmentation.crop_geometry must be one of {_CROP_GEOMETRIES}, got"
           f" {geometry!r}."
       )
+
+
+class DetectionCompose(v2.Compose):
+  """`v2.Compose` carrying area-scale recorders for scale-aware visibility.
+
+  Attributes:
+    scale_recorders: Area-scale-recording crops inside the pipeline.
+  """
+
+  def __init__(
+      self,
+      transforms,
+      *,
+      scale_aware_visibility,
+  ):
+    """Initializes the instance.
+
+    Args:
+      transforms: Sequence of torchvision v2 transforms.
+      scale_aware_visibility: Whether visibility filtering divides out crop
+        resizing.
+    """
+    super().__init__(transforms)
+    self.scale_recorders = (
+        tuple(_scale_recorders(self)) if scale_aware_visibility else ()
+    )
 
 
 def get_train_augmentation(
@@ -161,7 +234,7 @@ def get_train_augmentation(
     image_size: Target crop canvas size in pixels.
 
   Returns:
-    A torchvision v2 Compose pipeline, or None if augmentation is disabled.
+    A `DetectionCompose` pipeline, or None if augmentation is disabled.
 
   Raises:
     ValueError: If `random_crop_enabled` is True and
@@ -207,7 +280,25 @@ def get_train_augmentation(
     else:
       transforms.append(crop)
 
-  return v2.Compose(transforms)
+  return DetectionCompose(
+      transforms,
+      scale_aware_visibility=cfg.augmentation.get(
+          "scale_aware_visibility", False
+      ),
+  )
+
+
+def _scale_recorders(
+    transform,
+):
+  """Returns the crops in `transform` that record their area scale."""
+  if isinstance(transform, _AreaScaleRecorderMixin):
+    return [transform]
+  recorders = []
+  if isinstance(transform, (v2.Compose, v2.RandomApply)):
+    for child in transform.transforms:
+      recorders.extend(_scale_recorders(child))
+  return recorders
 
 
 def _apply_augmentation_once(
@@ -244,6 +335,13 @@ def _apply_augmentation_once(
       "boxes": boxes_tv,
       "labels": category_tensor,
   }
+  scale_recorders = (
+      augmentation.scale_recorders
+      if isinstance(augmentation, DetectionCompose)
+      else ()
+  )
+  for recorder in scale_recorders:
+    recorder.reset_area_scale()
   outputs = augmentation(inputs)
 
   aug_image = outputs["image"]
@@ -252,7 +350,14 @@ def _apply_augmentation_once(
 
   if bboxes:
     new_areas = aug_boxes[:, 2] * aug_boxes[:, 3]
-    visibility = new_areas / (orig_areas + _EPSILON)
+    # With scale_aware_visibility, undo the crop's resize (it scales every box
+    # area by the same factor) so that visibility is the fraction of each box
+    # that the crop kept. Otherwise a crop that shrinks the image by more than
+    # about 1.8x per side drops every box, and the uncropped image is used.
+    area_scale = math.prod(
+        recorder.area_scale() for recorder in scale_recorders
+    )
+    visibility = new_areas / (orig_areas * area_scale + _EPSILON)
     # Ensure width and height remain > 0 (non-degenerate).
     keep = (
         (visibility >= _MIN_VISIBILITY)
@@ -282,7 +387,8 @@ def apply_augmentation(
   """Applies augmentation, retrying if all bboxes are lost.
 
   Args:
-    augmentation: A torchvision v2 Compose pipeline.
+    augmentation: A torchvision v2 Compose pipeline (`DetectionCompose` when
+      `scale_aware_visibility` is enabled).
     image: Input image as a numpy array.
     bboxes: COCO-format bounding boxes.
     category_ids: Class id for each bbox.

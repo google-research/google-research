@@ -15,6 +15,9 @@
 
 """Tests for the detection-aware augmentation pipeline."""
 
+import threading
+from unittest import mock
+
 from absl.testing import absltest
 from absl.testing import parameterized
 import ml_collections
@@ -74,7 +77,7 @@ class AugmentationTest(parameterized.TestCase):
     cats = [0]
     aug_flip = v2.Compose([v2.RandomHorizontalFlip(p=1.0)])
     out_img, out_boxes, out_cats = augmentations.apply_augmentation(
-        aug_flip, image, bboxes, cats  # pyrefly: ignore[bad-argument-type]
+        aug_flip, image, bboxes, cats
     )
     self.assertLen(out_cats, 1)
     self.assertEqual(out_img.shape, (500, 800, 3))
@@ -93,7 +96,7 @@ class AugmentationTest(parameterized.TestCase):
         v2.ColorJitter(brightness=0.2, contrast=0.25, saturation=0.25, hue=0.05)
     ])
     out_img, out_boxes, out_cats = augmentations.apply_augmentation(
-        aug, image, bboxes, cats  # pyrefly: ignore[bad-argument-type]
+        aug, image, bboxes, cats
     )
     self.assertEqual(out_img.shape, (500, 800, 3))
     self.assertLen(out_boxes, 2)
@@ -484,6 +487,107 @@ class CropGeometryTest(parameterized.TestCase):
     self.assertIs(out["boxes"], boxes)
 
 
+class ScaleAwareVisibilityTest(parameterized.TestCase):
+
+  def _cut_boxes_fixture(self):
+    image = np.zeros((1500, 2000, 3), dtype=np.uint8)
+    boxes = [
+        [900.0, 100.0, 200.0, 100.0],  # Half inside the crop.
+        [960.0, 300.0, 200.0, 100.0],  # A fifth inside: below 0.3.
+        [100.0, 100.0, 100.0, 100.0],  # Fully inside.
+    ]
+    # Left half of the image, resized from 1500x1000 to 500x500.
+    self.enter_context(
+        mock.patch.object(
+            v2.RandomResizedCrop,
+            "make_params",
+            autospec=True,
+            return_value=dict(top=0, left=0, height=1500, width=1000),
+        )
+    )
+    crop = augmentations._ScaleRecordingRandomResizedCrop(size=(500, 500))
+    return image, boxes, [1, 2, 3], crop
+
+  def test_cut_boxes_scale_aware_reports_kept_fraction(self):
+    image, boxes, labels, crop = self._cut_boxes_fixture()
+    pipeline = augmentations.DetectionCompose(
+        [crop], scale_aware_visibility=True
+    )
+    _, out_boxes, out_labels = augmentations._apply_augmentation_once(
+        pipeline, image, boxes, labels
+    )
+    self.assertEqual(out_labels, [1, 3])
+    self.assertAlmostEqual(out_boxes[0][2], 50.0, places=3)
+
+  def test_cut_boxes_legacy_drops_shrunk_boxes(self):
+    image, boxes, labels, crop = self._cut_boxes_fixture()
+    pipeline = augmentations.DetectionCompose(
+        [crop], scale_aware_visibility=False
+    )
+    _, _, out_labels = augmentations._apply_augmentation_once(
+        pipeline, image, boxes, labels
+    )
+    # Legacy: resizing shrinks areas 6x, so every box looks < 0.3 visible.
+    self.assertEmpty(out_labels)
+
+  @parameterized.parameters(
+      (3000, 4000, False),
+      (3000, 4000, True),
+      (1080, 1920, True),
+  )
+  def test_crop_applies_to_large_images(self, height, width, scale_aware):
+    cfg = _crop_only_cfg("legacy")
+    cfg.augmentation.scale_aware_visibility = scale_aware
+    aug = augmentations.get_train_augmentation(cfg, image_size=1008)
+    image = np.zeros((height, width, 3), dtype=np.uint8)
+    # Boxes near the center, inside every crop of at least 75% of the area.
+    cx, cy = width / 2, height / 2
+    boxes = [[cx - 30.0, cy - 30.0, 60.0, 60.0]]
+    torch.manual_seed(0)
+    out_image, out_boxes, _ = augmentations.apply_augmentation(
+        aug, image, boxes, [1]
+    )
+    if scale_aware:
+      self.assertEqual(out_image.shape[:2], (1008, 1008))
+      self.assertLen(out_boxes, 1)
+    else:
+      self.assertEqual(out_image.shape[:2], (height, width))
+
+  def test_skipped_random_apply_resets_area_scale(self):
+    # First crop upscales 10x10 -> 40x40 (area_scale=16); a missing reset before
+    # the skipped RandomApply would shrink apparent visibility by 16x (< 0.3).
+    crop = augmentations._ScaleRecordingRandomResizedCrop(
+        size=(40, 40), scale=(1.0, 1.0), ratio=(1.0, 1.0)
+    )
+    boxes = [[2.0, 4.0, 4.0, 4.0]]
+    augmentations._apply_augmentation_once(
+        augmentations.DetectionCompose([crop], scale_aware_visibility=True),
+        np.zeros((10, 10, 3), dtype=np.uint8),
+        boxes,
+        [1],
+    )
+
+    _, out_boxes, out_labels = augmentations._apply_augmentation_once(
+        augmentations.DetectionCompose(
+            [v2.RandomApply([crop], p=0.0)], scale_aware_visibility=True
+        ),
+        np.zeros((40, 40, 3), dtype=np.uint8),
+        boxes,
+        [1],
+    )
+    self.assertEqual(out_boxes, boxes)
+    self.assertEqual(out_labels, [1])
+
+  def test_get_train_augmentation_defaults_scale_aware_visibility_to_false(
+      self,
+  ):
+    aug = augmentations.get_train_augmentation(
+        _make_test_cfg(crop=True), image_size=960
+    )
+    self.assertIsNotNone(aug)
+    self.assertEmpty(aug.scale_recorders)
+
+
 class PadMatchesOwlv2ProcessorTest(parameterized.TestCase):
 
   @parameterized.named_parameters(
@@ -498,6 +602,34 @@ class PadMatchesOwlv2ProcessorTest(parameterized.TestCase):
     processor = transformers.Owlv2ImageProcessor()
     expected = processor.pad([pixels.float() / 255.0], disable_grouping=True)[0]
     torch.testing.assert_close(padded.float() / 255.0, expected)
+
+
+class AreaScaleRecorderTest(absltest.TestCase):
+
+  def test_area_scale_is_per_thread(self):
+    crop = augmentations._ScaleRecordingRandomResizedCrop(
+        size=(10, 10), scale=(1.0, 1.0), ratio=(1.0, 1.0)
+    )
+    barrier = threading.Barrier(2)
+    seen = {}
+
+    def record(name, side):
+      crop(tv_tensors.Image(torch.zeros((3, side, side))))
+      barrier.wait(
+          timeout=10
+      )  # Both threads have recorded before either reads.
+      seen[name] = crop.area_scale()
+
+    threads = [
+        threading.Thread(target=record, args=("a", 10)),
+        threading.Thread(target=record, args=("b", 20)),
+    ]
+    for thread in threads:
+      thread.start()
+    for thread in threads:
+      thread.join()
+    self.assertAlmostEqual(seen["a"], 1.0)
+    self.assertAlmostEqual(seen["b"], 0.25)
 
 
 if __name__ == "__main__":

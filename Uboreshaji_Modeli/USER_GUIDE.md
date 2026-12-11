@@ -178,7 +178,11 @@ Configured via `cfg.training.use_lora = True`:
 *   `dataset.keep_in_memory` (default `False`): loads saved datasets into RAM.
 *   `augmentation.crop_geometry` (default `"legacy"`): random crop geometry for
     non-square images. Use `"pad_then_square_crop"` to match square zero-padded
-    processors (e.g. OWLv2) without stretching boxes.
+    processors (e.g. OWLv2) without stretching boxes. Pair it with
+    `augmentation.scale_aware_visibility = True`.
+*   `augmentation.scale_aware_visibility` (default `False`): compares box areas
+    before and after the crop in the same pixel frame, instead of dropping
+    boxes shrunk by resizing.
 *   `training.tf32` (default `None`): enables or disables TF32 matmuls; `None`
     keeps the backend default.
 

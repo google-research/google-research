@@ -54,6 +54,11 @@ class GetBaseConfigTest(parameterized.TestCase):
           expected="legacy",
       ),
       dict(
+          testcase_name="augmentation_scale_aware_visibility",
+          field_path="augmentation.scale_aware_visibility",
+          expected=False,
+      ),
+      dict(
           testcase_name="matcher_type",
           field_path="matcher.matcher_type",
           expected=config.MatcherType.HUNGARIAN,

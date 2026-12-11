@@ -127,8 +127,13 @@ def get_base_config():
   config.augmentation.random_crop_p = 0.5
   config.augmentation.random_crop_scale = (0.6, 1.0)
   # How the random crop treats non-square images: "legacy" stretches most crops
-  # to a square; "pad_then_square_crop" never stretches objects.
+  # to a square; "pad_then_square_crop" never stretches objects and is meant to
+  # be used with scale_aware_visibility = True.
   config.augmentation.crop_geometry = "legacy"
+  # Compare box areas before and after the crop in the same pixel frame. False
+  # keeps the legacy filter, which drops every box (and so skips the crop)
+  # when the crop shrinks the image by more than about 1.8x per side.
+  config.augmentation.scale_aware_visibility = False
 
   config.eval = ml_collections.ConfigDict()
   config.eval.run_eval_only = False
