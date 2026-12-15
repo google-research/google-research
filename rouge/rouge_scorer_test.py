@@ -184,6 +184,14 @@ class RougeScorerTest(parameterized.TestCase):
     self.assertAlmostEqual(0.66667, result["rougeLsum"].precision, places=5)
     self.assertAlmostEqual(0.47205, result["rougeLsum"].fmeasure, places=5)
 
+  def testRougeLSumSentenceSplittingWithBytes(self):
+    scorer = rouge_scorer.RougeScorer(["rougeLsum"], split_summaries=True)
+    target = "First sentence. Second sentence."
+    prediction = "Second sentence. First sentence."
+    expected = scorer.score(target, prediction)
+    self.assertEqual(expected, scorer.score(target.encode("utf-8"),
+                                            prediction.encode("utf-8")))
+
   def testRougeLSumSentenceSplitting(self):
     scorer = rouge_scorer.RougeScorer(["rougeLsum"], use_stemmer=True)
 
