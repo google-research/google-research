@@ -339,3 +339,30 @@ class GeoTensor:
         resolution_km=xs[0].resolution_km,
         normalizer=normalizer,
     )
+
+  @classmethod
+  def sum_channels(cls, xs, op = 'sum'):
+    """Combines multiple GeoTensors elementwise using NaN-ignoring sum or mean."""
+    if len(set([utils.get_tuple(x.resolution_km) for x in xs])) != 1:
+      raise ValueError('Resolutions of all tensors do not match')
+    data = tf.stack(
+        [x.astype(tf.float32).denormalize().data for x in xs], axis=-1
+    )
+    are_all_nans = tf.math.reduce_all(
+        tf.experimental.numpy.isnan(data), axis=-1
+    )
+    if op == 'sum':
+      summed_data = tf.experimental.numpy.nansum(data, axis=-1)
+    elif op == 'mean':
+      summed_data = tf.experimental.numpy.nanmean(data, axis=-1)
+    else:
+      raise ValueError(f'Unsupported op: {op}. Available options: sum, mean.')
+    summed_data_with_nans = tf.where(
+        are_all_nans, tf.cast(np.nan, summed_data.dtype), summed_data
+    )
+    return GeoTensor(
+        summed_data_with_nans,
+        channels=xs[0].channels,
+        resolution_km=xs[0].resolution_km,
+        normalizer=normalizers.identity(len(xs[0].channels)),
+    )

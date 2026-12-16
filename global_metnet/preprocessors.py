@@ -45,6 +45,7 @@ class StandardPreprocessor(abc.ABC):
       mask_out_values = None,
       mask_out_abs_tolerance = 1e-4,
       jit_compile=False,
+      dataset_keys_op = 'concat',
   ):
     """Create a standard preprocessor.
 
@@ -66,6 +67,8 @@ class StandardPreprocessor(abc.ABC):
       mask_out_abs_tolerance: The absolute tolerance used to check which values
         to replace with nan/-1.
       jit_compile: Whether to jit the preprocess() method.
+      dataset_keys_op: Operation to combine multiple dataset_keys ('concat',
+        'sum', or 'mean').
     """
     self.dataset_keys = dataset_keys
     self._replace_not_finite = replace_not_finite
@@ -79,6 +82,7 @@ class StandardPreprocessor(abc.ABC):
     self._mask_out_values = mask_out_values
     self._mask_out_abs_tolerance = mask_out_abs_tolerance
     self._jit_compile = jit_compile
+    self._dataset_keys_op = dataset_keys_op
 
   def preprocess_maybe_jitted(self, size_km, resolution_km, is_eval, **kwargs):
     if self._jit_compile:
@@ -101,10 +105,20 @@ class StandardPreprocessor(abc.ABC):
 
   def _dataset_to_raw(self, size_km, resolution_km, **kwargs):
     """Concatenate, filter channels, pad/crop, and downsample."""
-    # Concatenate.
-    value = geo_tensor.GeoTensor.concat_channels(
-        [kwargs[k] for k in self.dataset_keys]
-    )
+    # Concatenate or reduce across dataset keys.
+    if self._dataset_keys_op == 'concat':
+      value = geo_tensor.GeoTensor.concat_channels(
+          [kwargs[k] for k in self.dataset_keys]
+      )
+    elif self._dataset_keys_op in ['sum', 'mean']:
+      value = geo_tensor.GeoTensor.sum_channels(
+          [kwargs[k] for k in self.dataset_keys], op=self._dataset_keys_op
+      )
+    else:
+      raise ValueError(
+          f'Unsupported dataset_keys_op: {self._dataset_keys_op}. '
+          'Available options: concat, sum, mean.'
+      )
     assert len(value.shape) == 4  # [T, W, H, F]
 
     # Filter channels.
@@ -163,7 +177,8 @@ class StandardPreprocessor(abc.ABC):
       value = value.astype(self._dtype)
 
     # Handle NaNs.
-    value = value.replace_not_finite(value=0.0)
+    if self._replace_not_finite:
+      value = value.replace_not_finite(value=0.0)
 
     # Space to depth.
     if self._space_to_depth != 1:
@@ -185,10 +200,14 @@ class StandardPreprocessor(abc.ABC):
 class PrecipitationRatePreprocessor(StandardPreprocessor):
   """Squashes precip rates into a smaller range using tanh(log(rate)/4)."""
 
-  def __init__(self, dataset_keys, rate_channel=None, **kwargs):
+  def __init__(
+      self, dataset_keys, rate_channel=None, replace_not_finite=True, **kwargs
+  ):
     self._rate_channel = rate_channel
     super().__init__(
-        dataset_keys=dataset_keys, replace_not_finite=True, **kwargs
+        dataset_keys=dataset_keys,
+        replace_not_finite=replace_not_finite,
+        **kwargs,
     )
 
   def _preprocess_denormalized(self, value, is_eval):
@@ -234,6 +253,7 @@ class RestPreprocessor(StandardPreprocessor):
       lon_lat_key=None,
       include_elevation=False,
       repeat_inputs=False,
+      replace_not_finite=False,
       **kwargs,
   ):
     def output_normalizer_fn(channels):
@@ -251,7 +271,7 @@ class RestPreprocessor(StandardPreprocessor):
     super().__init__(
         dataset_keys=dataset_keys,
         output_normalizer_fn=output_normalizer_fn,
-        replace_not_finite=False,
+        replace_not_finite=replace_not_finite,
         **kwargs,
     )
 

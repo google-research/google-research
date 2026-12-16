@@ -187,7 +187,7 @@ class ResidualStack(nn.Module):
 def onehot_range(x, num_classes):
   x = jnp.asarray(x, jnp.int32)
   return jnp.where(
-      x[Ellipsis, 0] == -1,
+      x[Ellipsis, :1] == -1,
       jnp.zeros(x.shape[:-1] + (num_classes,)),
       jax.nn.one_hot(x[Ellipsis, 0], num_classes),
   )
@@ -236,7 +236,7 @@ def history_encoder(inputs, target_index, hps):
   model_target_index = jnp.stack([target_index, target_index], axis=-1)
   target_index = onehot_range(model_target_index, num_classes=num_time_classes)
   target_index = target_index.astype(dtype)
-  target_index = jnp.reshape(target_index, [-1, 1, 1, 1, num_time_classes])
+  target_index = jnp.reshape(target_index, [-1, 1, 1, num_time_classes])
 
   def flatten_input(input_):
     input_ = jnp.transpose(input_, [0, 2, 3, 1, 4])  # [b, w, h, t, f]
@@ -339,7 +339,7 @@ class GlobalMetNet(nn.Module):
   hps: Optional[config_dict.ConfigDict] = None
 
   def __post_init__(self):
-    self.input_keys = self.hps['inputs'].keys() + [
+    self.input_keys = list(self.hps['inputs'].keys()) + [
         'target_index',
         'lonlat_e6',
     ]
@@ -400,6 +400,36 @@ class GlobalMetNet(nn.Module):
         hidden_size=final_block_hidden_size,
         prefix=f'{hps.input_resolution_km}km_',
     )(self, encoded_input)
+
+    # Upsampler stage for higher-resolution output heads (e.g., 5km from 10km).
+    upsample_outputs = set()
+    for head_name, head in hps.heads.items():
+      if not head.requires_model_output():
+        continue
+      if (
+          head.resolution_km > hps.input_resolution_km
+          or hps.input_resolution_km % head.resolution_km != 0
+      ):
+        raise ValueError(
+            f'Head {head_name!r} resolution_km ({head.resolution_km}) must '
+            f'evenly divide input_resolution_km ({hps.input_resolution_km}).'
+        )
+      if (hps.input_resolution_km // head.resolution_km) > 1:
+        upsample_outputs.add(hps.input_resolution_km // head.resolution_km)
+    for upsample_by in sorted(upsample_outputs):
+      repeated_encoded_input = upsample_by_repeat(encoded_input, upsample_by)
+      outputs.update(
+          final_block_fn(
+              {
+                  k: head
+                  for k, head in hps.heads.items()
+                  if head.resolution_km * upsample_by == hps.input_resolution_km
+                  and head.requires_model_output()
+              },
+              hidden_size=final_block_hidden_size,
+              prefix=f'{hps.input_resolution_km // upsample_by}km_',
+          )(self, repeated_encoded_input)
+      )
 
     outputs = {k: v.astype(jnp.float32) for k, v in outputs.items()}
     return outputs

@@ -53,17 +53,38 @@ Installation should take a few minutes on a standard desktop computer
 depending on network speed and already installed packages.
 
 ## Demo and Instructions for Use
-This repository provides the code for the Global MetNet model architecture,
-including preprocessors and normalization utilities. It does not include
-scripts for running inference or training, or pre-trained model weights.
-To run train with this model:
-1. Create a training dataset and modify config.py to set the dimensions of
+This repository provides the code for the Global MetNet model architecture
+(including the 10 km IMERG head and the 2x-upsampled 5 km GPM CORRA and radar
+heads), preprocessors, normalization utilities, and an example training loop
+(`trainer.py`).
+
+### Pretrained Weights Availability
+Pretrained model weights are not released in this repository. Researchers who
+wish to use or evaluate Global MetNet predictions directly can access the full
+historical reforecasts (2020–present, 3-hour cadence) and real-time forecasts
+(30-minute cadence) through the [Google Earth Engine Catalog][gee-catalog]
+described above.
+
+### Running the Synthetic Smoke Test
+To verify your environment and run an end-to-end forward inference pass and
+1-step training update across all configured heads (`GPM_2B_15_MIN_RES_target`
+at 5 km, `radar_target` at 5 km, and `imerg_final_target` at 10 km) on CPU using
+synthetic inputs:
+```bash
+python -m global_metnet.smoke_test
+```
+(Run from the parent directory of `global_metnet` after installing
+`requirements.txt`.)
+
+### Training on Your Own Data
+To train this model on your own dataset:
+1. Create a training dataset and modify `config.py` to set the dimensions of
     your training dataset.
 2. Implement a data loader for samples from the dataset and add that to the
     `dataset_preprocessor.DatasetPreprocessor` class.
 3. Use the model definition in `model.py` and configuration in `config.py` to
-    run train on your data using JAX/Flax. `trainer.py` is an example of a
-    training setup to call all the relevant training functionalities.
+    train on your data using JAX/Flax. `trainer.py` is an example of a
+    training setup calling all the relevant training functionalities.
 
 We train up to 100k steps and depending on hardware and size of the data it
 could take 1-5 days to train. Once the model is trained running inference
