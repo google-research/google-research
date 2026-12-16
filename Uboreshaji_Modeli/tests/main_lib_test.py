@@ -16,6 +16,7 @@
 """Tests for main_lib training orchestration."""
 
 import datetime
+import os
 from unittest import mock
 
 from absl.testing import absltest
@@ -85,6 +86,259 @@ class RunTrainingTest(absltest.TestCase):
         device=torch.device("cpu"),
         output_path=output_dir,
     )
+
+  def test_run_training_initializes_distributed_before_probing_accelerator(
+      self,
+  ):
+    cfg = config.get_base_config()
+    cfg.model_flavor = config.ModelFlavor.GEMMA_3
+    cfg.task_modality = config.TaskModality.VISION
+    cfg.task_type = config.TaskType.VISION_DETECTION
+    cfg.model_id = "google/gemma-3-4b-it"
+    cfg.training.device = "tpu"
+    cfg.training.seed = 11
+
+    fake_model = torch.nn.Linear(2, 2)
+    fake_processor = object()
+    fake_dataset = {"train": []}
+    fake_device = torch.device("meta")
+
+    mock_engine = mock.create_autospec(engines_base.ModelEngine, instance=True)
+    mock_engine.load_model_and_processor.return_value = (
+        fake_model,
+        fake_processor,
+    )
+    mock_strategy = mock.create_autospec(
+        trainers_base.TrainerStrategy, instance=True
+    )
+
+    backend_loaded = False
+
+    def fake_init_distributed(seed):
+      nonlocal backend_loaded
+      self.assertEqual(seed, 11)
+      backend_loaded = True
+
+    def fake_is_available():
+      return backend_loaded
+
+    def fake_current_accelerator():
+      self.assertTrue(backend_loaded)
+      return fake_device
+
+    self.enter_context(
+        mock.patch.object(
+            main_lib.distributed_training,
+            "init_distributed",
+            side_effect=fake_init_distributed,
+            autospec=True,
+            spec_set=True,
+        )
+    )
+    self.enter_context(
+        mock.patch.object(
+            torch.accelerator,
+            "is_available",
+            side_effect=fake_is_available,
+            autospec=True,
+            spec_set=True,
+        )
+    )
+    self.enter_context(
+        mock.patch.object(
+            torch.accelerator,
+            "current_accelerator",
+            side_effect=fake_current_accelerator,
+            autospec=True,
+            spec_set=True,
+        )
+    )
+
+    output_dir = self.create_tempdir().full_path
+    main_lib.run_training(
+        cfg,
+        output_path=output_dir,
+        engine_factory=mock.Mock(return_value=mock_engine),
+        dataset_getter=mock.Mock(return_value=fake_dataset),
+        trainer_factory=mock.Mock(return_value=mock_strategy),
+        now_fn=lambda: datetime.datetime(2026, 12, 14, 10, 0, 0),
+    )
+
+    mock_engine.load_model_and_processor.assert_called_once_with(
+        "google/gemma-3-4b-it",
+        fake_device,
+        cfg=cfg,
+        output_path=output_dir,
+    )
+    mock_strategy.train.assert_called_once_with(
+        mock_engine,
+        fake_dataset,
+        cfg,
+        model=fake_model,
+        processor=fake_processor,
+        device=fake_device,
+        output_path=output_dir,
+    )
+
+  def test_run_training_honors_explicit_cpu_when_accelerator_available(self):
+    cfg = config.get_base_config()
+    cfg.model_flavor = config.ModelFlavor.GEMMA_3
+    cfg.task_modality = config.TaskModality.VISION
+    cfg.task_type = config.TaskType.VISION_DETECTION
+    cfg.model_id = "google/gemma-3-4b-it"
+    cfg.training.device = "cpu"
+    cfg.training.seed = 3
+
+    fake_model = torch.nn.Linear(2, 2)
+    fake_processor = object()
+    fake_dataset = {"train": []}
+    mock_engine = mock.create_autospec(engines_base.ModelEngine, instance=True)
+    mock_engine.load_model_and_processor.return_value = (
+        fake_model,
+        fake_processor,
+    )
+    mock_strategy = mock.create_autospec(
+        trainers_base.TrainerStrategy, instance=True
+    )
+
+    self.enter_context(
+        mock.patch.object(
+            main_lib.distributed_training,
+            "init_distributed",
+            autospec=True,
+            spec_set=True,
+        )
+    )
+    self.enter_context(
+        mock.patch.object(
+            torch.accelerator,
+            "is_available",
+            return_value=True,
+            autospec=True,
+            spec_set=True,
+        )
+    )
+
+    output_dir = self.create_tempdir().full_path
+    main_lib.run_training(
+        cfg,
+        output_path=output_dir,
+        engine_factory=mock.Mock(return_value=mock_engine),
+        dataset_getter=mock.Mock(return_value=fake_dataset),
+        trainer_factory=mock.Mock(return_value=mock_strategy),
+        now_fn=lambda: datetime.datetime(2026, 12, 14, 10, 0, 0),
+    )
+
+    mock_engine.load_model_and_processor.assert_called_once_with(
+        "google/gemma-3-4b-it",
+        torch.device("cpu"),
+        cfg=cfg,
+        output_path=output_dir,
+    )
+    mock_strategy.train.assert_called_once_with(
+        mock_engine,
+        fake_dataset,
+        cfg,
+        model=fake_model,
+        processor=fake_processor,
+        device=torch.device("cpu"),
+        output_path=output_dir,
+    )
+
+  def test_run_training_broadcasts_run_timestamp_to_nonzero_rank(self):
+    cfg = config.get_base_config()
+    cfg.model_flavor = config.ModelFlavor.GEMMA_3
+    cfg.task_modality = config.TaskModality.VISION
+    cfg.task_type = config.TaskType.VISION_DETECTION
+    cfg.model_id = "google/gemma-3-4b-it"
+    cfg.training.device = "tpu"
+    cfg.training.seed = 5
+    cfg.run_timestamp = "stale_timestamp"
+
+    fake_model = torch.nn.Linear(2, 2)
+    fake_processor = object()
+    fake_dataset = {"train": []}
+    mock_engine = mock.create_autospec(engines_base.ModelEngine, instance=True)
+    mock_engine.load_model_and_processor.return_value = (
+        fake_model,
+        fake_processor,
+    )
+    mock_strategy = mock.create_autospec(
+        trainers_base.TrainerStrategy, instance=True
+    )
+    mock_now_fn = mock.Mock(return_value=datetime.datetime(2026, 12, 14, 10, 0))
+
+    init_called = False
+    broadcast_called = False
+
+    def fake_init_distributed(seed):
+      nonlocal init_called
+      self.assertEqual(seed, 5)
+      init_called = True
+
+    def fake_broadcast_object_list(object_list, src=0):
+      nonlocal broadcast_called
+      self.assertTrue(init_called)
+      self.assertEqual(src, 0)
+      self.assertEqual(object_list, [""])
+      object_list[0] = "20261214_090000"
+      broadcast_called = True
+
+    def fake_is_available():
+      self.assertTrue(broadcast_called)
+      return False
+
+    self.enter_context(mock.patch.dict(os.environ, {"LOCAL_RANK": "1"}))
+    self.enter_context(
+        mock.patch.object(
+            main_lib.distributed_training,
+            "init_distributed",
+            side_effect=fake_init_distributed,
+            autospec=True,
+            spec_set=True,
+        )
+    )
+    self.enter_context(
+        mock.patch.object(
+            main_lib.dist,
+            "is_initialized",
+            side_effect=lambda: init_called,
+            autospec=True,
+            spec_set=True,
+        )
+    )
+    self.enter_context(
+        mock.patch.object(
+            main_lib.dist,
+            "broadcast_object_list",
+            side_effect=fake_broadcast_object_list,
+            autospec=True,
+            spec_set=True,
+        )
+    )
+    self.enter_context(
+        mock.patch.object(
+            torch.accelerator,
+            "is_available",
+            side_effect=fake_is_available,
+            autospec=True,
+            spec_set=True,
+        )
+    )
+
+    output_dir = self.create_tempdir().full_path
+    main_lib.run_training(
+        cfg,
+        output_path=output_dir,
+        engine_factory=mock.Mock(return_value=mock_engine),
+        dataset_getter=mock.Mock(return_value=fake_dataset),
+        trainer_factory=mock.Mock(return_value=mock_strategy),
+        now_fn=mock_now_fn,
+    )
+
+    self.assertTrue(broadcast_called)
+    self.assertEqual(cfg.run_timestamp, "20261214_090000")
+    mock_now_fn.assert_not_called()
 
 
 if __name__ == "__main__":

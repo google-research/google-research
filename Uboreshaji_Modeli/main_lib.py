@@ -69,6 +69,23 @@ def run_training(
   """
   logging.info("Starting orchestrator for model flavor: %s", cfg.model_flavor)
 
+  # Initialize distributed and accelerator backends (such as custom device
+  # registration or per-rank CUDA device selection) before probing
+  # torch.accelerator.
+  distributed_training.init_distributed(seed=cfg.training.seed)
+
+  local_rank = int(os.environ.get("LOCAL_RANK", 0))
+  if local_rank == 0:
+    if not hasattr(cfg, "run_timestamp") or not cfg.run_timestamp:
+      cfg.run_timestamp = now_fn().strftime("%Y%m%d_%H%M%S")
+  else:
+    cfg.run_timestamp = ""
+
+  if dist.is_initialized():
+    objects = [cfg.run_timestamp]
+    dist.broadcast_object_list(objects, src=0)
+    cfg.run_timestamp = objects[0]
+
   target_device = cfg.training.get("device", "cuda")
   if target_device == "cpu":
     device = torch.device("cpu")
@@ -92,20 +109,6 @@ def run_training(
       else:
         # If it failed on a GPU or other device, let it fail fast.
         raise
-
-  local_rank = int(os.environ.get("LOCAL_RANK", 0))
-  if local_rank == 0:
-    if not hasattr(cfg, "run_timestamp") or not cfg.run_timestamp:
-      cfg.run_timestamp = now_fn().strftime("%Y%m%d_%H%M%S")
-  else:
-    cfg.run_timestamp = ""
-
-  distributed_training.init_distributed(seed=cfg.training.seed)
-
-  if dist.is_initialized():
-    objects = [cfg.run_timestamp]
-    dist.broadcast_object_list(objects, src=0)
-    cfg.run_timestamp = objects[0]
 
   engine = engine_factory(cfg.model_flavor)
 
