@@ -109,6 +109,69 @@ def generalized_box_iou(
   return iou - (area - union) / area
 
 
+def elementwise_generalized_box_iou(
+    *,
+    boxes1,
+    boxes2,
+    eps = 1e-7,
+):
+  """Computes elementwise Generalized IoU for 1-to-1 matched box pairs.
+
+  Computes the diagonal of `generalized_box_iou(boxes1=boxes1, boxes2=boxes2)`
+  in O(M) time and memory without materializing the [M, M] pairwise matrix or
+  running data-dependent host syncs. Inverted coordinates (`x2 < x1` or
+  `y2 < y1`) are clamped to `x1`/`y1` branchlessly so GIoU stays in `[-1, 1]`,
+  and inputs with dtypes other than `float32` or `float64` are upcast to
+  `float32` to avoid overflow and low-precision area rounding.
+
+  Args:
+    boxes1: A tensor of shape (M, 4) in [x1, y1, x2, y2] format.
+    boxes2: A tensor of shape (M, 4) in [x1, y1, x2, y2] format.
+    eps: Lower clamp on union and enclosing areas to avoid 0 / 0 NaNs.
+
+  Returns:
+    A tensor of shape (M,) in `float32` (or `float64` if either input is
+    `float64`) containing the pairwise GIoU for each matched pair.
+
+  Raises:
+    ValueError: If `boxes1` and `boxes2` do not have matching (M, 4) shapes.
+  """
+  if boxes1.ndim != 2 or boxes1.shape[-1] != 4 or boxes1.shape != boxes2.shape:
+    raise ValueError(
+        f"Expected matching (M, 4) box tensors, got {tuple(boxes1.shape)} and"
+        f" {tuple(boxes2.shape)}."
+    )
+
+  if boxes1.dtype not in (torch.float32, torch.float64):
+    boxes1 = boxes1.to(torch.float32)
+  if boxes2.dtype not in (torch.float32, torch.float64):
+    boxes2 = boxes2.to(torch.float32)
+
+  boxes1_lt = boxes1[:, :2]
+  boxes1_rb = torch.maximum(boxes1[:, 2:], boxes1_lt)
+  boxes2_lt = boxes2[:, :2]
+  boxes2_rb = torch.maximum(boxes2[:, 2:], boxes2_lt)
+
+  wh1 = boxes1_rb - boxes1_lt
+  wh2 = boxes2_rb - boxes2_lt
+  area1 = wh1[:, 0] * wh1[:, 1]
+  area2 = wh2[:, 0] * wh2[:, 1]
+
+  lt = torch.maximum(boxes1_lt, boxes2_lt)
+  rb = torch.minimum(boxes1_rb, boxes2_rb)
+  wh = (rb - lt).clamp(min=0)
+  inter = wh[:, 0] * wh[:, 1]
+  union = area1 + area2 - inter
+  iou = inter / union.clamp(min=eps)
+
+  enclosing_lt = torch.minimum(boxes1_lt, boxes2_lt)
+  enclosing_rb = torch.maximum(boxes1_rb, boxes2_rb)
+  enclosing_wh = (enclosing_rb - enclosing_lt).clamp(min=0)
+  enclosing_area = enclosing_wh[:, 0] * enclosing_wh[:, 1]
+
+  return iou - (enclosing_area - union) / enclosing_area.clamp(min=eps)
+
+
 def is_valid_box(
     box, box_format = "xywh"
 ):

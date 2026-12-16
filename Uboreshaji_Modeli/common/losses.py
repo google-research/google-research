@@ -178,13 +178,11 @@ class SetCriterion(nn.Module):
     losses = {}
     losses["loss_bbox"] = loss_bbox.sum() / num_boxes
 
-    loss_giou = 1 - torch.diag(
-        box_utils.generalized_box_iou(
-            boxes1=box_utils.box_cxcywh_to_xyxy(src_boxes),
-            boxes2=box_utils.box_cxcywh_to_xyxy(target_boxes),
-        )
+    loss_giou = 1 - box_utils.elementwise_generalized_box_iou(
+        boxes1=box_utils.box_cxcywh_to_xyxy(src_boxes),
+        boxes2=box_utils.box_cxcywh_to_xyxy(target_boxes),
     )
-    losses["loss_giou"] = loss_giou.sum() / num_boxes  # pyrefly: ignore[missing-attribute]
+    losses["loss_giou"] = loss_giou.sum() / num_boxes
     return losses
 
   def get_loss(
