@@ -1,0 +1,26 @@
+sensor_name: visir/ahi
+
+composites:
+  ash_rgb:
+    compositor: !!python/name:satpy.composites.core.GenericCompositor
+    prerequisites:
+      - compositor: !!python/name:satpy.composites.arithmetic.DifferenceCompositor
+        prerequisites:
+          - name: B15
+            resolution: 2000
+            calibration: brightness_temperature
+          - name: B14
+            resolution: 2000
+            calibration: brightness_temperature
+      - compositor: !!python/name:satpy.composites.arithmetic.DifferenceCompositor
+        prerequisites:
+          - name: B14
+            resolution: 2000
+            calibration: brightness_temperature
+          - name: B11
+            resolution: 2000
+            calibration: brightness_temperature
+      - name: B14
+        resolution: 2000
+        calibration: brightness_temperature
+    standard_name: ash

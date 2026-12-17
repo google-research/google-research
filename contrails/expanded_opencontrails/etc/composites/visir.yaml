@@ -1,0 +1,24 @@
+sensor_name: visir
+
+modifiers:
+  sunz_corrected_uncapped:
+    modifier: !!python/name:satpy.modifiers.SunZenithCorrector
+    correction_limit: 89.999  # exact 1/cos(SZA) up to here
+    max_sza: 90.0             # SZA >= 90 -> masked -> factor 0 -> reflectance 0
+    optional_prerequisites:
+      - solar_zenith_angle
+
+  daytime_ash_rgb_red:
+    modifier: !!python/name:contrails.expanded_opencontrails.compositors.ReflectanceToRgbChannelModifier
+    bounds: [0, 0.6]
+    gamma: 2.5
+
+  daytime_ash_rgb_green:
+    modifier: !!python/name:contrails.expanded_opencontrails.compositors.ReflectanceToRgbChannelModifier
+    bounds: [0, 0.4]
+    gamma: 2.5
+
+  daytime_ash_rgb_blue:
+    modifier: !!python/name:contrails.expanded_opencontrails.compositors.ReflectanceToRgbChannelModifier
+    bounds: [0.2, 1]
+    gamma: 2.5

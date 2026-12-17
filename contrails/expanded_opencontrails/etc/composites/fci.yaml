@@ -1,0 +1,118 @@
+sensor_name: visir/fci
+
+# Shared daytime_ash_rgb modifiers (daytime_ash_rgb_red, daytime_ash_rgb_green, daytime_ash_rgb_blue)
+# are inherited from composites/visir.yaml via parent sensor 'visir'.
+
+composites:
+  _mtg_goes_sbaf_c11_hr:
+    compositor: !!python/name:contrails.expanded_opencontrails.compositors.MtgToGoesSbafCompositor
+    goes_band: C11
+    prerequisites:
+      - name: ir_87
+        resolution: 2000
+      - name: ir_105
+        resolution: 1000
+      - name: ir_123
+        resolution: 2000
+    standard_name: toa_brightness_temperature
+
+  _mtg_goes_sbaf_c14_hr:
+    compositor: !!python/name:contrails.expanded_opencontrails.compositors.MtgToGoesSbafCompositor
+    goes_band: C14
+    prerequisites:
+      - name: ir_87
+        resolution: 2000
+      - name: ir_105
+        resolution: 1000
+      - name: ir_123
+        resolution: 2000
+    standard_name: toa_brightness_temperature
+
+  _mtg_goes_sbaf_c14_sd:
+    compositor: !!python/name:contrails.expanded_opencontrails.compositors.MtgToGoesSbafCompositor
+    goes_band: C14
+    prerequisites:
+      - name: ir_87
+        resolution: 2000
+      - name: ir_105
+        resolution: 2000
+      - name: ir_123
+        resolution: 2000
+    standard_name: toa_brightness_temperature
+
+  _mtg_goes_sbaf_c15_sd:
+    compositor: !!python/name:contrails.expanded_opencontrails.compositors.MtgToGoesSbafCompositor
+    goes_band: C15
+    prerequisites:
+      - name: ir_87
+        resolution: 2000
+      - name: ir_105
+        resolution: 2000
+      - name: ir_123
+        resolution: 2000
+    standard_name: toa_brightness_temperature
+
+  ash_rgb:
+    compositor: !!python/name:satpy.composites.core.GenericCompositor
+    prerequisites:
+      - compositor: !!python/name:satpy.composites.arithmetic.DifferenceCompositor
+        prerequisites:
+          - name: ir_123
+            resolution: 2000
+          - name: ir_105
+            resolution: 2000
+      - compositor: !!python/name:contrails.expanded_opencontrails.compositors.MixedResolutionDifferenceCompositor
+        prerequisites:
+          - name: ir_105
+            resolution: 1000
+          - name: ir_87
+            resolution: 2000
+      - name: ir_105
+        resolution: 1000
+    standard_name: ash
+
+  mtg_ash_rgb:
+    compositor: !!python/name:satpy.composites.core.GenericCompositor
+    prerequisites:
+      - compositor: !!python/name:satpy.composites.arithmetic.DifferenceCompositor
+        prerequisites:
+          - name: _mtg_goes_sbaf_c15_sd
+          - name: _mtg_goes_sbaf_c14_sd
+      - compositor: !!python/name:satpy.composites.arithmetic.DifferenceCompositor
+        prerequisites:
+          - name: _mtg_goes_sbaf_c14_hr
+          - name: _mtg_goes_sbaf_c11_hr
+      - name: _mtg_goes_sbaf_c14_hr
+    standard_name: ash
+
+  daytime_ash_rgb:
+    compositor: !!python/name:satpy.composites.core.GenericCompositor
+    prerequisites:
+      - name: nir_22
+        resolution: 500
+        modifiers: [sunz_corrected_uncapped, daytime_ash_rgb_red]
+      - name: nir_13
+        resolution: 1000
+        modifiers: [sunz_corrected_uncapped, daytime_ash_rgb_green]
+      - name: vis_06
+        resolution: 500
+        modifiers: [sunz_corrected_uncapped, daytime_ash_rgb_blue]
+    standard_name: image_ready
+
+  _mtg_ash_daytime_crossfade_rgb:
+    compositor: !!python/name:contrails.expanded_opencontrails.compositors.BrightenedCrossfadeCompositor
+    daytime_weight: 0.5
+    brightness: [1.5, 1.0, 1.0]
+    prerequisites:
+      - name: daytime_ash_rgb
+      - name: mtg_ash_rgb
+    standard_name: image_ready
+
+  mtg_ash_daytime_blend_rgb:
+    compositor: !!python/name:satpy.composites.fill.DayNightCompositor
+    lim_low: 88
+    lim_high: 90
+    prerequisites:
+      - name: _mtg_ash_daytime_crossfade_rgb
+      - name: mtg_ash_rgb
+    standard_name: image_ready

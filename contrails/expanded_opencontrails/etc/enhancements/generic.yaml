@@ -1,0 +1,31 @@
+# Name-keyed enhancement definitions for ash_rgb and mtg_ash_rgb.
+#
+# Satpy's built-in `abi.yaml` defines a sensor-specific enhancement `ash_abi`
+# matched on (sensor: abi, standard_name: ash) using C13 instead of C14 and
+# sensor-specific stretches. In Satpy's EnhancementDecisionTree, 'name' is
+# matched before 'sensor' and 'standard_name'. Defining 'name: ash_rgb' and
+# 'name: mtg_ash_rgb' here ensures our custom crude stretch [-4, 2], [-4, 5],
+# [243, 303] takes precedence across GOES-R ABI, MTG FCI, and Himawari-8/9 AHI,
+# preventing Satpy from falling back to `ash_abi` on GOES while leaving
+# standard_name: ash composites for other sensors untouched.
+
+enhancements:
+  ash_rgb:
+    name: ash_rgb
+    operations:
+      - name: stretch
+        method: !!python/name:satpy.enhancements.contrast.stretch
+        kwargs:
+          stretch: crude
+          min_stretch: [-4, -4, 243]
+          max_stretch: [2, 5, 303]
+
+  mtg_ash_rgb:
+    name: mtg_ash_rgb
+    operations:
+      - name: stretch
+        method: !!python/name:satpy.enhancements.contrast.stretch
+        kwargs:
+          stretch: crude
+          min_stretch: [-4, -4, 243]
+          max_stretch: [2, 5, 303]

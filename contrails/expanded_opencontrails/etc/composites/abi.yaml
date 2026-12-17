@@ -1,0 +1,64 @@
+sensor_name: visir/abi
+
+# Shared daytime_ash_rgb modifiers (daytime_ash_rgb_red, daytime_ash_rgb_green, daytime_ash_rgb_blue)
+# are inherited from composites/visir.yaml via parent sensor 'visir'.
+
+composites:
+  ash_rgb:
+    compositor: !!python/name:satpy.composites.core.GenericCompositor
+    prerequisites:
+      - compositor: !!python/name:satpy.composites.arithmetic.DifferenceCompositor
+        prerequisites:
+          - name: C15
+            resolution: 2000
+            calibration: brightness_temperature
+          - name: C14
+            resolution: 2000
+            calibration: brightness_temperature
+      - compositor: !!python/name:satpy.composites.arithmetic.DifferenceCompositor
+        prerequisites:
+          - name: C14
+            resolution: 2000
+            calibration: brightness_temperature
+          - name: C11
+            resolution: 2000
+            calibration: brightness_temperature
+      - name: C14
+        resolution: 2000
+        calibration: brightness_temperature
+    standard_name: ash
+
+  daytime_ash_rgb:
+    compositor: !!python/name:satpy.composites.core.GenericCompositor
+    prerequisites:
+      - name: C06
+        resolution: 2000
+        calibration: reflectance
+        modifiers: [sunz_corrected_uncapped, daytime_ash_rgb_red]
+      - name: C04
+        resolution: 2000
+        calibration: reflectance
+        modifiers: [sunz_corrected_uncapped, daytime_ash_rgb_green]
+      - name: C02
+        resolution: 500
+        calibration: reflectance
+        modifiers: [sunz_corrected_uncapped, daytime_ash_rgb_blue]
+    standard_name: image_ready
+
+  _ash_daytime_crossfade_rgb:
+    compositor: !!python/name:contrails.expanded_opencontrails.compositors.BrightenedCrossfadeCompositor
+    daytime_weight: 0.5
+    brightness: [1.5, 1.0, 1.0]
+    prerequisites:
+      - name: daytime_ash_rgb
+      - name: ash_rgb
+    standard_name: image_ready
+
+  ash_daytime_blend_rgb:
+    compositor: !!python/name:satpy.composites.fill.DayNightCompositor
+    lim_low: 88
+    lim_high: 90
+    prerequisites:
+      - name: _ash_daytime_crossfade_rgb
+      - name: ash_rgb
+    standard_name: image_ready

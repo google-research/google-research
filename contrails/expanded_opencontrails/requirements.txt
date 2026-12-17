@@ -1,0 +1,14 @@
+satpy==0.60.0
+pyresample
+netCDF4
+h5netcdf
+pyorbital
+gcsfs
+eumdac>=2.0.0
+hdf5plugin
+matplotlib
+xarray
+scipy
+dask
+scikit-image
+Pillow
