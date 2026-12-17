@@ -42,6 +42,32 @@ suited to some tasks, such as day and month names and numbers. It also has no
 clear license for redistribution. Since we are unable to replicate this
 functionality precisely we do not include stopword removal.
 
+## Text that is not written in a-z and 0-9
+
+The default tokenizer follows the original ROUGE script: it lowercases the text
+and replaces every character that is not `a-z` or `0-9` with a space. Text in
+other scripts (Arabic, Hebrew, Hindi, Chinese, ...) therefore becomes empty, and
+every score is 0 even when the prediction is identical to the target. The
+scorer logs a warning when this happens.
+
+For such text, pass `UnicodeTokenizer`. It keeps letters, digits and combining
+marks (for example Arabic diacritics) in any script, and gives the same scores as
+the default tokenizer (without stemming) for text in a-z and 0-9.
+
+```python
+from rouge_score import rouge_scorer
+from rouge_score import tokenizers
+
+scorer = rouge_scorer.RougeScorer(['rouge1', 'rougeL'],
+                                  tokenizer=tokenizers.UnicodeTokenizer())
+scorer.score('ربحت الأوروغواي منتخب روسيا', 'ربحت الأوروغواي منتخب روسيا')
+# rouge1 and rougeL f-measure: 1.0 (the default tokenizer gives 0.0)
+```
+
+`UnicodeTokenizer` does not stem and does not normalize spelling (for example
+the Arabic letter forms أ/إ/آ/ا), so texts that differ only in spelling still
+score below 1.0.
+
 ## Two flavors of ROUGE-L
 In the ROUGE paper, two flavors of ROUGE are described:
 
