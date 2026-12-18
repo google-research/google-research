@@ -623,7 +623,7 @@ mod tests {
 
     type DiffBack = Autodiff<BurnBack>;
     use anyhow::{Context, Result};
-    use rerun::{ChannelDatatype, ColorModel, TensorBuffer, TensorData, TensorDimension};
+    use rerun::{ChannelDatatype, ColorModel, TensorBuffer, TensorData};
     use safetensors::SafeTensors;
 
     #[test]
@@ -753,10 +753,7 @@ mod tests {
                 rec.log(
                     "img/dif",
                     &rerun::Tensor::new(TensorData::new(
-                        img_ref
-                            .dims()
-                            .map(|x| TensorDimension::unnamed(x as u64))
-                            .to_vec(),
+                        img_ref.dims().map(|x| x as u64).to_vec(),
                         TensorBuffer::F32(
                             (img_ref.clone() - out_rgb.clone())
                                 .into_data()
@@ -771,10 +768,7 @@ mod tests {
                 rec.log(
                     "images/tile depth",
                     &rerun::Tensor::new(TensorData::new(
-                        tile_depth
-                            .dims()
-                            .map(|x| TensorDimension::unnamed(x as u64))
-                            .to_vec(),
+                        tile_depth.dims().map(|x| x as u64).to_vec(),
                         TensorBuffer::I32(tile_depth.into_data().to_vec::<i32>().unwrap().into()),
                     )),
                 )?;
