@@ -25,6 +25,7 @@ from __future__ import print_function
 
 import abc
 import collections
+import operator
 from typing import Dict
 
 import numpy as np
@@ -84,16 +85,20 @@ class BootstrapAggregator(object):
     Args:
       confidence_interval: Confidence interval to compute on the mean as a
         decimal.
-      n_samples: Number of samples to use for bootstrap resampling.
+      n_samples: Positive integer number of bootstrap samples.
 
     Raises:
       ValueError: If invalid argument is given.
     """
 
-    if confidence_interval < 0 or confidence_interval > 1:
+    if not 0 <= confidence_interval <= 1:
       raise ValueError("confidence_interval must be in range [0, 1]")
+    try:
+      n_samples = operator.index(n_samples)
+    except TypeError as exc:
+      raise ValueError("n_samples must be a positive integer") from exc
     if n_samples <= 0:
-      raise ValueError("n_samples must be positive")
+      raise ValueError("n_samples must be a positive integer")
 
     self._n_samples = n_samples
     self._confidence_interval = confidence_interval
