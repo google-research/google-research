@@ -524,6 +524,14 @@ class InstructionsTest(parameterized.TestCase):
 
   KEYWORDS = ('romantic', 'river', 'Mona Lisa')
 
+  def test_literal_keyword(self):
+    instruction = instructions.KeywordChecker('keywords:existence')
+    instruction.build_description(keywords=['a.b'])
+    self.assertFalse(instruction.check_following('axb'))
+    self.assertTrue(instruction.check_following('A.B'))
+    instruction.build_description(keywords=['[draft'])
+    self.assertTrue(instruction.check_following('[Draft version]'))
+
   def test_keyword_checker(self):
     """Test the inclusion of keywords."""
     instruction_id = 'keywords:include_keywords'
@@ -550,6 +558,13 @@ class InstructionsTest(parameterized.TestCase):
     *KEYWORD
   """
   TEST_KEYWORD_FREQUENCY_KEYWORD_2 = 'KEYWORD'
+
+  def test_literal_keyword_frequency(self):
+    instruction = instructions.KeywordFrequencyChecker('keywords:frequency')
+    instruction.build_description(
+        keyword='a.b', frequency=2, relation='at least')
+    self.assertFalse(instruction.check_following('a.b axb'))
+    self.assertTrue(instruction.check_following('a.b A.B'))
 
   def test_keyword_frequency_checker(self):
     """Test the frequency of keywords."""
@@ -791,6 +806,14 @@ I love it too much. I'll just have to make sure to eat it in moderation.
   FORBIDDEN_WORDS_1 = ('HOUSE', 'POWER', 'BECOME')
   FORBIDDEN_WORDS_2 = ('GOOGLE', 'TEXT')
   FORBIDDEN_WORDS_3 = ('GENE', 'TRANSFORM')
+
+  def test_literal_forbidden_words(self):
+    instruction = instructions.ForbiddenWords('keywords:forbidden_words')
+    instruction.build_description(forbidden_words=['a.b', 'C++'])
+    self.assertTrue(instruction.check_following('axb and C'))
+    self.assertFalse(instruction.check_following('Use c++ here.'))
+    self.assertFalse(instruction.check_following('A.B!'))
+    self.assertTrue(instruction.check_following('xa.b and a.by'))
 
   def test_forbidden_words(self):
     """Test the exclusion of key words."""
