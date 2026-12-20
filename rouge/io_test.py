@@ -19,6 +19,7 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
+import os
 import tempfile
 
 from absl.testing import absltest
@@ -74,6 +75,23 @@ class IoTest(absltest.TestCase):
       ids = tuple((line.split(",")[0] for line in csv_lines))
       self.assertEqual(ids[0], "id")
       self.assertLen(csv_lines, 5)
+
+  def testEmptyInputsDoNotPublishScores(self):
+    scorer = rouge_scorer.RougeScorer(["rouge1"], False)
+    with tempfile.TemporaryDirectory() as directory:
+      empty = os.path.join(directory, "empty.txt")
+      output = os.path.join(directory, "scores.csv")
+      with open(empty, "w"):
+        pass
+      for aggregator in (None, scoring.BootstrapAggregator()):
+        with self.subTest(aggregator=aggregator):
+          with open(output, "w") as f:
+            f.write("previous results")
+          with self.assertRaisesRegex(ValueError, "No records"):
+            io.compute_scores_and_write_to_csv(
+                empty, empty, output, scorer, aggregator)
+          with open(output) as f:
+            self.assertEqual(f.read(), "previous results")
 
   def testAssertsOnInvalidInputFiles(self):
     scorer = rouge_scorer.RougeScorer(["rouge1"], False)
