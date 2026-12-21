@@ -26,6 +26,7 @@ from __future__ import division
 from __future__ import print_function
 
 import os
+import warnings
 
 from absl.testing import absltest
 from absl.testing import parameterized
@@ -309,6 +310,56 @@ class RougeScorerTest(parameterized.TestCase):
     prediction = target
     result = scorer.score(target, prediction)
     self.assertEqual(1.0, result["rouge1"].fmeasure)
+
+
+class RougeScorerNonLatinTest(absltest.TestCase):
+  """Scoring text that is not written in a-z/0-9."""
+
+  ARABIC = "ربحت الأوروغواي منتخب روسيا في المباراة الأخيرة"
+
+  def testDefaultTokenizerScoresIdenticalArabicAsZeroAndWarns(self):
+    scorer = rouge_scorer.RougeScorer(["rouge1", "rougeL"])
+    with warnings.catch_warnings(record=True) as caught:
+      warnings.simplefilter("always")
+      scores = scorer.score(self.ARABIC, self.ARABIC)
+    self.assertEqual(0.0, scores["rouge1"].fmeasure)
+    self.assertEqual(0.0, scores["rougeL"].fmeasure)
+    self.assertLen(caught, 1)
+    self.assertIn("UnicodeTokenizer", str(caught[0].message))
+
+  def testWarnsOnlyOncePerScorer(self):
+    scorer = rouge_scorer.RougeScorer(["rouge1"])
+    with warnings.catch_warnings(record=True) as caught:
+      warnings.simplefilter("always")
+      for _ in range(5):
+        scorer.score(self.ARABIC, self.ARABIC)
+    self.assertLen(caught, 1)
+
+  def testNoWarningForLatinOrPunctuationOnlyText(self):
+    scorer = rouge_scorer.RougeScorer(["rouge1"])
+    with warnings.catch_warnings(record=True) as caught:
+      warnings.simplefilter("always")
+      scorer.score("the cat sat", "the cat sat")
+      scorer.score("... !!!", "--- ???")
+      scorer.score("", "the cat")
+    self.assertEmpty(caught)
+
+  def testUnicodeTokenizerScoresIdenticalArabicAsOne(self):
+    scorer = rouge_scorer.RougeScorer(
+        ["rouge1", "rouge2", "rougeL"],
+        tokenizer=tokenizers.UnicodeTokenizer())
+    with warnings.catch_warnings(record=True) as caught:
+      warnings.simplefilter("always")
+      scores = scorer.score(self.ARABIC, self.ARABIC)
+    self.assertEmpty(caught)
+    for rouge_type in ("rouge1", "rouge2", "rougeL"):
+      self.assertEqual(1.0, scores[rouge_type].fmeasure)
+
+  def testUnicodeTokenizerPartialOverlap(self):
+    scorer = rouge_scorer.RougeScorer(
+        ["rouge1"], tokenizer=tokenizers.UnicodeTokenizer())
+    scores = scorer.score("القاهرة عاصمة مصر", "القاهرة عاصمة فرنسا")
+    self.assertAlmostEqual(2 / 3, scores["rouge1"].fmeasure)
 
 
 if __name__ == "__main__":
