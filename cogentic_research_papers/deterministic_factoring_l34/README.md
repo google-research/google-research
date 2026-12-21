@@ -42,6 +42,21 @@ The Cogentic harness was built by Yang Cai, Vineet Gupta, Yanchen Jiang,
 Christopher Liaw, Aranyak Mehta, Grigoris Velegkas, and Di Wang (Google Research
 and Google DeepMind; Yang Cai is also affiliated with Yale University).
 
+## Prior work
+
+Prior to this paper, Rudich and Rousseau
+([*Deterministic Factoring in Time N<sup>o(1)</sup>*](https://hexagonmath.org/2610.00600v1),
+`hexagon:2610.00600v1`, October 28, 2026) obtained an unconditional
+deterministic factoring algorithm achieving subexponential complexity
+$N^{o(1)}$, and Shunia
+([*An Improved Subexponential Bound for Deterministic Integer Factorization*](https://hexagonmath.org/2610.00711v1),
+`hexagon:2610.00711v1`, November 2, 2026) sharpened this to deterministic time
+$\exp\bigl(O(\ln N / \sqrt{\ln\ln N})\bigr)$ ($2^{O(n / \sqrt{\log n})}$ on
+$n$-bit inputs). Theorem 1.1 improves quantitatively on these subexponential
+bounds by achieving the $L_N[3/4, o(1)]$ bound
+$O\bigl(\exp(3\ (\ln N)^{3/4})\bigr)$ (with subexponential exponent
+$\alpha = 3/4 < 1$).
+
 ## License and disclaimer
 
 Copyright 2026 Google LLC
