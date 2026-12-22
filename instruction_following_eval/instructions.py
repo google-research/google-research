@@ -898,9 +898,14 @@ class JsonFormat(Instruction):
         .removesuffix("```")
         .strip()
     )
+
+    def reject_constant(token):
+      # Python accepts NaN and +/-Infinity by default, but JSON does not.
+      raise ValueError(f"Invalid JSON constant: {token}")
+
     try:
-      json.loads(value)
-    except ValueError as _:
+      json.loads(value, parse_constant=reject_constant)
+    except (ValueError, RecursionError):
       return False
     return True
 
