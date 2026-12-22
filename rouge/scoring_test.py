@@ -74,6 +74,21 @@ class BootstrapAggregatorTest(absltest.TestCase):
     self.assertAlmostEqual(fmeasure[1], aggregate.mid.fmeasure, delta=delta)
     self.assertAlmostEqual(fmeasure[2], aggregate.high.fmeasure, delta=delta)
 
+  def testInvalidBootstrapArguments(self):
+    with self.assertRaises(ValueError):
+      scoring.BootstrapAggregator(confidence_interval=float("nan"))
+    for count in (0, -1, 1.5, "2"):
+      with self.subTest(count=count), self.assertRaises(ValueError):
+        scoring.BootstrapAggregator(n_samples=count)
+
+  def testBootstrapBoundaries(self):
+    score = scoring.Score(1.0, 1.0, 1.0)
+    for confidence in (0, 1):
+      aggregator = scoring.BootstrapAggregator(
+          confidence_interval=confidence, n_samples=np.int64(1))
+      aggregator.add_scores({"rouge1": score})
+      self.assertEqual(aggregator.aggregate()["rouge1"].mid, score)
+
   def testConsistentPercentiles(self):
     aggregator = scoring.BootstrapAggregator(confidence_interval=0.9)
     aggregator.add_scores({
