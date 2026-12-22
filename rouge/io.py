@@ -44,6 +44,9 @@ def compute_scores_and_write_to_csv(target_filepattern,
     aggregator: An aggregator to aggregate scores. If None, outputs are
       per-example scores.
     delimiter: Record delimiter.
+
+  Raises:
+    ValueError: If the files do not match or contain no records to score.
   """
 
   target_filenames = _glob(target_filepattern)
@@ -58,6 +61,8 @@ def compute_scores_and_write_to_csv(target_filepattern,
 
   scores = _compute_scores(target_filenames, prediction_filenames, scorer,
                            delimiter)
+  if not scores:
+    raise ValueError("No records to score in the matched input files.")
   if aggregator:
     for score in scores:
       aggregator.add_scores(score)
@@ -162,9 +167,6 @@ def _write_scores_to_csv(output_filename, scores):
     scores: A list of dicts mapping each score_type to a Score object.
   """
 
-  if len(scores) < 1:
-    logging.warn("No scores to write")
-    return
   rouge_types = sorted(scores[0].keys())
 
   logging.info("Writing results to %s.", output_filename)
