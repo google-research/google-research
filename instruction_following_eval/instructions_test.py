@@ -23,6 +23,19 @@ from instruction_following_eval import instructions
 # pylint:disable=g-complex-comprehension
 class InstructionsTest(parameterized.TestCase):
 
+  @parameterized.parameters('', '   ', ', . , . , .', '123 456', '🌊')
+  def test_response_language_without_letters(self, response):
+    instruction_id = 'language:response_language'
+    instruction = instructions.ResponseLanguageChecker(instruction_id)
+    instruction.build_description(language='ko')
+    self.assertFalse(instruction.check_following(response))
+
+  def test_response_language_korean(self):
+    instruction_id = 'language:response_language'
+    instruction = instructions.ResponseLanguageChecker(instruction_id)
+    instruction.build_description(language='ko')
+    self.assertTrue(instruction.check_following('오늘은 날씨가 매우 좋습니다.'))
+
   @parameterized.named_parameters(
       [
           {

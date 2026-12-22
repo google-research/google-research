@@ -154,6 +154,10 @@ class ResponseLanguageChecker(Instruction):
     """
     assert isinstance(value, str)
 
+    # A response without letters cannot establish the requested language.
+    if not any(char.isalpha() for char in value):
+      return False
+
     try:
       return langdetect.detect(value) == self._language
     except langdetect.LangDetectException as e:
