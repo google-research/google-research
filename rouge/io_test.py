@@ -58,6 +58,30 @@ class IoTest(absltest.TestCase):
       self.assertEqual(ids[0], "id")
       self.assertLen(csv_lines, 3)
 
+  def testWindowsRecordDelimiters(self):
+    scorer = rouge_scorer.RougeScorer(["rouge1"], False)
+    targets = self.create_tempfile(content=b"one\r\ntwo\r\n")
+    predictions = self.create_tempfile(content=b"two\r\none\r\n")
+    for delimiter in ("\r\n", b"\r\n", "\n"):
+      with self.subTest(delimiter=delimiter):
+        output = self.create_tempfile()
+        io.compute_scores_and_write_to_csv(
+            targets.full_path, predictions.full_path, output.full_path,
+            scorer, None, delimiter=delimiter)
+        rows = output.read_text().splitlines()
+        self.assertLen(rows, 3)
+        self.assertEqual([float(row.split(",")[-1]) for row in rows[1:]],
+                         [0.0, 0.0])
+
+  def testWindowsDelimiterDetectsUnequalRecordCounts(self):
+    scorer = rouge_scorer.RougeScorer(["rouge1"], False)
+    targets = self.create_tempfile(content=b"one\r\ntwo\r\n")
+    predictions = self.create_tempfile(content=b"one\r\n")
+    with self.assertRaisesRegex(ValueError, "Mismatch between files"):
+      io.compute_scores_and_write_to_csv(
+          targets.full_path, predictions.full_path, self.create_tempfile().full_path,
+          scorer, None, delimiter="\r\n")
+
   def testDelimitedFile(self):
     with tempfile.NamedTemporaryFile() as output_file:
       output_filename = output_file.name

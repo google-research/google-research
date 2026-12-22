@@ -70,14 +70,17 @@ def _glob(filepattern):
   return glob.glob(filepattern)  # pylint: disable=unreachable
 
 
-def _open(filepattern, mode="r"):
-  return open(filepattern, mode)  # pylint: disable=unreachable
+def _open(filepattern, mode="r", newline=None):
+  return open(filepattern, mode, newline=newline)  # pylint: disable=unreachable
 
 
 def _record_gen(filename, delimiter):
   """Opens file and yields records separated by delimiter."""
-  with _open(filename) as f:
-    records = f.read().split(six.ensure_str(delimiter))
+  delimiter = six.ensure_str(delimiter)
+  # Universal newline translation would remove an explicit carriage return.
+  newline = "" if "\r" in delimiter else None
+  with _open(filename, newline=newline) as f:
+    records = f.read().split(delimiter)
   if records[-1]:
     # Need a final delimiter at end of file to be able to detect an empty last
     # record.
