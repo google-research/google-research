@@ -137,11 +137,12 @@ class RougeScorer(scoring.BaseScorer):
       elif rouge_type == "rougeLsum":
         # Note: Does not support multi-line text.
         def get_sents(text):
+          text = six.ensure_str(text)
           if self._split_summaries:
             sents = nltk.sent_tokenize(text)
           else:
             # Assume sentences are separated by newline.
-            sents = six.ensure_str(text).split("\n")
+            sents = text.split("\n")
           sents = [x for x in sents if len(x)]
           return sents
 
