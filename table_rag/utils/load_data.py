@@ -23,7 +23,8 @@ def load_dataset(task, dataset_path, stop_at=-1):
     tag = Path(dataset_path).stem
     with open(dataset_path) as fp:
         all_lines = fp.readlines()
-    all_lines = all_lines[:stop_at]
+    if stop_at >= 0:
+        all_lines = all_lines[:stop_at]
     for i, line in tqdm(enumerate(all_lines), total=len(all_lines), desc=f"Loading {task}-{tag} dataset"):
         info = json.loads(line)
         if 'id' in info:
