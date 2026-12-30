@@ -21,6 +21,9 @@ import jax.scipy.linalg as jsl
 from f_divergence_tests import testing_typing
 from f_divergence_tests.divergence import kernel as kernel_module
 
+# Lower bound applied to estimated ratios before taking their logarithm.
+_MIN_RATIO = 1e-6
+
 
 def regularized_cho_factor(
     k_xx, lmbda
@@ -79,9 +82,13 @@ class LikelihoodRatioEstimator(kernel_module.KernelDivergence):
   ):
     """Estimates the likelihood ratio dP_y/dP_x at query points z.
 
-    Uses DrMMD's estimator for the likelihood ratio (expression (71) in
-    https://arxiv.org/abs/2409.14980), where the x-distribution is the
-    denominator and the result estimates dP_y/dP_x at z.
+    Implements Equation (4) in https://arxiv.org/abs/2601.19755, where the
+    x-distribution is the denominator and the result estimates dP_y/dP_x at z.
+    DrMMD's witness function (expression (71) in
+    https://arxiv.org/abs/2409.14980) equals `2 * (1 + lmbda) * (ratio - 1)`;
+    that scaling must not be applied to the ratio itself.
+
+    The estimate is not constrained to be positive.
 
     Args:
       k_zx: Kernel matrix between queries z and denominator x, shape `[n_z, m]`.
@@ -97,13 +104,7 @@ class LikelihoodRatioEstimator(kernel_module.KernelDivergence):
     first_term = k_zy.mean(axis=1) - k_zx.mean(axis=1)
     second_term = -(k_zx @ jsl.cho_solve(cho_factor_k_xx, k_xy.mean(axis=1)))
     third_term = k_zx @ jsl.cho_solve(cho_factor_k_xx, k_xx.mean(axis=1))
-    chi_square_vals = (
-        (first_term + second_term + third_term)
-        / self.lmbda
-        * 2.0
-        * (1.0 + self.lmbda)
-    )
-    return chi_square_vals + 1.0
+    return (first_term + second_term + third_term) / self.lmbda + 1.0
 
 
 class DrMMDSymmetric(LikelihoodRatioEstimator):
@@ -260,11 +261,15 @@ class HockeyStickKernelFDivergence(KernelFDivergence):
 
 
 class KullbackLeiblerFDivergence(KernelFDivergence):
-  """Kullback-Leibler (KL) divergence from variational form."""
+  """Kullback-Leibler (KL) divergence from variational form.
+
+  The regularized ratio estimate can be zero or negative in finite samples, so
+  it is floored at `_MIN_RATIO` before taking the logarithm.
+  """
 
   def __init__(self, lmbda):
     # Corresponds to g*(x) = 1 + log(r)
-    g = lambda r: 1.0 + jnp.log(r)
+    g = lambda r: 1.0 + jnp.log(jnp.maximum(r, _MIN_RATIO))
     # Corresponds to f*(u) = exp(u - 1)
     f_star = lambda u: jnp.exp(u - 1.0)
     super().__init__(lmbda, ratio_postprocess_fn=g, conjugate_fn=f_star)
