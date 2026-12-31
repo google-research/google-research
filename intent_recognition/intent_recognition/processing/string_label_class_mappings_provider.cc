@@ -31,7 +31,7 @@
 #include "intent_recognition/processing/class_mappings_provider_helpers.h"
 #include "intent_recognition/processing/string_label_class_map.pb.h"
 #include "intent_recognition/processing/string_label_class_mappings_provider_helpers.h"
-#include "third_party/protobuf/text_format.h"
+#include "google/protobuf/text_format.h"
 
 namespace ambient_sensing {
 namespace {

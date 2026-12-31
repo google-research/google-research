@@ -29,7 +29,7 @@
 #include "task.pb.h"
 #include "task_util.h"
 #include "test_util.h"
-#include "third_party/protobuf/text_format.h"
+#include "google/protobuf/text_format.h"
 
 namespace automl_zero {
 

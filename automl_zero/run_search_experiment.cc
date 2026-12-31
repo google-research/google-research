@@ -38,7 +38,7 @@
 #include "task.pb.h"
 #include "task_util.h"
 #include "train_budget.h"
-#include "third_party/protobuf/text_format.h"
+#include "google/protobuf/text_format.h"
 
 typedef automl_zero::IntegerT IntegerT;
 typedef automl_zero::RandomSeedT RandomSeedT;

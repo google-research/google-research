@@ -39,7 +39,7 @@
 #include "intent_recognition/annotated_recording_collection.pb.h"
 #include "intent_recognition/annotated_recording_collection_utils.h"
 #include "intent_recognition/processing/filter_annotated_recording_collection_calculator.pb.h"
-#include "third_party/protobuf/repeated_field.h"
+#include "google/protobuf/repeated_field.h"
 
 namespace ambient_sensing {
 namespace {

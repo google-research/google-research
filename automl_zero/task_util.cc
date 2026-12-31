@@ -33,7 +33,7 @@
 #include "random_generator.h"
 #include "task.h"
 #include "task.pb.h"
-#include "third_party/protobuf/text_format.h"
+#include "google/protobuf/text_format.h"
 
 namespace automl_zero {
 

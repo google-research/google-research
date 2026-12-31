@@ -35,7 +35,7 @@
 #include "absl/flags/flag.h"
 #include "Eigen/Core"
 #include "instruction.pb.h"
-#include "third_party/protobuf/text_format.h"
+#include "google/protobuf/text_format.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Conventions.

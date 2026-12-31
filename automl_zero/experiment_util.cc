@@ -24,7 +24,7 @@
 #include "absl/container/node_hash_set.h"
 #include "absl/memory/memory.h"
 #include "task.pb.h"
-#include "third_party/protobuf/repeated_field.h"
+#include "google/protobuf/repeated_field.h"
 
 namespace automl_zero {
 
