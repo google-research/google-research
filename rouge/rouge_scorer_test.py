@@ -43,6 +43,16 @@ class RougeScorerTest(parameterized.TestCase):
     with open(test_util.PREDICTIONS_FILE) as f:
       self.predictions = f.readlines()
 
+  def testRougeLRepeatedTokens(self):
+    scorer = rouge_scorer.RougeScorer(["rougeL"])
+    score = scorer.score("a b a b a", "b a a")["rougeL"]
+    self.assertEqual(score.precision, 1)
+    self.assertEqual(score.recall, 3 / 5)
+    self.assertAlmostEqual(score.fmeasure, 3 / 4)
+    reverse = scorer.score("b a a", "a b a b a")["rougeL"]
+    self.assertEqual(reverse.precision, score.recall)
+    self.assertEqual(reverse.recall, score.precision)
+
   @parameterized.parameters(["rougen", "rouge0", "rouge10"])
   def testInvalidRougeTypes(self, rouge_type):
     with self.assertRaises(ValueError):

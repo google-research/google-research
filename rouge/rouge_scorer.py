@@ -196,9 +196,23 @@ def _score_lcs(target_tokens, prediction_tokens):
   if not target_tokens or not prediction_tokens:
     return scoring.Score(precision=0, recall=0, fmeasure=0)
 
-  # Compute length of LCS from the bottom up in a table (DP appproach).
-  lcs_table = _lcs_table(target_tokens, prediction_tokens)
-  lcs_length = lcs_table[-1][-1]
+  # ROUGE-L needs only the length. Keep the full table for ROUGE-Lsum,
+  # which backtracks to find the matched tokens.
+  longer, shorter = target_tokens, prediction_tokens
+  if len(longer) < len(shorter):
+    longer, shorter = shorter, longer
+  row = [0] * (len(shorter) + 1)
+  for token in longer:
+    # Save the previous row's diagonal before overwriting each entry.
+    diagonal = 0
+    for j, other in enumerate(shorter, 1):
+      above = row[j]
+      if token == other:
+        row[j] = diagonal + 1
+      elif row[j - 1] > above:
+        row[j] = row[j - 1]
+      diagonal = above
+  lcs_length = row[-1]
 
   precision = lcs_length / len(prediction_tokens)
   recall = lcs_length / len(target_tokens)
