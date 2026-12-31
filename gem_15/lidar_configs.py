@@ -201,7 +201,8 @@ LIDAR_DATASET_CONFIGS: Dict[str, Dict[str, Any]] = {
         'geoid_asset': None,
         'geoid_band': None,
         'geoid_scale': 0.0,
-        'buffer_radius': 750,
+        # Keep 300 m so tiles stay inside one drone acquisition block.
+        'buffer_radius': 300,
         'date_range': None,
         'collection_filter': None,
         'image_preprocess_fn': None,
@@ -222,7 +223,8 @@ LIDAR_DATASET_CONFIGS: Dict[str, Dict[str, Any]] = {
         'geoid_asset': None,
         'geoid_band': None,
         'geoid_scale': 0.0,
-        'buffer_radius': 750,
+        # Keep 300 m so tiles stay inside one drone acquisition block.
+        'buffer_radius': 300,
         'date_range': None,
         'collection_filter': None,
         'image_preprocess_fn': None,
