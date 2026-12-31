@@ -35,6 +35,37 @@ class TokenizersTest(absltest.TestCase):
     result = tokenizer.tokenize("the friends had a meeting")
     self.assertListEqual(["the", "friend", "had", "a", "meet"], result)
 
+  def test_default_tokenizer_drops_non_latin_text(self):
+    tokenizer = tokenizers.DefaultTokenizer()
+    self.assertListEqual([], tokenizer.tokenize("ربحت الأوروغواي"))
+    self.assertListEqual(["2023"], tokenizer.tokenize("عام 2023"))
+
+  def test_unicode_tokenizer_is_a_tokenizer(self):
+    self.assertIsInstance(tokenizers.UnicodeTokenizer(), tokenizers.Tokenizer)
+
+  def test_unicode_tokenizer_matches_default_for_ascii(self):
+    text = "The quick brown fox, jumps over 2 lazy dogs! it's 3.5"
+    self.assertListEqual(
+        tokenizers.DefaultTokenizer().tokenize(text),
+        tokenizers.UnicodeTokenizer().tokenize(text))
+
+  def test_unicode_tokenizer_arabic(self):
+    result = tokenizers.UnicodeTokenizer().tokenize("ربحت الأوروغواي، عام ٢٠٢٣.")
+    self.assertListEqual(["ربحت", "الأوروغواي", "عام", "٢٠٢٣"], result)
+
+  def test_unicode_tokenizer_keeps_marks_inside_words(self):
+    # Arabic diacritics (Mn) and Devanagari vowel signs (Mc, Mn) must not
+    # split a word.
+    self.assertListEqual(["مُحَمَّدٌ"],
+                         tokenizers.UnicodeTokenizer().tokenize("مُحَمَّدٌ"))
+    self.assertListEqual(["हिन्दी", "भाषा"],
+                         tokenizers.UnicodeTokenizer().tokenize("हिन्दी, भाषा"))
+
+  def test_unicode_tokenizer_cjk_and_empty(self):
+    self.assertListEqual(["今日は天気"],
+                         tokenizers.UnicodeTokenizer().tokenize("今日は天気。"))
+    self.assertListEqual([], tokenizers.UnicodeTokenizer().tokenize(" ... "))
+
 
 if __name__ == "__main__":
   absltest.main()

@@ -36,6 +36,7 @@ from __future__ import print_function
 
 import collections
 import re
+import warnings
 
 from absl import logging
 import nltk
@@ -84,6 +85,7 @@ class RougeScorer(scoring.BaseScorer):
       logging.debug("Using default tokenizer.")
 
     self._split_summaries = split_summaries
+    self._warned_letters_dropped = False
 
   def score_multi(self, targets, prediction):
     """Calculates rouge scores between targets and prediction.
@@ -107,6 +109,21 @@ class RougeScorer(scoring.BaseScorer):
 
     return max_score
 
+  def _maybe_warn(self, target, target_tokens, prediction, prediction_tokens):
+    """Warns once per scorer if letters were dropped by the tokenizer."""
+    if self._warned_letters_dropped:
+      return
+    if (_letters_dropped(target, target_tokens) or
+        _letters_dropped(prediction, prediction_tokens)):
+      self._warned_letters_dropped = True
+      warnings.warn(
+          "A text has letters but no tokens after tokenization, so its scores "
+          "will be 0. The default tokenizer only keeps a-z and 0-9. For other "
+          "scripts pass tokenizer=tokenizers.UnicodeTokenizer(). First text "
+          "seen: %r" % six.ensure_str(
+              target if _letters_dropped(target, target_tokens)
+              else prediction)[:40], UserWarning, stacklevel=3)
+
   def score(self, target, prediction):
     """Calculates rouge scores between the target and prediction.
 
@@ -128,6 +145,7 @@ class RougeScorer(scoring.BaseScorer):
     else:
       target_tokens = self._tokenizer.tokenize(target)
       prediction_tokens = self._tokenizer.tokenize(prediction)
+      self._maybe_warn(target, target_tokens, prediction, prediction_tokens)
     result = {}
 
     for rouge_type in self.rouge_types:
@@ -165,6 +183,23 @@ class RougeScorer(scoring.BaseScorer):
       result[rouge_type] = scores
 
     return result
+
+
+def _letters_dropped(text, tokens):
+  """Returns True if a text has letters but the tokenizer returned no tokens.
+
+  This happens with the default tokenizer on text that is not written in
+  a-z/0-9 (for example Arabic or Chinese). Every score is then 0, whatever the
+  other text says.
+
+  Args:
+    text: The text that was tokenized.
+    tokens: The tokens returned for it.
+
+  Returns:
+    True if the text contains letters and tokens is empty.
+  """
+  return not tokens and any(char.isalpha() for char in six.ensure_str(text))
 
 
 def _create_ngrams(tokens, n):

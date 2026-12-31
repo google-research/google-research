@@ -20,6 +20,8 @@ tokenizers can be defined by creating a subclass of the Tokenizer abstract class
 and overriding the tokenize() method.
 """
 import abc
+import unicodedata
+
 from nltk.stem import porter
 from rouge_score import tokenize
 
@@ -49,3 +51,32 @@ class DefaultTokenizer(Tokenizer):
 
   def tokenize(self, text):
     return tokenize.tokenize(text, self._stemmer)
+
+
+class UnicodeTokenizer(Tokenizer):
+  """Tokenizer that keeps words in any script (Arabic, Hebrew, Hindi, CJK, ...).
+
+  The DefaultTokenizer replaces every character outside a-z and 0-9 with a
+  space, as the original ROUGE script does. Text in other scripts therefore
+  becomes empty and every score is 0, even for identical texts. This tokenizer
+  lowercases the text and splits it on anything that is not a letter, a digit
+  or a combining mark. Marks (for example Arabic diacritics or Devanagari
+  vowel signs) stay attached to their word. It does not stem or otherwise
+  normalize the text.
+
+  Scores for text that only uses a-z and 0-9 are the same as with the
+  DefaultTokenizer without a stemmer.
+  """
+
+  def tokenize(self, text):
+    tokens = []
+    current = []
+    for char in text.lower():
+      if char.isalnum() or unicodedata.category(char).startswith("M"):
+        current.append(char)
+      elif current:
+        tokens.append("".join(current))
+        current = []
+    if current:
+      tokens.append("".join(current))
+    return tokens
