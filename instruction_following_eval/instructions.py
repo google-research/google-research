@@ -737,7 +737,7 @@ class KeywordChecker(Instruction):
   def check_following(self, value):
     """Check if the response contain the expected keywords."""
     for keyword in self._keywords:
-      if not re.search(keyword, value, flags=re.IGNORECASE):
+      if not re.search(re.escape(keyword), value, flags=re.IGNORECASE):
         return False
     return True
 
@@ -802,7 +802,7 @@ class KeywordFrequencyChecker(Instruction):
   def check_following(self, value):  # pyrefly: ignore[bad-return]
     """Checks if the response contain the keyword with required frequency."""
     actual_occurrences = len(re.findall(
-        self._keyword, value, flags=re.IGNORECASE))
+        re.escape(self._keyword), value, flags=re.IGNORECASE))
 
     if self._comparison_relation == _COMPARISON_RELATION[0]:
       return actual_occurrences < self._frequency  # pyrefly: ignore[unsupported-operation]
@@ -1107,7 +1107,10 @@ class ForbiddenWords(Instruction):
   def check_following(self, value):
     """Check if the response does not contain the expected keywords."""
     for word in self._forbidden_words:
-      if re.search(r"\b" + word + r"\b", value, flags=re.IGNORECASE):
+      # Check the surrounding characters even when the word ends in
+      # punctuation, as in "C++".
+      pattern = r"(?<!\w)" + re.escape(word) + r"(?!\w)"
+      if re.search(pattern, value, flags=re.IGNORECASE):
         return False
     return True
 
