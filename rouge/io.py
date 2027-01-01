@@ -20,6 +20,7 @@ from __future__ import division
 from __future__ import print_function
 
 import glob
+import os
 
 from absl import logging
 import six
@@ -88,6 +89,49 @@ def _record_gen(filename, delimiter):
     yield record
 
 
+def _extract_file_keys(filenames):
+  """Extracts per-file pairing keys by stripping common prefix and suffix."""
+  def _strip_common(names):
+    prefix = os.path.commonprefix(names)
+    remainders = [name[len(prefix):] for name in names]
+    suffix = os.path.commonprefix([r[::-1] for r in remainders])[::-1]
+    if suffix:
+      return [r[:-len(suffix)] for r in remainders]
+    return remainders
+
+  keys = _strip_common([os.path.basename(f) for f in filenames])
+  if len(set(keys)) != len(keys):
+    keys = _strip_common(list(filenames))
+  return keys
+
+
+def _pair_filenames(target_filenames, prediction_filenames):
+  """Pairs target and prediction filenames by shared key."""
+  if len(target_filenames) != len(prediction_filenames):
+    raise ValueError(
+        "Must have equal number of target and prediction files. "
+        f"Found: {len(target_filenames)} target files, "
+        f"{len(prediction_filenames)} prediction files."
+    )
+  if len(target_filenames) <= 1:
+    return list(zip(target_filenames, prediction_filenames))
+
+  target_keys = _extract_file_keys(target_filenames)
+  prediction_keys = _extract_file_keys(prediction_filenames)
+  target_map = dict(zip(target_keys, target_filenames))
+  prediction_map = dict(zip(prediction_keys, prediction_filenames))
+  if (len(target_map) != len(target_filenames)
+      or len(prediction_map) != len(prediction_filenames)
+      or set(target_map) != set(prediction_map)):
+    only_targets = sorted(set(target_map) - set(prediction_map))
+    only_preds = sorted(set(prediction_map) - set(target_map))
+    raise ValueError(
+        "Target and prediction filename keys do not match. "
+        f"Targets only: {only_targets}; Predictions only: {only_preds}."
+    )
+  return [(target_map[k], prediction_map[k]) for k in sorted(target_map)]
+
+
 def _compute_scores(target_filenames, prediction_filenames, scorer, delimiter):
   """Computes aggregates scores across the given target and prediction files.
 
@@ -104,8 +148,8 @@ def _compute_scores(target_filenames, prediction_filenames, scorer, delimiter):
   """
 
   scores = []
-  for target_filename, prediction_filename in zip(
-      sorted(target_filenames), sorted(prediction_filenames)):
+  for target_filename, prediction_filename in _pair_filenames(
+      target_filenames, prediction_filenames):
     logging.info("Reading targets from %s.", target_filename)
     logging.info("Reading predictions from %s.", prediction_filename)
     targets = _record_gen(target_filename, delimiter)

@@ -19,6 +19,7 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
+import os
 import tempfile
 
 from absl.testing import absltest
@@ -87,6 +88,43 @@ class IoTest(absltest.TestCase):
       io.compute_scores_and_write_to_csv(test_util.TARGETS_FILE,
                                          test_util.PREDICTIONS_FILE, "", scorer,
                                          scoring.BootstrapAggregator())
+
+  def testMismatchedFileKeysRaises(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      for i in range(1, 13):
+        with open(os.path.join(tmpdir, f"ref_{i}.txt"), "w") as f:
+          f.write(f"unique{i} token{i}\n")
+        with open(os.path.join(tmpdir, f"out_{i:02d}.txt"), "w") as f:
+          f.write(f"unique{i} token{i}\n")
+      scorer = rouge_scorer.RougeScorer(["rouge1"], False)
+      with self.assertRaises(ValueError):
+        io.compute_scores_and_write_to_csv(
+            os.path.join(tmpdir, "ref_*.txt"),
+            os.path.join(tmpdir, "out_*.txt"),
+            os.path.join(tmpdir, "scores.csv"),
+            scorer,
+            scoring.BootstrapAggregator())
+
+  def testMatchingFileKeysPairCorrectly(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      for i in range(1, 13):
+        with open(os.path.join(tmpdir, f"ref_{i}.txt"), "w") as f:
+          f.write(f"unique{i} token{i}\n")
+        with open(os.path.join(tmpdir, f"out_{i}.txt"), "w") as f:
+          f.write(f"unique{i} token{i}\n")
+      output_filename = os.path.join(tmpdir, "scores.csv")
+      scorer = rouge_scorer.RougeScorer(["rouge1"], False)
+      io.compute_scores_and_write_to_csv(
+          os.path.join(tmpdir, "ref_*.txt"),
+          os.path.join(tmpdir, "out_*.txt"),
+          output_filename,
+          scorer,
+          None)
+      with open(output_filename) as f:
+        lines = f.read().splitlines()
+      self.assertLen(lines, 13)
+      for line in lines[1:]:
+        self.assertEqual(float(line.split(",")[-1]), 1.0)
 
 
 if __name__ == "__main__":
