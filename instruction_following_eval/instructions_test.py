@@ -65,6 +65,28 @@ class InstructionsTest(parameterized.TestCase):
   @parameterized.named_parameters(
       [
           {
+              'testcase_name': f'_idx={idx}_language={language}',
+              'response': response,
+              'language': language,
+          }
+          for idx, (response, language) in enumerate([
+              ('', 'ko'),
+              (', . , . , .', 'ko'),
+              ('123 456', 'ko'),
+              ('', 'en'),
+          ])
+      ]
+  )
+  def test_response_language_no_letters(self, response, language):
+    """Test that responses without letters fail the language check."""
+    instruction_id = 'language:response_language'
+    instruction = instructions.ResponseLanguageChecker(instruction_id)
+    instruction.build_description(language=language)
+    self.assertFalse(instruction.check_following(response))
+
+  @parameterized.named_parameters(
+      [
+          {
               'testcase_name': (
                   f'_response={response}_relation={relation}'
                   f'_num_sentences={num_sentences}_expected={expected}'
@@ -94,6 +116,16 @@ class InstructionsTest(parameterized.TestCase):
                                   num_sentences=num_sentences)
     actual = instruction.check_following(response)
     self.assertEqual(actual, expected)
+
+  def test_number_sentences_random_less_than(self):
+    """Test random 'less than' threshold allows at least one sentence."""
+    instruction_id = 'length_constraints:number_sentences'
+    instruction = instructions.NumberOfSentences(instruction_id)
+    for _ in range(200):
+      instruction.build_description(relation='less than')
+      self.assertGreaterEqual(
+          instruction.get_instruction_args()['num_sentences'], 2
+      )
 
   @parameterized.named_parameters(
       [
@@ -718,6 +750,16 @@ class InstructionsTest(parameterized.TestCase):
           self.assertTrue(instruction.check_following(test))
         else:
           self.assertFalse(instruction.check_following(test))
+
+  def test_paragraph_first_word_random_nth_paragraph(self):
+    """Test random nth_paragraph never exceeds num_paragraphs."""
+    instruction_id = 'length_constraints:nth_paragraph_first_word'
+    instruction = instructions.ParagraphFirstWordCheck(instruction_id)
+    for _ in range(200):
+      instruction.build_description(num_paragraphs=4)
+      args = instruction.get_instruction_args()
+      self.assertGreaterEqual(args['nth_paragraph'], 1)
+      self.assertLessEqual(args['nth_paragraph'], args['num_paragraphs'])
 
   TEST_KEY_SENTENCES_1 = """
   Puppies are fun. They are playful, energetic, and always up for a good time.

@@ -157,11 +157,11 @@ class ResponseLanguageChecker(Instruction):
     try:
       return langdetect.detect(value) == self._language
     except langdetect.LangDetectException as e:
-      # Count as instruction is followed.
+      # Unable to detect language (e.g., empty or non-letter response).
       logging.error(
           "Unable to detect language for text %s due to %s", value, e
       )  # refex: disable=pytotw.037
-      return True
+      return False
 
 
 class NumberOfSentences(Instruction):
@@ -183,12 +183,6 @@ class NumberOfSentences(Instruction):
     Returns:
       A string representing the instruction description.
     """
-    # The number of sentences as a threshold for comparison.
-    self._num_sentences_threshold = num_sentences
-    if (self._num_sentences_threshold is None or
-        self._num_sentences_threshold < 0):
-      self._num_sentences_threshold = random.randint(1, _MAX_NUM_SENTENCES)
-
     if relation is None:
       self._comparison_relation = random.choice(_COMPARISON_RELATION)
     elif relation not in _COMPARISON_RELATION:
@@ -196,6 +190,19 @@ class NumberOfSentences(Instruction):
                        f"{_COMPARISON_RELATION}, but {relation} is given.")
     else:
       self._comparison_relation = relation
+
+    # The number of sentences as a threshold for comparison.
+    self._num_sentences_threshold = num_sentences
+    if (self._num_sentences_threshold is None or
+        self._num_sentences_threshold < 0):
+      # "less than 1 sentence" requires 0 sentences, so start at 2 for
+      # "less than".
+      min_num_sentences = (
+          2 if self._comparison_relation == _COMPARISON_RELATION[0] else 1
+      )
+      self._num_sentences_threshold = random.randint(
+          min_num_sentences, _MAX_NUM_SENTENCES
+      )
 
     self._description_pattern = (
         "Your response should contain {relation} {num_sentences} sentences.")
@@ -934,7 +941,7 @@ class ParagraphFirstWordCheck(Instruction):
         or self._nth_paragraph <= 0
         or self._nth_paragraph > self._num_paragraphs
     ):
-      self._nth_paragraph = random.randint(1, self._num_paragraphs + 1)
+      self._nth_paragraph = random.randint(1, self._num_paragraphs)
 
     self._first_word = first_word
     if self._first_word is None:
