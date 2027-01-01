@@ -15,6 +15,8 @@
 
 """Tests for instructions.py."""
 
+from unittest import mock
+
 from absl.testing import absltest
 from absl.testing import parameterized
 from instruction_following_eval import instructions
@@ -61,6 +63,24 @@ class InstructionsTest(parameterized.TestCase):
     instruction = instructions.ResponseLanguageChecker(instruction_id)
     instruction.build_description(language=language)
     self.assertTrue(instruction.check_following(response))
+
+  @parameterized.parameters(('less than', 2), ('at least', 1))
+  def test_minimum_random_sentence_threshold(self, relation, expected):
+    instruction_id = 'length_constraints:number_sentences'
+    instruction = instructions.NumberOfSentences(instruction_id)
+    with mock.patch.object(instructions.random, 'randint', side_effect=min):
+      instruction.build_description(relation=relation)
+    self.assertEqual(instruction.get_instruction_args()['num_sentences'],
+                     expected)
+    self.assertTrue(instruction.check_following('One sentence.'))
+
+  def test_random_relation_for_one_sentence(self):
+    instruction_id = 'length_constraints:number_sentences'
+    instruction = instructions.NumberOfSentences(instruction_id)
+    with mock.patch.object(instructions.random, 'choice',
+                           side_effect=lambda options: options[0]):
+      instruction.build_description(num_sentences=1)
+    self.assertEqual(instruction.get_instruction_args()['relation'], 'at least')
 
   @parameterized.named_parameters(
       [
@@ -671,6 +691,14 @@ class InstructionsTest(parameterized.TestCase):
   I can't believe it but I guess I am living proof.
 
   Haha, you go that right."""
+
+  def test_random_paragraph_index_includes_only_existing_paragraphs(self):
+    instruction_id = 'length_constraints:nth_paragraph_first_word'
+    instruction = instructions.ParagraphFirstWordCheck(instruction_id)
+    with mock.patch.object(instructions.random, 'randint', side_effect=max):
+      instruction.build_description(num_paragraphs=4, first_word='last')
+    self.assertEqual(instruction.get_instruction_args()['nth_paragraph'], 4)
+    self.assertTrue(instruction.check_following('A.\n\nB.\n\nC.\n\nLast.'))
 
   def test_paragraph_first_word(self):
     """Test number of paragraphs and first word of nth paragraph."""

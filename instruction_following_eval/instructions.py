@@ -183,19 +183,19 @@ class NumberOfSentences(Instruction):
     Returns:
       A string representing the instruction description.
     """
-    # The number of sentences as a threshold for comparison.
-    self._num_sentences_threshold = num_sentences
-    if (self._num_sentences_threshold is None or
-        self._num_sentences_threshold < 0):
-      self._num_sentences_threshold = random.randint(1, _MAX_NUM_SENTENCES)
-
     if relation is None:
-      self._comparison_relation = random.choice(_COMPARISON_RELATION)
+      # A nonempty answer cannot contain fewer than one sentence.
+      relation = ("at least" if num_sentences == 1 else
+                  random.choice(_COMPARISON_RELATION))
     elif relation not in _COMPARISON_RELATION:
       raise ValueError("The supported relation for comparison must be in "
                        f"{_COMPARISON_RELATION}, but {relation} is given.")
-    else:
-      self._comparison_relation = relation
+    self._comparison_relation = relation
+
+    if num_sentences is None or num_sentences < 0:
+      minimum = 2 if relation == "less than" else 1
+      num_sentences = random.randint(minimum, _MAX_NUM_SENTENCES)
+    self._num_sentences_threshold = num_sentences
 
     self._description_pattern = (
         "Your response should contain {relation} {num_sentences} sentences.")
@@ -925,7 +925,7 @@ class ParagraphFirstWordCheck(Instruction):
       A string representing the instruction description.
     """
     self._num_paragraphs = num_paragraphs
-    if self._num_paragraphs is None or self._num_paragraphs < 0:
+    if self._num_paragraphs is None or self._num_paragraphs <= 0:
       self._num_paragraphs = random.randint(1, _NUM_PARAGRAPHS)
 
     self._nth_paragraph = nth_paragraph
@@ -934,7 +934,7 @@ class ParagraphFirstWordCheck(Instruction):
         or self._nth_paragraph <= 0
         or self._nth_paragraph > self._num_paragraphs
     ):
-      self._nth_paragraph = random.randint(1, self._num_paragraphs + 1)
+      self._nth_paragraph = random.randint(1, self._num_paragraphs)
 
     self._first_word = first_word
     if self._first_word is None:
