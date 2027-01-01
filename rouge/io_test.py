@@ -19,6 +19,7 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
+import os
 import tempfile
 
 from absl.testing import absltest
@@ -31,8 +32,8 @@ from rouge_score import test_util
 class IoTest(absltest.TestCase):
 
   def testProducesValidOutput(self):
-    with tempfile.NamedTemporaryFile() as output_file:
-      output_filename = output_file.name
+    with tempfile.TemporaryDirectory() as directory:
+      output_filename = os.path.join(directory, "scores.csv")
       scorer = rouge_scorer.RougeScorer(["rouge1"], False)
       io.compute_scores_and_write_to_csv(test_util.TARGETS_FILE,
                                          test_util.PREDICTIONS_FILE,
@@ -46,8 +47,8 @@ class IoTest(absltest.TestCase):
                               ["rouge1-P", "rouge1-R", "rouge1-F"])
 
   def testUnAggregated(self):
-    with tempfile.NamedTemporaryFile() as output_file:
-      output_filename = output_file.name
+    with tempfile.TemporaryDirectory() as directory:
+      output_filename = os.path.join(directory, "scores.csv")
       scorer = rouge_scorer.RougeScorer(["rouge1"], False)
       io.compute_scores_and_write_to_csv(test_util.TARGETS_FILE,
                                          test_util.PREDICTIONS_FILE,
@@ -59,8 +60,8 @@ class IoTest(absltest.TestCase):
       self.assertLen(csv_lines, 3)
 
   def testDelimitedFile(self):
-    with tempfile.NamedTemporaryFile() as output_file:
-      output_filename = output_file.name
+    with tempfile.TemporaryDirectory() as directory:
+      output_filename = os.path.join(directory, "scores.csv")
       scorer = rouge_scorer.RougeScorer(["rouge1"], False)
       io.compute_scores_and_write_to_csv(
           test_util.DELIMITED_FILE,
@@ -74,6 +75,39 @@ class IoTest(absltest.TestCase):
       ids = tuple((line.split(",")[0] for line in csv_lines))
       self.assertEqual(ids[0], "id")
       self.assertLen(csv_lines, 5)
+
+  def testBlankPredictionIsStillARecord(self):
+    scorer = rouge_scorer.RougeScorer(["rouge1"], False)
+    with tempfile.TemporaryDirectory() as directory:
+      target = os.path.join(directory, "target.txt")
+      prediction = os.path.join(directory, "prediction.txt")
+      output = os.path.join(directory, "scores.csv")
+      with open(target, "w") as f:
+        f.write("reference\n")
+      with open(prediction, "w") as f:
+        f.write("\n")
+      io.compute_scores_and_write_to_csv(
+          target, prediction, output, scorer, None)
+      with open(output) as f:
+        self.assertEqual(
+            f.readlines()[1].strip(), "0,0.000000,0.000000,0.000000")
+
+  def testEmptyInputsDoNotPublishScores(self):
+    scorer = rouge_scorer.RougeScorer(["rouge1"], False)
+    with tempfile.TemporaryDirectory() as directory:
+      empty = os.path.join(directory, "empty.txt")
+      output = os.path.join(directory, "scores.csv")
+      with open(empty, "w"):
+        pass
+      for aggregator in (None, scoring.BootstrapAggregator()):
+        with self.subTest(aggregator=aggregator):
+          with open(output, "w") as f:
+            f.write("previous results")
+          with self.assertRaisesRegex(ValueError, "No records"):
+            io.compute_scores_and_write_to_csv(
+                empty, empty, output, scorer, aggregator)
+          with open(output) as f:
+            self.assertEqual(f.read(), "previous results")
 
   def testAssertsOnInvalidInputFiles(self):
     scorer = rouge_scorer.RougeScorer(["rouge1"], False)
