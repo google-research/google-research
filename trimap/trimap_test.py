@@ -101,6 +101,23 @@ class TestTrimap(absltest.TestCase):
     npt.assert_equal(embedding.shape[0], inputs.shape[0])
     npt.assert_equal(embedding.shape[1], 4)
 
+  def test_transform_verbose_does_not_change_preprocessing(self):
+    key = random.PRNGKey(42)
+    key, use_key = random.split(key)
+    inputs = random.normal(use_key, shape=(100, 256))
+    emb_quiet = trimap.transform(
+        key, inputs, n_dims=2, n_iters=5, verbose=False)
+    emb_verbose = trimap.transform(
+        key, inputs, n_dims=2, n_iters=5, verbose=True)
+    npt.assert_allclose(np.array(emb_quiet), np.array(emb_verbose), rtol=1e-5)
+
+  def test_transform_without_pca(self):
+    key = random.PRNGKey(42)
+    key, use_key = random.split(key)
+    inputs = random.normal(use_key, shape=(100, 20))
+    embedding = trimap.transform(key, inputs, n_dims=2, n_iters=5)
+    npt.assert_equal(embedding.shape, [100, 2])
+
 
 if __name__ == '__main__':
   absltest.main()
