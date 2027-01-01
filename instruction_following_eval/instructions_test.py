@@ -620,6 +620,21 @@ class InstructionsTest(parameterized.TestCase):
       self.assertTrue(
           instruction.check_following(self.TEST_NUM_WORDS_MESSAGE_2))
 
+  @parameterized.parameters(
+      ('NaN', False),
+      ('{"score": Infinity}', False),
+      ('```json\n[-Infinity]\n```', False),
+      ('{"score": "NaN", "label": "Infinity"}', True),
+      ('```json\n[0, -1.25e3, null]\n```', True),
+  )
+  def test_json_values(self, response, expected):
+    instruction = instructions.JsonFormat('detectable_format:json_format')
+    self.assertEqual(instruction.check_following(response), expected)
+
+  def test_json_excessive_nesting(self):
+    instruction = instructions.JsonFormat('detectable_format:json_format')
+    self.assertFalse(instruction.check_following('[' * 10000))
+
   PARAGRAPH_FIRST_WORD_TEST_1 = """
   paragraph 1
 
