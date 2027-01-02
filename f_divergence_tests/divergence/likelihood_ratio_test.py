@@ -55,10 +55,7 @@ def _ref_likelihood_ratio_inv(
   first_term = k_zy.mean(axis=1) - k_zx.mean(axis=1)
   second_term = -(k_zx @ inv_k_xx @ k_xy).mean(axis=1)
   third_term = k_zx @ inv_k_xx @ k_xx.mean(axis=1)
-  chi_square_vals = (
-      (first_term + second_term + third_term) / lmbda * 2.0 * (1.0 + lmbda)
-  )
-  return chi_square_vals + 1.0
+  return (first_term + second_term + third_term) / lmbda + 1.0
 
 
 def _ref_f_divergence_directional_inv(
@@ -309,6 +306,69 @@ class LikelihoodRatioTest(parameterized.TestCase):
       )
       rho = stats.spearmanr(estimated_ratio, true_ratio).statistic
       self.assertGreater(rho, 0.9, msg=f"seed={seed}, rho={rho}")
+
+  @parameterized.named_parameters(
+      dict(testcase_name="lmbda_0_001", lmbda=0.001),
+      dict(testcase_name="lmbda_0_1", lmbda=0.1),
+      dict(testcase_name="lmbda_1", lmbda=1.0),
+  )
+  def test_likelihood_ratio_matches_closed_form_on_two_atoms(self, lmbda):
+    # x has masses (0.5, 0.5) and y has masses (0.9, 0.1) on two atoms. With the
+    # indicator kernel, Equation (4) in arXiv:2601.19755 reduces to
+    # 1 + (p_y - p_x) / (p_x + lmbda) at each atom.
+    x = jnp.repeat(jnp.arange(2), jnp.array([20, 20]))
+    y = jnp.repeat(jnp.arange(2), jnp.array([36, 4]))
+    z = jnp.arange(2)
+    k_xx = (x[:, None] == x).astype(jnp.float32)
+    k_xy = (x[:, None] == y).astype(jnp.float32)
+    k_zx = (z[:, None] == x).astype(jnp.float32)
+    k_zy = (z[:, None] == y).astype(jnp.float32)
+    estimator = likelihood_ratio.KullbackLeiblerFDivergence(lmbda=lmbda)
+    cho_x = likelihood_ratio.regularized_cho_factor(k_xx, lmbda)
+
+    ratio = estimator.likelihood_ratio_yx_on_z(k_zx, k_zy, k_xx, cho_x, k_xy)
+
+    p_x = np.array([0.5, 0.5])
+    p_y = np.array([0.9, 0.1])
+    np.testing.assert_allclose(
+        ratio, 1.0 + (p_y - p_x) / (p_x + lmbda), rtol=1e-2
+    )
+
+  @parameterized.named_parameters(
+      dict(
+          testcase_name="kl",
+          estimator_cls=likelihood_ratio.KullbackLeiblerFDivergence,
+          expected=0.9 * np.log(1.8) + 0.1 * np.log(0.2),
+      ),
+      dict(
+          testcase_name="pearson_chi_squared",
+          estimator_cls=likelihood_ratio.PearsonChiSquaredFDivergence,
+          expected=0.64,
+      ),
+  )
+  def test_divergence_approaches_known_value_on_two_atoms(
+      self, estimator_cls, expected
+  ):
+    x = jnp.repeat(jnp.arange(2), jnp.array([20, 20]))
+    y = jnp.repeat(jnp.arange(2), jnp.array([36, 4]))
+    k_xx = (x[:, None] == x).astype(jnp.float32)
+    k_yy = (y[:, None] == y).astype(jnp.float32)
+    k_xy = (x[:, None] == y).astype(jnp.float32)
+
+    actual = estimator_cls(lmbda=0.001).directional(k_xx, k_yy, k_xy)
+
+    np.testing.assert_allclose(actual, expected, rtol=2e-2)
+
+  def test_kl_is_finite_for_nonpositive_ratios_and_propagates_nan(self):
+    estimator = likelihood_ratio.KullbackLeiblerFDivergence(lmbda=0.1)
+
+    transformed = estimator.ratio_postprocess_fn(
+        jnp.array([-0.5, 0.0, 1.0, jnp.nan], dtype=jnp.float32)
+    )
+
+    self.assertTrue(np.all(np.isfinite(transformed[:3])))
+    self.assertEqual(float(transformed[2]), 1.0)
+    self.assertTrue(np.isnan(transformed[3]))
 
   def test_single_query_returns_1d_shape_one(self):
     rng = np.random.default_rng(99)
